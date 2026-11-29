@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useLanguage } from "../context/Language";
 
 export default function Footer() {
@@ -11,11 +10,6 @@ export default function Footer() {
           <img src="/brand/logoiclix.webp" alt="iClix" className="h-6 w-auto" />
           <p className="mt-2 text-sm leading-relaxed text-mist">{copy.footer.tagline}</p>
         </div>
-        <nav aria-label={copy.footer.navLabel} className="flex flex-wrap gap-2">
-          <Link to="/daftar-saya" className="btn-secondary">
-            {copy.footer.myList}
-          </Link>
-        </nav>
       </div>
     </footer>
   );

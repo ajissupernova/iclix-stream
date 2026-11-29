@@ -88,12 +88,7 @@ export default function MyList() {
       )}
 
       {hasItems && state.loading && (
-        <>
-          <p className="mt-2 text-sm text-mist" aria-live="polite">
-            {isEn ? "Loading your list..." : "Memuat daftar Anda..."}
-          </p>
-          <GridSkeleton count={Math.min(12, Math.max(4, items.length))} />
-        </>
+        <GridSkeleton count={Math.min(12, Math.max(4, items.length))} />
       )}
 
       {hasItems && !state.loading && state.error && (

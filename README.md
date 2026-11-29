@@ -89,9 +89,10 @@ Butuh Node.js 18 atau lebih baru.
 
 TMDb tidak selalu punya teks bahasa Indonesia. Bila sinopsis, biografi, atau
 sinopsis episode kosong di id-ID, server mengambil versi Inggris lalu
-menerjemahkannya lewat layanan terjemahan Google. Hasilnya disimpan di cache
-server. Bila terjemahan gagal, teks Inggris tetap ditampilkan dengan catatan
-bahasanya.
+menerjemahkannya lewat MyMemory, yang bisa dipakai tanpa API key dan memiliki
+kuota harian. Teks panjang dipecah agar sesuai batas layanan. Jika
+`GOOGLE_TRANSLATE_API_KEY` tersedia, server memakai Google Cloud Translation;
+jika layanan terjemahan gagal atau kuota gratis habis, teks Inggris tetap dipakai.
 
 Tagline tidak diterjemahkan karena kalimatnya pendek sehingga hasil mesin sering
 kehilangan nada aslinya. Bila tagline id-ID kosong, tagline Inggris dipakai apa
@@ -131,7 +132,7 @@ src/
 1. Push repository ini ke GitHub, lalu impor repository tersebut dari dashboard Vercel.
 2. Gunakan pengaturan build dari `vercel.json` (`npm run build`, output `dist`).
 3. Jika panel admin akan digunakan, buat **private Vercel Blob store** dari tab **Storage** proyek dan hubungkan ke project untuk Production. Pastikan koneksi menyediakan `BLOB_STORE_ID` dan autentikasi OIDC, atau tambahkan `BLOB_READ_WRITE_TOKEN`.
-4. Tambahkan `TMDB_API_KEY` atau `TMDB_READ_ACCESS_TOKEN`, serta `ADMIN_SECRET`, di Project Settings → Environment Variables.
+4. Tambahkan `TMDB_API_KEY` atau `TMDB_READ_ACCESS_TOKEN` serta `ADMIN_SECRET` di Project Settings → Environment Variables. Terjemahan memakai layanan gratis tanpa key secara default; `GOOGLE_TRANSLATE_API_KEY` hanya diperlukan jika ingin memakai Google Cloud Translation.
 5. Deploy ulang setelah menghubungkan Blob atau mengubah environment variables.
 
 `api/[...path].ts` menjalankan endpoint TMDb, terjemahan, dan konten situs sebagai Vercel Function. `vercel.json` mengarahkan rute aplikasi React ke `index.html`. Untuk menjalankan lokal, gunakan `npm run dev`; `.env.example` menjadi contoh variabel lokal.

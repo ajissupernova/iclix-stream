@@ -16,7 +16,7 @@ import SectionNav from "../components/SectionNav";
 import TitleLogo from "../components/TitleLogo";
 import TrailerButton from "../components/TrailerButton";
 import TmdbImage from "../components/TmdbImage";
-import { DetailSkeleton } from "../components/Skeleton";
+import { DetailSkeleton, SkeletonBox } from "../components/Skeleton";
 import WatchlistButton from "../components/WatchlistButton";
 import { errorMessage } from "../utils/errors";
 import {
@@ -281,9 +281,19 @@ export default function TvDetail() {
         </div>
 
         {seasonState.loading && (
-          <p className="mt-6 text-sm text-mist" aria-live="polite">
-            {copy.tv.loadingEpisodes}
-          </p>
+          <ul className="mt-4 space-y-3 sm:mt-6 sm:space-y-5" aria-label="Episode sedang dimuat" aria-busy="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <li key={index} className="grid grid-cols-[minmax(100px,34%)_minmax(0,1fr)] gap-3 rounded-card border border-line bg-dusk/70 p-2.5 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4">
+                <SkeletonBox className="aspect-video w-full rounded-card" />
+                <div className="pt-1">
+                  <SkeletonBox className="h-3 w-2/3 rounded" />
+                  <SkeletonBox className="mt-2 h-5 w-4/5 rounded" />
+                  <SkeletonBox className="mt-3 h-3 w-full rounded" />
+                  <SkeletonBox className="mt-2 h-3 w-5/6 rounded" />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
 
         {!seasonState.loading && seasonState.error && seasonState.code !== "EMPTY" && (

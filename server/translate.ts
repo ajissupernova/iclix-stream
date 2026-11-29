@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { cacheGet, cacheSet } from "./cache.js";
+import { googleTranslateApiKey } from "./env.js";
 
 const PATH = "/api/translate";
-const ENDPOINT = "https://translate.googleapis.com/translate_a/single";
+const MYMEMORY_ENDPOINT = "https://api.mymemory.translated.net/get";
 const TTL_MS = 30 * 24 * 60 * 60_000;
 const TIMEOUT_MS = 8000;
 const MAX_ITEMS = 20;
@@ -67,33 +68,61 @@ function readBody(req: IncomingMessage): Promise<string> {
 }
 
 async function requestTranslation(text: string): Promise<string | null> {
-  const url = new URL(ENDPOINT);
-  url.searchParams.set("client", "gtx");
-  url.searchParams.set("sl", "en");
-  url.searchParams.set("tl", "id");
-  url.searchParams.set("dt", "t");
-  url.searchParams.set("q", text);
-
-  try {
-    const res = await fetch(url, {
-      headers: {
-        accept: "application/json",
-        "user-agent":
-          "Mozilla/5.0 (compatible; iClix/1.0; +https://iclix-vert.vercel.app)",
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const data: unknown = await res.json();
-    if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
-    const translated = (data[0] as unknown[])
-      .map((segment) => (Array.isArray(segment) && typeof segment[0] === "string" ? segment[0] : ""))
-      .join("")
-      .trim();
-    return translated || null;
-  } catch {
-    return null;
+  if (googleTranslateApiKey) {
+    try {
+      const url = new URL("https://translation.googleapis.com/language/translate/v2");
+      url.searchParams.set("key", googleTranslateApiKey);
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ q: text, source: "en", target: "id", format: "text" }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) return null;
+      const body = await res.json() as {
+        data?: { translations?: Array<{ translatedText?: unknown }> };
+      };
+      const translated = body.data?.translations?.[0]?.translatedText;
+      return typeof translated === "string" && translated.trim() ? translated.trim() : null;
+    } catch {
+      return null;
+    }
   }
+
+  const chunks: string[] = [];
+  for (let start = 0; start < text.length;) {
+    let end = Math.min(start + 450, text.length);
+    const boundary = text.lastIndexOf(" ", end);
+    if (end < text.length && boundary > start) end = boundary;
+    chunks.push(text.slice(start, end).trim());
+    start = end;
+  }
+
+  const translatedChunks = await Promise.all(chunks.map(async (chunk) => {
+    const url = new URL(MYMEMORY_ENDPOINT);
+    url.searchParams.set("q", chunk);
+    url.searchParams.set("langpair", "en|id");
+    try {
+      const res = await fetch(url, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) return null;
+      const body = await res.json() as {
+        responseStatus?: number;
+        responseData?: { translatedText?: unknown };
+      };
+      const translated = body.responseData?.translatedText;
+      return body.responseStatus === 200 && typeof translated === "string" && translated.trim()
+        ? translated.trim()
+        : null;
+    } catch {
+      return null;
+    }
+  }));
+  if (translatedChunks.some((chunk) => chunk === null)) return null;
+  const translated = translatedChunks.join(" ").trim();
+  return translated && translated !== text ? translated : null;
 }
 
 async function translateOne(text: string): Promise<{ text: string; translated: boolean }> {

@@ -3,6 +3,7 @@ import "./Admin.css";
 import { api } from "../api/endpoints";
 import { backdropUrl, posterUrl } from "../api/images";
 import type { ImageAsset, MultiSearchItem } from "../api/tmdbTypes";
+import { GridSkeleton, SkeletonBox } from "../components/Skeleton";
 import {
   DEFAULT_SITE_CONTENT,
   curatedCollectionTitles,
@@ -277,7 +278,7 @@ function SpotlightBackdropPicker({
     <div className="col-span-full w-full border-t border-line pt-3">
       <h4 className="text-sm font-semibold">Backdrop spotlight</h4>
       <p className="mt-1 text-xs text-mist">Pilih gambar terpisah untuk desktop dan mobile. Geser posisi untuk mengatur crop.</p>
-      {loading ? <p role="status" className="mt-3 text-sm text-mist">Memuat backdrop TMDb…</p>
+      {loading ? <div className="mt-3 grid gap-4 lg:grid-cols-2" role="status" aria-label="Backdrop sedang dimuat" aria-busy="true">{[0, 1].map((index) => <SkeletonBox key={index} className="aspect-video w-full rounded-md" />)}</div>
         : error ? <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>
           : backdrops.length === 0 ? <p className="mt-3 text-sm text-mist">TMDb belum menyediakan backdrop untuk judul ini.</p>
             : <div className="mt-3 grid gap-4 lg:grid-cols-2">
@@ -355,7 +356,7 @@ function ImageUploadField({
       <label htmlFor={inputId} className="block text-sm font-semibold">{label}</label>
       <input id={inputId} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={(event) => void upload(event)} disabled={uploading} className="mt-2 block min-h-11 w-full rounded-lg border border-lineStrong bg-night text-sm text-paper file:mr-3 file:min-h-11 file:border-0 file:bg-panel file:px-3 file:font-semibold file:text-paper hover:file:bg-haze disabled:cursor-not-allowed disabled:opacity-60" />
       <p className="mt-1 text-xs text-mist">JPG, PNG, atau WebP. Maksimal 3 MB.</p>
-      {uploading && <p role="status" className="mt-2 text-sm text-mist">Mengunggah gambar...</p>}
+      {uploading && <SkeletonBox className="mt-2 h-4 w-40 rounded" />}
       {error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
       {value && (
         <div className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-night p-2">
@@ -451,7 +452,7 @@ function SearchTitles({
     <div className="space-y-3">
       <label className="block text-sm font-semibold" htmlFor={inputId}>Cari judul TMDb</label>
       <input id={inputId} value={query} onChange={(event) => setQuery(event.target.value)} className="w-full rounded-lg border border-lineStrong bg-night px-4 py-3 text-paper placeholder:text-mist focus:border-clix" placeholder="Ketik judul film atau serial" />
-      {loading && <p className="text-sm text-mist" role="status">Mencari di katalog...</p>}
+      {loading && <div role="status" aria-label="Hasil pencarian sedang dimuat" aria-busy="true"><GridSkeleton count={4} /></div>}
       {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
       {!loading && query.trim().length >= 2 && !error && results.length === 0 && <p className="text-sm text-mist">Tidak ada judul yang cocok.</p>}
       {results.length > 0 && (
@@ -798,7 +799,10 @@ export default function Admin() {
               <button type="button" onClick={() => window.location.reload()} className="btn-secondary mt-5">Coba lagi</button>
             </>
           ) : (
-            <p role="status" className="mt-3 text-sm text-mist">Memuat status panel...</p>
+            <div role="status" aria-label="Status panel sedang dimuat" aria-busy="true" className="mt-3 space-y-3">
+              <SkeletonBox className="h-4 w-full rounded" />
+              <SkeletonBox className="h-4 w-2/3 rounded" />
+            </div>
           )}
         </Panel>
       </main>

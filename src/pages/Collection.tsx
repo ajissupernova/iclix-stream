@@ -5,6 +5,7 @@ import type { SiteContent, CuratedTitle } from "../api/siteConfig";
 import { curatedCollectionTitles, DEFAULT_SITE_CONTENT } from "../api/siteConfig";
 import type { MediaItem } from "../api/transform";
 import MediaCard from "../components/MediaCard";
+import { CollectionSkeleton } from "../components/Skeleton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 interface CollectionState {
@@ -76,7 +77,7 @@ export default function CollectionPage() {
   const collection = useMemo(() => state.content.collections.find((item) => item.slug === slug), [state.content, slug]);
   useDocumentTitle(collection?.title || "Koleksi");
 
-  if (state.loading) return <main className="mx-auto min-h-[60vh] max-w-7xl px-4 py-16 sm:px-6"><p role="status" className="text-mist">Memuat koleksi dan judulnya...</p></main>;
+  if (state.loading) return <CollectionSkeleton />;
   if (state.error || !collection) return <main className="mx-auto min-h-[60vh] max-w-3xl px-4 py-16 sm:px-6"><h1 className="font-display text-3xl font-bold">Koleksi tidak tersedia</h1><p className="mt-3 text-mist">{state.error || "Koleksi tidak ditemukan."}</p><button type="button" onClick={() => void load()} className="btn-secondary mt-5">Coba lagi</button><Link to="/" className="btn-quiet ml-2">Kembali ke beranda</Link></main>;
 
   const displayTitles = (items: CuratedTitle[]) => items.flatMap((item) => {

@@ -124,11 +124,7 @@ export default function CatalogView({ mediaType }: Props) {
 
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm tabular-nums text-mist" aria-live="polite">
-              {results.error ? (
-                ""
-              ) : results.loading ? (
-                copy.catalog.loading(plural)
-              ) : (
+              {!results.error && !results.loading && (
                 <>
                   {copy.common.page} {page} {copy.common.of} {totalPages || 1}
                 </>

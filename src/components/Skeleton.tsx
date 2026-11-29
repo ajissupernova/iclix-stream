@@ -57,18 +57,41 @@ export function HeroSkeleton() {
 
 export function DetailSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6">
-      <div className="grid gap-8 md:grid-cols-[260px_1fr]">
+    <main aria-label="Konten detail sedang dimuat" aria-busy="true">
+      <SkeletonBox className="aspect-video w-full max-h-[70vh]" />
+      <div className="relative mx-auto -mt-12 grid max-w-7xl gap-8 px-4 pb-12 pt-10 sm:px-6 md:grid-cols-[260px_1fr]">
         <SkeletonBox className="mx-auto aspect-[2/3] w-48 rounded-card md:mx-0 md:w-full" />
-        <div>
-          <SkeletonBox className="h-8 w-2/3 rounded" />
-          <SkeletonBox className="mt-4 h-4 w-1/3 rounded" />
+        <div className="md:pt-6">
+          <SkeletonBox className="h-4 w-40 rounded" />
+          <SkeletonBox className="mt-4 h-10 w-2/3 rounded sm:h-14" />
+          <SkeletonBox className="mt-5 h-4 w-1/3 rounded" />
           <SkeletonBox className="mt-6 h-4 w-full rounded" />
           <SkeletonBox className="mt-2 h-4 w-11/12 rounded" />
           <SkeletonBox className="mt-2 h-4 w-4/5 rounded" />
-          <SkeletonBox className="mt-8 h-11 w-44 rounded-full" />
+          <SkeletonBox className="mt-8 h-11 w-44 rounded-lg" />
         </div>
       </div>
-    </div>
+    </main>
+  );
+}
+
+export function CollectionSkeleton() {
+  return (
+    <main aria-label="Konten koleksi sedang dimuat" aria-busy="true">
+      <div className="flex min-h-[330px] items-end border-b border-line bg-dusk sm:min-h-[420px]">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pb-14">
+          <SkeletonBox className="h-4 w-24 rounded" />
+          <SkeletonBox className="mt-5 h-10 w-2/3 max-w-xl rounded sm:h-14" />
+          <SkeletonBox className="mt-4 h-4 w-full max-w-2xl rounded" />
+          <SkeletonBox className="mt-2 h-4 w-4/5 max-w-xl rounded" />
+        </div>
+      </div>
+      {[0, 1].map((section) => (
+        <section key={section} className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
+          <SkeletonBox className="h-7 w-48 rounded" />
+          <GridSkeleton count={6} />
+        </section>
+      ))}
+    </main>
   );
 }

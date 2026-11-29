@@ -244,11 +244,9 @@ export default function Search() {
       <p className="mt-5 text-sm tabular-nums text-mist" aria-live="polite">
         {!hasQuery
           ? copy.search.prompt
-          : results.error
+          : results.error || results.loading
             ? ""
-            : results.loading
-              ? copy.search.searching
-              : `${formatNumber(totalResults)} ${copy.search.resultsFor} “${queryParam}”`}
+            : `${formatNumber(totalResults)} ${copy.search.resultsFor} “${queryParam}”`}
       </p>
 
       {!hasQuery && recent.length > 0 && (

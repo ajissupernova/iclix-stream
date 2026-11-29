@@ -9,7 +9,7 @@ import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import Breadcrumbs from "../components/Breadcrumbs";
 import TmdbImage from "../components/TmdbImage";
-import { DetailSkeleton } from "../components/Skeleton";
+import { DetailSkeleton, SkeletonBox } from "../components/Skeleton";
 import { errorMessage } from "../utils/errors";
 import { formatDate, formatDepartment, formatJob, formatYear } from "../utils/format";
 import { preferredTitle } from "../utils/title";
@@ -293,9 +293,11 @@ function Biography({ id, text }: { id: number; text: string }) {
   }
   if (!isEn && fallback.loading) {
     return (
-      <p className="mt-3 text-sm text-mist" aria-live="polite">
-        {copy.person.loadingBio}
-      </p>
+      <div className="mt-3 space-y-2" aria-label="Biografi sedang dimuat" aria-busy="true">
+        <SkeletonBox className="h-4 w-full rounded" />
+        <SkeletonBox className="h-4 w-11/12 rounded" />
+        <SkeletonBox className="h-4 w-4/5 rounded" />
+      </div>
     );
   }
   if (fallback.data) {

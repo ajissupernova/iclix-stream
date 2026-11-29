@@ -23,7 +23,9 @@ loadDotEnv();
 
 const apiKey = process.env.TMDB_API_KEY?.trim() || null;
 const accessToken = process.env.TMDB_READ_ACCESS_TOKEN?.trim() || null;
+const googleTranslateApiKey = process.env.GOOGLE_TRANSLATE_API_KEY?.trim() || null;
 
 export const tmdbCredentials = { apiKey, accessToken };
+export { googleTranslateApiKey };
 export const hasTmdbCredentials = Boolean(apiKey || accessToken);
 export const serverPort = Number(process.env.PORT) || 3000;
