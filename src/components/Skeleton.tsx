@@ -58,7 +58,11 @@ export function HeroSkeleton() {
 export function DetailSkeleton() {
   return (
     <main aria-label="Konten detail sedang dimuat" aria-busy="true">
-      <SkeletonBox className="aspect-video w-full max-h-[70vh]" />
+      <div className="py-4 sm:py-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6">
+          <SkeletonBox className="aspect-video w-full rounded-panel" />
+        </div>
+      </div>
       <div className="relative mx-auto -mt-12 grid max-w-7xl gap-8 px-4 pb-12 pt-10 sm:px-6 md:grid-cols-[260px_1fr]">
         <SkeletonBox className="mx-auto aspect-[2/3] w-48 rounded-card md:mx-0 md:w-full" />
         <div className="md:pt-6">
