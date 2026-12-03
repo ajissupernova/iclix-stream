@@ -1,6 +1,6 @@
 <!-- antislop:start -->
 ## antislop
-For UI, copy, people, mobile layout, or code comments work, read these installed skill files directly (use these paths even if a same-named global skill exists):
+For UI, copy, people, mobile layout, code comments, or a pixel clone from a reference, read these installed skill files directly (use these paths even if a same-named global skill exists):
 - Core filter, always on: `antislop`: `.opencode/skills/antislop/SKILL.md`
 - UI / visual: `antislop-ui`: `.opencode/skills/antislop-ui/SKILL.md`
 - Copy & text: `antislop-copywriting`: `.opencode/skills/antislop-copywriting/SKILL.md`

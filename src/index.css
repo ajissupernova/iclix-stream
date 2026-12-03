@@ -30,6 +30,48 @@
     width: max(100%, var(--visual-viewport-width, 0px));
   }
 
+  .christmas-trim {
+    position: fixed;
+    z-index: 40;
+    inset: 0 0 auto;
+    height: 26px;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, #f2c66d 0 2px, transparent 2.8px) 12px 12px / 72px 18px repeat-x,
+      radial-gradient(ellipse at 50% -60%, transparent 0 67%, #24563e 68% 71%, transparent 72%) 0 0 / 144px 26px repeat-x;
+  }
+
+  .christmas-logo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .christmas-hat {
+    position: absolute;
+    z-index: 1;
+    top: -7px;
+    left: 5px;
+    width: 19px;
+    height: 17px;
+    border-bottom: 4px solid #f4f2ff;
+    border-radius: 2px 12px 3px 3px;
+    background: #c82333;
+    clip-path: polygon(0 100%, 100% 100%, 75% 0);
+    pointer-events: none;
+  }
+
+  .christmas-hat::after {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f4f2ff;
+    content: "";
+  }
+
   body {
     @apply bg-night font-sans text-paper antialiased;
   }

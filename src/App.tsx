@@ -108,8 +108,12 @@ function Shell() {
 
 function AppRoute() {
   const { pathname } = useLocation();
-  if (pathname === "/kelola") return <Admin />;
-  return <Shell />;
+  return (
+    <>
+      <div className="christmas-trim" aria-hidden="true" />
+      {pathname === "/kelola" ? <Admin /> : <Shell />}
+    </>
+  );
 }
 
 export default function App() {

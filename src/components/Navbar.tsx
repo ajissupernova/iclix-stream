@@ -110,7 +110,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-30 border-b transition-colors duration-200 ${
+      className={`sticky top-0 z-30 border-b pt-6 transition-colors duration-200 ${
         scrolled ? "border-line bg-night/95 backdrop-blur" : "border-transparent bg-night/60"
       }`}
     >
@@ -119,7 +119,10 @@ export default function Navbar() {
         className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
       >
         <Link to="/" className="inline-flex min-h-11 items-center">
-          <img src="/brand/logoiclix.webp" alt="iClix" className="h-8 w-auto sm:h-9" />
+          <span className="christmas-logo">
+            <img src="/brand/logoiclix.webp" alt="iClix" className="h-8 w-auto sm:h-9" />
+            <span className="christmas-hat" aria-hidden="true" />
+          </span>
         </Link>
 
         <div className="hidden items-center gap-1 lg:flex">
