@@ -2,6 +2,11 @@ export interface WatchProgress {
   contentId: number;
   title: string;
   posterPath: string | null;
+  backdropPath?: string | null;
+  titleLogoPath?: string | null;
+  titleLogoWidth?: number;
+  titleLogoHeight?: number;
+  artworkResolved?: boolean;
   type: "movie" | "series";
   episodeId?: number;
   seasonNumber?: number;

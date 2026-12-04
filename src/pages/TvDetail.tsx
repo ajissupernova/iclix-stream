@@ -32,6 +32,7 @@ import {
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
+import { pickTitleLogo } from "../utils/artwork";
 import { findWatchProgress } from "../utils/watchProgress";
 
 type ShowView = TvDetail & { textLocale?: TextLocaleInfo };
@@ -224,6 +225,7 @@ export default function TvDetail() {
 
   const activePlaybackSeason = playbackSeason ?? defaultSeason;
   const targetId = show.external_ids?.imdb_id || show.id;
+  const titleLogo = pickTitleLogo(show.images?.logos);
   const embedUrl =
     targetId && activePlaybackSeason !== null
       ? `https://embedmaster.link/tv/${targetId}/${activePlaybackSeason}/${playbackEpisode}`
@@ -283,6 +285,11 @@ export default function TvDetail() {
           contentId: show.id,
           title,
           posterPath: show.poster_path,
+          backdropPath: show.backdrop_path,
+          titleLogoPath: titleLogo?.file_path ?? null,
+          titleLogoWidth: titleLogo?.width,
+          titleLogoHeight: titleLogo?.height,
+          artworkResolved: true,
           type: "series",
           episodeId: playbackEpisodeData.id,
           seasonNumber: activePlaybackSeason ?? undefined,

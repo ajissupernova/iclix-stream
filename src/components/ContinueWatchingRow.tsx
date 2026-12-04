@@ -1,20 +1,65 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { posterUrl } from "../api/images";
+import { backdropUrl, logoUrl, posterUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
 import type { WatchProgress } from "../utils/watchProgress";
 import TmdbImage from "./TmdbImage";
 
 export default function ContinueWatchingRow({ items }: { items: WatchProgress[] }) {
   const { copy } = useLanguage();
+  const scroller = useRef<HTMLUListElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const update = () => {
+      setAtStart(element.scrollLeft <= 4);
+      setAtEnd(element.scrollLeft + element.clientWidth >= element.scrollWidth - 4);
+    };
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      element.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [items.length]);
+
   if (!items.length) return null;
+  const scrollBy = (direction: -1 | 1) =>
+    scroller.current?.scrollBy({ left: direction * scroller.current.clientWidth * 0.8, behavior: "smooth" });
 
   return (
     <section aria-label={copy.home.continueWatching} className="py-5 sm:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex items-end justify-between gap-3">
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
           {copy.home.continueWatching}
         </h2>
-        <ul className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
+          <div className="hidden gap-2 sm:flex">
+            <button
+              type="button"
+              onClick={() => scrollBy(-1)}
+              disabled={atStart}
+              aria-label={copy.mediaRow.scrollLeft(copy.home.continueWatching)}
+              className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollBy(1)}
+              disabled={atEnd}
+              aria-label={copy.mediaRow.scrollRight(copy.home.continueWatching)}
+              className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <ul ref={scroller} className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
           {items.map((item) => {
             const percent = item.duration > 0
               ? Math.min(100, Math.floor((item.currentTime / item.duration) * 100))
@@ -23,32 +68,50 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               ? `/film/${item.contentId}?t=${Math.floor(item.currentTime)}`
               : `/serial/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}`;
             return (
-              <li key={`${item.type}:${item.contentId}:${item.episodeId ?? ""}`} className="w-32 shrink-0 snap-start sm:w-44 lg:w-48">
-                <Link to={href} className="group block rounded-card transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:-translate-y-1">
-                  <TmdbImage
-                    kind="poster"
-                    src={posterUrl(item.posterPath)}
-                    alt={copy.common.posterAlt(item.title)}
-                    className="media-poster rounded-card ring-1 ring-paper/10 transition duration-200 group-hover:shadow-raise group-hover:ring-paper/30"
-                  />
-                  <span className="mt-2 block truncate px-0.5 text-sm font-semibold text-paper">{item.title}</span>
-                  {item.type === "series" && (
-                    <span className="mt-0.5 block px-0.5 text-xs text-mist">
-                      {copy.home.episodeLabel(item.seasonNumber ?? 0, item.episodeNumber ?? 0)}
+              <li key={`${item.type}:${item.contentId}:${item.episodeId ?? ""}`} className="w-[min(86vw,22rem)] shrink-0 snap-start sm:w-80 lg:w-96">
+                <Link
+                  to={href}
+                  aria-label={`${item.title}${item.type === "series" ? `, ${copy.home.episodeLabel(item.seasonNumber ?? 0, item.episodeNumber ?? 0)}` : ""}, ${percent}%`}
+                  className="group block rounded-card transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:-translate-y-1"
+                >
+                  <div className="relative aspect-video overflow-hidden rounded-card bg-dusk ring-1 ring-paper/10 transition group-hover:shadow-raise group-hover:ring-paper/30">
+                    <div className="absolute inset-0 transition-transform duration-200 group-hover:scale-[1.03]">
+                      <TmdbImage
+                        kind="backdrop"
+                        fill
+                        src={backdropUrl(item.backdropPath) ?? posterUrl(item.posterPath)}
+                        alt={copy.common.backdropAlt(item.title)}
+                      />
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-night/95 via-night/20 to-transparent" aria-hidden="true" />
+                    <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                      {item.type === "series" && (
+                        <span className="mb-1 block text-xs font-medium text-paper/85">
+                          {copy.home.episodeLabel(item.seasonNumber ?? 0, item.episodeNumber ?? 0)}
+                        </span>
+                      )}
+                      {item.titleLogoPath ? (
+                        <img
+                          src={logoUrl(item.titleLogoPath) ?? undefined}
+                          alt=""
+                          width={item.titleLogoWidth || 500}
+                          height={item.titleLogoHeight || 180}
+                          loading="lazy"
+                          decoding="async"
+                          className="max-h-10 max-w-[75%] object-contain object-left sm:max-h-12"
+                        />
+                      ) : (
+                        <span className="block truncate font-display text-base font-bold text-paper drop-shadow sm:text-lg">
+                          {item.title}
+                        </span>
+                      )}
+                    </div>
+                    <span className="absolute right-3 top-3 rounded bg-night/80 px-2 py-1 text-xs font-semibold tabular-nums text-paper">
+                      {percent}%
                     </span>
-                  )}
-                  <span className="mt-2 flex items-center gap-2 px-0.5">
-                    <span
-                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
-                      role="progressbar"
-                      aria-label={copy.home.watchProgress}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={percent}
-                    >
-                      <span className="block h-full rounded-full bg-clix" style={{ width: `${percent}%` }} />
-                    </span>
-                    <span className="text-xs tabular-nums text-mist">{percent}%</span>
+                  </div>
+                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={copy.home.watchProgress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                    <span className="block h-full rounded-full bg-clix" style={{ width: `${percent}%` }} />
                   </span>
                 </Link>
               </li>

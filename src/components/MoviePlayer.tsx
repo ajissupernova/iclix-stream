@@ -14,6 +14,11 @@ interface Props {
     contentId: number;
     title: string;
     posterPath: string | null;
+    backdropPath?: string | null;
+    titleLogoPath?: string | null;
+    titleLogoWidth?: number;
+    titleLogoHeight?: number;
+    artworkResolved?: boolean;
     type: "movie" | "series";
     episodeId?: number;
     seasonNumber?: number;
@@ -86,15 +91,16 @@ export default function MoviePlayer({
     };
     if (metadataReady.current) seekPending();
     const onMessage = (event: MessageEvent) => {
-      if (
-        event.origin !== "https://embedmaster.link" ||
-        event.source !== iframe.current?.contentWindow
-      ) return;
       const data = event.data;
       if (!data || data.source !== "embedmaster_player") return;
-      const value = typeof data.info === "number"
-        ? data.info
-        : typeof data.info === "string" ? Number(data.info) : NaN;
+      const info = data.info ?? data.value;
+      const value = typeof info === "number"
+        ? info
+        : typeof info === "string"
+          ? Number(info)
+          : info && typeof info === "object"
+            ? Number(info.time ?? info.currentTime ?? info.duration)
+            : NaN;
       if (data.event === "metadata" || data.event === "duration") {
         if (Number.isFinite(value) && value > 0) duration.current = value;
         metadataReady.current = true;
@@ -120,12 +126,17 @@ export default function MoviePlayer({
         });
       }
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
     window.addEventListener("message", onMessage);
     window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       flush();
       window.removeEventListener("message", onMessage);
       window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [embedUrl, progress]);
 

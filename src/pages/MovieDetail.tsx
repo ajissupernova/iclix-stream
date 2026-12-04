@@ -31,6 +31,7 @@ import {
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
+import { pickTitleLogo } from "../utils/artwork";
 import { findWatchProgress } from "../utils/watchProgress";
 
 type MovieView = MovieDetail & { textLocale?: TextLocaleInfo };
@@ -144,6 +145,7 @@ export default function MovieDetail() {
 
   const targetId = movie.imdb_id || movie.id;
   const embedUrl = targetId ? `https://embedmaster.link/movie/${targetId}` : null;
+  const titleLogo = pickTitleLogo(movie.images?.logos);
   const resumeTime = Math.max(
     0,
     findWatchProgress("movie", movie.id)?.currentTime ?? (Number(searchParams.get("t")) || 0),
@@ -184,6 +186,11 @@ export default function MovieDetail() {
           contentId: movie.id,
           title,
           posterPath: movie.poster_path,
+          backdropPath: movie.backdrop_path,
+          titleLogoPath: titleLogo?.file_path ?? null,
+          titleLogoWidth: titleLogo?.width,
+          titleLogoHeight: titleLogo?.height,
+          artworkResolved: true,
           type: "movie",
         }}
       />

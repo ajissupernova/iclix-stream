@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
@@ -15,7 +15,8 @@ import HeroCarousel from "../components/HeroCarousel";
 import MediaRow from "../components/MediaRow";
 import { HeroSkeleton } from "../components/Skeleton";
 import ContinueWatchingRow from "../components/ContinueWatchingRow";
-import { getWatchProgress, type WatchProgress } from "../utils/watchProgress";
+import { getWatchProgress, saveWatchProgress, type WatchProgress } from "../utils/watchProgress";
+import { pickTitleLogo } from "../utils/artwork";
 
 function itemsOf<T extends { id: number }>(state: UseApiState<TmdbPage<T>>, mediaType: "movie" | "tv") {
   return pageToItems(state.data, mediaType, 15);
@@ -26,6 +27,7 @@ export default function Home() {
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [siteContentLoaded, setSiteContentLoaded] = useState(false);
   const [watchProgress, setWatchProgress] = useState<WatchProgress[]>(getWatchProgress);
+  const artworkRequests = useRef(new Set<string>());
   useEffect(() => {
     const refresh = () => setWatchProgress(getWatchProgress());
     window.addEventListener("iclix:watch-progress", refresh);
@@ -35,6 +37,49 @@ export default function Home() {
       window.removeEventListener("storage", refresh);
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+    const pending = [...new Map(
+      watchProgress
+        .filter((item) => !item.artworkResolved && !artworkRequests.current.has(`${item.type}:${item.contentId}`))
+        .map((item) => [`${item.type}:${item.contentId}`, item] as const),
+    ).values()];
+    if (pending.length === 0) return;
+    pending.forEach((item) => artworkRequests.current.add(`${item.type}:${item.contentId}`));
+    Promise.all(pending.map(async (item) => {
+      const result = item.type === "movie"
+        ? await api.movieDetail(item.contentId)
+        : await api.tvDetail(item.contentId);
+      if (!result.ok) return null;
+      const logo = pickTitleLogo(result.data.images?.logos);
+      return {
+        key: `${item.type}:${item.contentId}`,
+        backdropPath: result.data.backdrop_path,
+        titleLogoPath: logo?.file_path ?? null,
+        titleLogoWidth: logo?.width,
+        titleLogoHeight: logo?.height,
+      };
+    })).then((results) => {
+      if (!active) return;
+      const artwork = new Map(results.filter((result) => result !== null).map((result) => [result.key, result]));
+      pending.forEach((item) => {
+        const found = artwork.get(`${item.type}:${item.contentId}`);
+        if (found) {
+          getWatchProgress()
+            .filter((entry) => entry.type === item.type && entry.contentId === item.contentId)
+            .forEach((entry) => {
+              const { key: _key, ...fields } = found;
+              saveWatchProgress({ ...entry, ...fields, artworkResolved: true });
+            });
+        }
+      });
+    }).catch(() => {}).finally(() => {
+      pending.forEach((item) => artworkRequests.current.delete(`${item.type}:${item.contentId}`));
+    });
+    return () => {
+      active = false;
+    };
+  }, [watchProgress]);
   useEffect(() => {
     let active = true;
     let requestId = 0;
