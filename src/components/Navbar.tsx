@@ -73,21 +73,9 @@ const LINKS: { to: string; label: string; en: string; icon: IconName; end?: bool
   { to: "/cari", label: "Cari", en: "Search", icon: "search" },
 ];
 
-function CountBadge({ count }: { count: number }) {
-  if (count <= 0) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute -right-1 -top-1 min-w-5 rounded-full bg-clix px-1 text-center text-[10px] font-bold leading-5 text-paper"
-    >
-      {count > 99 ? "99+" : count}
-    </span>
-  );
-}
-
 export default function Navbar() {
   const { items } = useWatchlist();
-  const { isEn, lang, copy, setLang } = useLanguage();
+  const { isEn, lang, setLang } = useLanguage();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -126,8 +114,6 @@ export default function Navbar() {
     </NavLink>
   );
 
-  const watchlistLabel = copy.watchlist.countLabel(items.length);
-
   return (
     <header
       className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasSpotlightHero ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-6"} border-b transition-colors duration-200 ${
@@ -138,13 +124,13 @@ export default function Navbar() {
     >
       <nav
         aria-label={isEn ? "Main navigation" : "Navigasi utama"}
-        className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 ${
+        className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 ${
           hasSpotlightHero ? "py-1.5 sm:py-2" : "py-3"
         }`}
       >
-        <Link to="/" className="relative z-10 inline-flex min-h-11 items-center gap-2">
-          <span className="relative inline-flex items-center">
-            <img src="/brand/logoiclix.webp" alt="iClix" className="h-8 w-auto sm:h-9" />
+        <Link to="/" className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
+          <span className="relative inline-flex shrink-0 items-center">
+            <img src="/brand/logoiclix.webp" alt="iClix" className="block h-8 w-auto shrink-0 sm:h-9" />
             <img
               src="/brand/winter-hat-santa-claus-svgrepo-com.svg"
               alt=""
@@ -158,7 +144,7 @@ export default function Navbar() {
               <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
           </span>
-          <svg viewBox="0 0 24 30" className="h-6 w-5 shrink-0" aria-hidden="true">
+          <svg viewBox="0 0 24 30" className="hidden h-6 w-5 shrink-0 sm:block" aria-hidden="true">
             <path fill="#24563e" d="m12 1 6 8h-3l6 8h-4l6 8H1l6-8H3l6-8H6z" />
             <path stroke="#d6b76c" strokeWidth="1.2" d="M12 8v14m-4-8h8m-11 7h14" />
             <circle cx="9" cy="10" r="1" fill="#c82333" />
@@ -176,7 +162,7 @@ export default function Navbar() {
           {listLink}
         </div>
 
-        <div className="relative z-10 flex items-center gap-2">
+        <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
           <div
             role="group"
             aria-label={isEn ? "Language" : "Bahasa"}
@@ -198,28 +184,6 @@ export default function Navbar() {
               </button>
             ))}
           </div>
-
-          <Link
-            to="/cari"
-            aria-label={isEn ? "Search" : "Cari"}
-            className="icon-btn lg:hidden"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-          </Link>
-
-          <Link
-            to="/daftar-saya"
-            aria-label={items.length > 0 ? `${isEn ? "My List" : "Daftar Saya"}, ${watchlistLabel}` : isEn ? "My List" : "Daftar Saya"}
-            className="icon-btn relative max-[360px]:hidden lg:hidden"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 4h12v16l-6-4-6 4z" />
-            </svg>
-            <CountBadge count={items.length} />
-          </Link>
 
           <button
             type="button"
