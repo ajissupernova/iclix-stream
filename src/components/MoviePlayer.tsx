@@ -47,6 +47,7 @@ export default function MoviePlayer({
   const currentTime = useRef(0);
   const metadataReady = useRef(false);
   const autoplaySent = useRef(false);
+  const seekSent = useRef(false);
   const iframeUrl = embedUrl
     ? new URL(embedUrl)
     : null;
@@ -54,7 +55,7 @@ export default function MoviePlayer({
   if (iframeUrl) {
     iframeUrl.searchParams.set("skin", "onyx");
     iframeUrl.searchParams.set("welcome_page", "off");
-    iframeUrl.searchParams.set("autoplay", autoplayOnResume ? "on" : "off");
+    iframeUrl.searchParams.set("autoplay", "off");
     if (subtitleSrc) {
       iframeUrl.searchParams.append("sub_url[]", subtitleSrc);
       iframeUrl.searchParams.append("sub_label[]", subtitleLabel || copy.movie.indonesianSubtitles);
@@ -68,17 +69,18 @@ export default function MoviePlayer({
     currentTime.current = 0;
     metadataReady.current = false;
     autoplaySent.current = false;
+    seekSent.current = false;
   }, [embedUrl]);
 
   useEffect(() => {
     pendingSeek.current = resumeTime;
-    if (metadataReady.current && resumeTime > 0) {
+    if (metadataReady.current && resumeTime > 0 && !seekSent.current) {
       iframe.current?.contentWindow?.postMessage({
         source: "embedmaster_player_command",
         command: "seek",
         value: resumeTime,
       }, "https://embedmaster.link");
-      pendingSeek.current = 0;
+      seekSent.current = true;
     }
   }, [resumeTime]);
 
@@ -93,17 +95,17 @@ export default function MoviePlayer({
       autoplaySent.current = true;
     };
     const seekPending = () => {
-      if (pendingSeek.current <= 0) return;
+      if (pendingSeek.current <= 0 || seekSent.current) return;
       iframe.current?.contentWindow?.postMessage({
         source: "embedmaster_player_command",
         command: "seek",
         value: pendingSeek.current,
       }, "https://embedmaster.link");
-      pendingSeek.current = 0;
+      seekSent.current = true;
     };
     if (metadataReady.current) {
       seekPending();
-      startPlayback();
+      if (pendingSeek.current <= 0) startPlayback();
     }
     const onMessage = (event: MessageEvent) => {
       const data = event.data;
@@ -120,10 +122,14 @@ export default function MoviePlayer({
         if (Number.isFinite(value) && value > 0) duration.current = value;
         metadataReady.current = true;
         seekPending();
-        startPlayback();
+        if (pendingSeek.current <= 0) startPlayback();
       }
       if (data.event === "time" && Number.isFinite(value) && value >= 0) {
         currentTime.current = value;
+        if (seekSent.current && value >= pendingSeek.current - 2) {
+          pendingSeek.current = 0;
+          startPlayback();
+        }
         if (!progress || Date.now() - lastSaved.current < 10000 || duration.current <= 0) return;
         lastSaved.current = Date.now();
         saveWatchProgress({ ...progress, currentTime: value, duration: duration.current, updatedAt: Date.now() });

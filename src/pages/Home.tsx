@@ -179,6 +179,7 @@ export default function Home() {
     : spotlightMode === "popular" ? popular.code : trending.code;
   const spotlightReload = spotlightMode === "popular" ? popular.reload : trending.reload;
   const heroLoading = spotlightLoading || (heroTitles.length > 0 && hero.loading);
+  const homeContentReady = siteContentLoaded && !heroLoading;
   const heroError = spotlightError ?? (hero.error ? copy.home.heroError : null);
   const heroErrorCode = spotlightError ? spotlightErrorCode : null;
   // Tanpa API key, satu banner sudah cukup; kartu error per baris hanya mengulang pesan.
@@ -201,11 +202,11 @@ export default function Home() {
         </aside>
       )}
       {siteContentLoaded && showHero && <HeroCarousel items={hero.items} />}
-      {watchProgressLoading ? (
+      {homeContentReady && (watchProgressLoading ? (
         <ContinueWatchingSkeleton />
       ) : (
         <ContinueWatchingRow items={watchProgress ?? []} />
-      )}
+      ))}
       {(!siteContentLoaded || (!showHero && heroLoading)) && <HeroSkeleton />}
       {siteContentLoaded && !showHero && !configMissing && !heroLoading && heroError && (
         <div className="mx-auto max-w-3xl px-4 pt-10">
