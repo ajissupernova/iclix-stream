@@ -35,6 +35,7 @@ export default function Home() {
       setWatchProgress(items);
       setWatchProgressLoading(items.some((item) => !item.artworkResolved));
     };
+    refresh();
     window.addEventListener("iclix:watch-progress", refresh);
     window.addEventListener("storage", refresh);
     return () => {
