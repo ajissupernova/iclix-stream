@@ -68,7 +68,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               ? `/film/${item.contentId}?t=${Math.floor(item.currentTime)}&autoplay=1`
               : `/serial/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}&autoplay=1`;
             return (
-              <li key={`${item.type}:${item.contentId}:${item.episodeId ?? ""}`} className="w-[min(86vw,22rem)] shrink-0 snap-start sm:w-80 lg:w-96">
+              <li key={`${item.type}:${item.contentId}:${item.episodeId ?? ""}`} className="w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80">
                 <Link
                   to={href}
                   aria-label={`${item.title}${item.type === "series" ? `, ${copy.home.episodeLabel(item.seasonNumber ?? 0, item.episodeNumber ?? 0)}` : ""}, ${percent}%`}
@@ -138,7 +138,7 @@ export function ContinueWatchingSkeleton() {
         <p className="sr-only" role="status">{copy.home.continueWatchingLoading}</p>
         <ul className="no-scrollbar mt-4 flex gap-3 overflow-hidden pb-2 sm:gap-4">
           {[0, 1, 2].map((item) => (
-            <li key={item} className="w-[min(86vw,22rem)] shrink-0 sm:w-80 lg:w-96">
+            <li key={item} className="w-[min(78vw,18rem)] shrink-0 sm:w-72 lg:w-80">
               <div className="aspect-video animate-pulse rounded-card bg-haze/40" />
               <div className="mt-2 h-1.5 animate-pulse rounded-full bg-haze/40" />
             </li>

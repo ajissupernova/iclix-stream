@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import "./Admin.css";
 import { api } from "../api/endpoints";
-import { backdropUrl, posterUrl } from "../api/images";
+import { backdropUrl, logoUrl, posterUrl } from "../api/images";
 import type { ImageAsset, MultiSearchItem } from "../api/tmdbTypes";
 import { GridSkeleton, SkeletonBox } from "../components/Skeleton";
 import {
@@ -233,6 +233,7 @@ function SpotlightBackdropPicker({
   onChange: (patch: Partial<CuratedTitle>) => void;
 }) {
   const [backdrops, setBackdrops] = useState<ImageAsset[]>([]);
+  const [logos, setLogos] = useState<ImageAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -250,6 +251,7 @@ function SpotlightBackdropPicker({
         return;
       }
       setBackdrops(result.data.images?.backdrops ?? []);
+      setLogos(result.data.images?.logos ?? []);
     }).catch(() => {
       if (!controller.signal.aborted) setError("Backdrop TMDb gagal dimuat. Coba lagi.");
     }).finally(() => {
@@ -261,8 +263,10 @@ function SpotlightBackdropPicker({
   const preview = (path: string | undefined, crop: { x: number; y: number } | undefined, ratio: string, label: string) => (
     <div className="mt-3">
       <p className="mb-2 text-xs font-semibold text-paper">{label}</p>
-      <div className="relative max-w-sm overflow-hidden rounded-md border border-line bg-dusk" style={{ aspectRatio: ratio }}>
+      <div className="relative max-w-sm overflow-hidden border-2 border-clix bg-dusk shadow-[inset_0_0_0_1px_rgba(255,255,255,.35)]" style={{ aspectRatio: ratio }}>
         {path ? <img src={backdropUrl(path) ?? undefined} alt={`Pratinjau backdrop ${label}`} width="1280" height="720" className="h-full w-full object-cover" style={{ objectPosition: `${crop?.x ?? 50}% ${crop?.y ?? 50}%` }} /> : <p className="grid h-full place-items-center text-xs text-mist">Backdrop bawaan TMDb</p>}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 border border-white/60" />
+        <span aria-hidden="true" className="absolute bottom-2 left-2 rounded-sm bg-black/75 px-2 py-1 text-[10px] font-semibold text-white">Area tampil · {label}</span>
       </div>
       {path && <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {(["x", "y"] as const).map((axis) => (
@@ -280,7 +284,20 @@ function SpotlightBackdropPicker({
       <p className="mt-1 text-xs text-mist">Pilih gambar terpisah untuk desktop dan mobile. Geser posisi untuk mengatur crop.</p>
       {loading ? <div className="mt-3 grid gap-4 lg:grid-cols-2" role="status" aria-label="Backdrop sedang dimuat" aria-busy="true">{[0, 1].map((index) => <SkeletonBox key={index} className="aspect-video w-full rounded-md" />)}</div>
         : error ? <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>
-          : backdrops.length === 0 ? <p className="mt-3 text-sm text-mist">TMDb belum menyediakan backdrop untuk judul ini.</p>
+          : <>
+            <fieldset className="mt-4">
+              <legend className="text-sm font-semibold">Logo judul resmi</legend>
+              <p className="mt-1 text-xs text-mist">Logo terpilih menggantikan logo otomatis pada spotlight.</p>
+              {logos.length === 0
+                ? <p className="mt-3 text-sm text-mist">TMDb belum menyediakan logo untuk judul ini.</p>
+                : <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  <button type="button" aria-pressed={!title.logoPath} onClick={() => onChange({ logoPath: undefined })} className={`grid min-h-20 place-items-center rounded-md border-2 px-3 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${!title.logoPath ? "border-clix" : "border-line hover:border-lineStrong"}`}>Otomatis</button>
+                  {logos.map((image) => <button key={image.file_path} type="button" aria-label={`Pilih logo judul ${image.file_path}`} aria-pressed={title.logoPath === image.file_path} onClick={() => onChange({ logoPath: image.file_path })} className={`grid min-h-20 place-items-center rounded-md border-2 bg-night p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${title.logoPath === image.file_path ? "border-clix" : "border-line hover:border-lineStrong"}`}>
+                    <img src={logoUrl(image.file_path) ?? undefined} alt="" width={image.width} height={image.height} loading="lazy" className="max-h-14 max-w-full object-contain" />
+                  </button>)}
+                </div>}
+            </fieldset>
+          {backdrops.length === 0 ? <p className="mt-4 text-sm text-mist">TMDb belum menyediakan backdrop untuk judul ini.</p>
             : <div className="mt-3 grid gap-4 lg:grid-cols-2">
               {(["desktopBackdropPath", "mobileBackdropPath"] as const).map((key) => {
                 const label = key.startsWith("desktop") ? "Desktop" : "Mobile";
@@ -297,6 +314,7 @@ function SpotlightBackdropPicker({
                 </fieldset>;
               })}
             </div>}
+          </>}
     </div>
   );
 }

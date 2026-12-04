@@ -58,7 +58,11 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   }, [autoPlay, paused, reducedMotion, items.length]);
 
   const trailerKey = useMemo(() => pickTrailerKey(active.videos?.results), [active]);
-  const logo = useMemo(() => pickTitleLogo(active.images?.logos), [active]);
+  const logo = useMemo(
+    () => active.images?.logos.find((image) => image.file_path === active.logoPath) ?? pickTitleLogo(active.images?.logos),
+    [active],
+  );
+  const logoPath = active.logoPath ?? logo?.file_path;
   const curated = items[Math.min(index, items.length - 1)];
   const desktopBackdrop = curated.desktopBackdropPath ?? pickBackdrop(active.images?.backdrops, 1.78) ?? active.backdrop_path;
   const mobileBackdrop = curated.mobileBackdropPath ?? pickBackdrop(active.images?.backdrops, 0.82, desktopBackdrop) ?? desktopBackdrop;
@@ -83,12 +87,18 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
     <section
       aria-label={copy.hero.label}
       aria-roledescription="carousel"
-      className="relative isolate flex min-h-[500px] items-end overflow-hidden sm:min-h-[680px]"
+      className="christmas-hero relative isolate flex min-h-[500px] items-end overflow-hidden sm:min-h-[680px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
+      <span className="christmas-snow" aria-hidden="true">
+        <i className="snowflake snowflake-one">❄</i>
+        <i className="snowflake snowflake-two">❄</i>
+        <i className="snowflake snowflake-three">❄</i>
+        <i className="snowflake snowflake-four">❄</i>
+      </span>
       <div className="absolute inset-0 -z-10">
         {items.map((movie, i) => {
           const isActive = movie.mediaType === active.mediaType && movie.id === active.id;
@@ -125,17 +135,17 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         </p>
 
         <h1 className="mt-1 flex min-h-[3.5rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">
-          {logo ? (
+          {logoPath ? (
             <Link
               to={active.mediaType === "movie" ? `/film/${active.id}` : `/serial/${active.id}`}
               aria-label={`${title} - ${active.mediaType === "movie" ? copy.hero.watchMovie : copy.hero.watchSeries}`}
               className="inline-flex max-h-full max-w-full items-center justify-center rounded-sm sm:justify-start"
             >
               <img
-                src={logoUrl(logo.file_path) ?? undefined}
+                src={logoUrl(logoPath) ?? undefined}
                 alt=""
-                width={logo.width}
-                height={logo.height}
+                width={logo?.width ?? 500}
+                height={logo?.height ?? 200}
                 decoding="async"
                 className="h-auto max-h-[3.5rem] w-auto max-w-full object-contain object-left drop-shadow-[0_2px_14px_rgba(9,8,26,0.9)] sm:max-h-28 lg:max-h-32"
               />

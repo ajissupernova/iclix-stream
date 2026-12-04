@@ -10,6 +10,7 @@ export interface HeroMovie extends MovieDetail {
   textLocale?: TextLocaleInfo;
   desktopBackdropPath?: string;
   mobileBackdropPath?: string;
+  logoPath?: string;
   desktopBackdropCrop?: { x: number; y: number };
   mobileBackdropCrop?: { x: number; y: number };
 }
@@ -19,6 +20,7 @@ export interface HeroTv extends TvDetail {
   textLocale?: TextLocaleInfo;
   desktopBackdropPath?: string;
   mobileBackdropPath?: string;
+  logoPath?: string;
   desktopBackdropCrop?: { x: number; y: number };
   mobileBackdropCrop?: { x: number; y: number };
 }
@@ -54,6 +56,7 @@ export function useHeroDetails(titles: CuratedTitle[], lang: ApiLanguage): HeroD
       type: item.type,
       desktopBackdropPath: item.desktopBackdropPath,
       mobileBackdropPath: item.mobileBackdropPath,
+      logoPath: item.logoPath,
       desktopBackdropCrop: item.desktopBackdropCrop,
       mobileBackdropCrop: item.mobileBackdropCrop,
     }));
@@ -65,14 +68,32 @@ export function useHeroDetails(titles: CuratedTitle[], lang: ApiLanguage): HeroD
           () => api.movieDetailEn(item.id, controller.signal),
           controller.signal,
         );
-        return { ...localized.data, mediaType: "movie", textLocale: localized.locale };
+        return {
+          ...localized.data,
+          mediaType: "movie",
+          textLocale: localized.locale,
+          logoPath: item.logoPath,
+          desktopBackdropPath: item.desktopBackdropPath,
+          mobileBackdropPath: item.mobileBackdropPath,
+          desktopBackdropCrop: item.desktopBackdropCrop,
+          mobileBackdropCrop: item.mobileBackdropCrop,
+        };
       }
       const localized = await localizeTextFields<TvDetail>(
         item,
         () => api.tvDetailEn(item.id, controller.signal),
         controller.signal,
       );
-      return { ...localized.data, mediaType: "tv", textLocale: localized.locale };
+      return {
+        ...localized.data,
+        mediaType: "tv",
+        textLocale: localized.locale,
+        logoPath: item.logoPath,
+        desktopBackdropPath: item.desktopBackdropPath,
+        mobileBackdropPath: item.mobileBackdropPath,
+        desktopBackdropCrop: item.desktopBackdropCrop,
+        mobileBackdropCrop: item.mobileBackdropCrop,
+      };
     };
 
     void Promise.all(requested.map(async ({ id, type }) => {
