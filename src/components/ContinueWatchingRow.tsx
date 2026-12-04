@@ -65,8 +65,8 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               ? Math.min(100, Math.floor((item.currentTime / item.duration) * 100))
               : 0;
             const href = item.type === "movie"
-              ? `/film/${item.contentId}?t=${Math.floor(item.currentTime)}`
-              : `/serial/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}`;
+              ? `/film/${item.contentId}?t=${Math.floor(item.currentTime)}&autoplay=1`
+              : `/serial/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}&autoplay=1`;
             return (
               <li key={`${item.type}:${item.contentId}:${item.episodeId ?? ""}`} className="w-[min(86vw,22rem)] shrink-0 snap-start sm:w-80 lg:w-96">
                 <Link
@@ -117,6 +117,32 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               </li>
             );
           })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function ContinueWatchingSkeleton() {
+  const { copy } = useLanguage();
+  return (
+    <section
+      aria-label={copy.home.continueWatching}
+      aria-busy="true"
+      className="py-5 sm:py-8"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <h2 className="font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
+          {copy.home.continueWatching}
+        </h2>
+        <p className="sr-only" role="status">{copy.home.continueWatchingLoading}</p>
+        <ul className="no-scrollbar mt-4 flex gap-3 overflow-hidden pb-2 sm:gap-4">
+          {[0, 1, 2].map((item) => (
+            <li key={item} className="w-[min(86vw,22rem)] shrink-0 sm:w-80 lg:w-96">
+              <div className="aspect-video animate-pulse rounded-card bg-haze/40" />
+              <div className="mt-2 h-1.5 animate-pulse rounded-full bg-haze/40" />
+            </li>
+          ))}
         </ul>
       </div>
     </section>

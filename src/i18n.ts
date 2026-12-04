@@ -40,6 +40,7 @@ const id = {
   },
   home: {
     continueWatching: "Lanjutkan Menonton",
+    continueWatchingLoading: "Memuat tontonan terakhir",
     watchProgress: "Progres tontonan",
     episodeLabel: (season: number, episode: number) => `Season ${season}, Episode ${episode}`,
     trending: "Sedang tren",
@@ -288,6 +289,7 @@ const en: Copy = {
   },
   home: {
     continueWatching: "Continue Watching",
+    continueWatchingLoading: "Loading recent watches",
     watchProgress: "Watch progress",
     episodeLabel: (season, episode) => `Season ${season}, Episode ${episode}`,
     trending: "Trending now",

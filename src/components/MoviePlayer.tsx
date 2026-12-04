@@ -25,6 +25,7 @@ interface Props {
     episodeNumber?: number;
   };
   resumeTime?: number;
+  autoplayOnResume?: boolean;
 }
 
 export default function MoviePlayer({
@@ -36,6 +37,7 @@ export default function MoviePlayer({
   embedUrl,
   progress,
   resumeTime = 0,
+  autoplayOnResume = false,
 }: Props) {
   const { copy } = useLanguage();
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -44,6 +46,7 @@ export default function MoviePlayer({
   const duration = useRef(0);
   const currentTime = useRef(0);
   const metadataReady = useRef(false);
+  const autoplaySent = useRef(false);
   const iframeUrl = embedUrl
     ? new URL(embedUrl)
     : null;
@@ -51,7 +54,7 @@ export default function MoviePlayer({
   if (iframeUrl) {
     iframeUrl.searchParams.set("skin", "onyx");
     iframeUrl.searchParams.set("welcome_page", "off");
-    iframeUrl.searchParams.set("autoplay", "off");
+    iframeUrl.searchParams.set("autoplay", autoplayOnResume ? "on" : "off");
     if (subtitleSrc) {
       iframeUrl.searchParams.append("sub_url[]", subtitleSrc);
       iframeUrl.searchParams.append("sub_label[]", subtitleLabel || copy.movie.indonesianSubtitles);
@@ -64,6 +67,7 @@ export default function MoviePlayer({
     duration.current = 0;
     currentTime.current = 0;
     metadataReady.current = false;
+    autoplaySent.current = false;
   }, [embedUrl]);
 
   useEffect(() => {
@@ -80,6 +84,14 @@ export default function MoviePlayer({
 
   useEffect(() => {
     if (!embedUrl) return;
+    const startPlayback = () => {
+      if (!autoplayOnResume || autoplaySent.current) return;
+      iframe.current?.contentWindow?.postMessage({
+        source: "embedmaster_player_command",
+        command: "play",
+      }, "https://embedmaster.link");
+      autoplaySent.current = true;
+    };
     const seekPending = () => {
       if (pendingSeek.current <= 0) return;
       iframe.current?.contentWindow?.postMessage({
@@ -89,7 +101,10 @@ export default function MoviePlayer({
       }, "https://embedmaster.link");
       pendingSeek.current = 0;
     };
-    if (metadataReady.current) seekPending();
+    if (metadataReady.current) {
+      seekPending();
+      startPlayback();
+    }
     const onMessage = (event: MessageEvent) => {
       const data = event.data;
       if (!data || data.source !== "embedmaster_player") return;
@@ -105,6 +120,7 @@ export default function MoviePlayer({
         if (Number.isFinite(value) && value > 0) duration.current = value;
         metadataReady.current = true;
         seekPending();
+        startPlayback();
       }
       if (data.event === "time" && Number.isFinite(value) && value >= 0) {
         currentTime.current = value;
@@ -138,7 +154,7 @@ export default function MoviePlayer({
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [embedUrl, progress]);
+  }, [autoplayOnResume, embedUrl, progress]);
 
   return (
     <section
@@ -162,7 +178,7 @@ export default function MoviePlayer({
               title={copy.movie.playerFor(title)}
               width="100%"
               height="100%"
-              allow="fullscreen *; picture-in-picture *; encrypted-media *"
+              allow="autoplay *; fullscreen *; picture-in-picture *; encrypted-media *"
               allowFullScreen
               referrerPolicy="origin"
               className="h-full w-full border-0"

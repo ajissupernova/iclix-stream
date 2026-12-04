@@ -246,6 +246,7 @@ export default function TvDetail() {
     0,
     savedEpisodeProgress?.currentTime ?? requestedTime,
   );
+  const autoplayOnResume = searchParams.get("autoplay") === "1";
 
   const crew = show.credits?.crew ?? [];
   const cast = show.credits?.cast ?? [];
@@ -281,6 +282,7 @@ export default function TvDetail() {
         embedUrl={embedUrl}
         backdropSrc={show.backdrop_path ? backdropUrl(show.backdrop_path) : null}
         resumeTime={resumeTime}
+        autoplayOnResume={autoplayOnResume}
         progress={playbackEpisodeData ? {
           contentId: show.id,
           title,

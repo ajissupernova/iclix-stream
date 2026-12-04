@@ -14,7 +14,7 @@ import GenreStrip from "../components/GenreStrip";
 import HeroCarousel from "../components/HeroCarousel";
 import MediaRow from "../components/MediaRow";
 import { HeroSkeleton } from "../components/Skeleton";
-import ContinueWatchingRow from "../components/ContinueWatchingRow";
+import ContinueWatchingRow, { ContinueWatchingSkeleton } from "../components/ContinueWatchingRow";
 import { getWatchProgress, saveWatchProgress, type WatchProgress } from "../utils/watchProgress";
 import { pickTitleLogo } from "../utils/artwork";
 
@@ -26,10 +26,15 @@ export default function Home() {
   const { lang, copy } = useLanguage();
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [siteContentLoaded, setSiteContentLoaded] = useState(false);
-  const [watchProgress, setWatchProgress] = useState<WatchProgress[]>(getWatchProgress);
+  const [watchProgress, setWatchProgress] = useState<WatchProgress[] | null>(null);
+  const [watchProgressLoading, setWatchProgressLoading] = useState(true);
   const artworkRequests = useRef(new Set<string>());
   useEffect(() => {
-    const refresh = () => setWatchProgress(getWatchProgress());
+    const refresh = () => {
+      const items = getWatchProgress();
+      setWatchProgress(items);
+      setWatchProgressLoading(items.some((item) => !item.artworkResolved));
+    };
     window.addEventListener("iclix:watch-progress", refresh);
     window.addEventListener("storage", refresh);
     return () => {
@@ -39,12 +44,16 @@ export default function Home() {
   }, []);
   useEffect(() => {
     let active = true;
+    if (watchProgress === null) return;
     const pending = [...new Map(
       watchProgress
         .filter((item) => !item.artworkResolved && !artworkRequests.current.has(`${item.type}:${item.contentId}`))
         .map((item) => [`${item.type}:${item.contentId}`, item] as const),
     ).values()];
-    if (pending.length === 0) return;
+    if (pending.length === 0) {
+      setWatchProgressLoading(false);
+      return;
+    }
     pending.forEach((item) => artworkRequests.current.add(`${item.type}:${item.contentId}`));
     Promise.all(pending.map(async (item) => {
       const result = item.type === "movie"
@@ -75,6 +84,7 @@ export default function Home() {
       });
     }).catch(() => {}).finally(() => {
       pending.forEach((item) => artworkRequests.current.delete(`${item.type}:${item.contentId}`));
+      if (active) setWatchProgressLoading(false);
     });
     return () => {
       active = false;
@@ -190,7 +200,11 @@ export default function Home() {
         </aside>
       )}
       {siteContentLoaded && showHero && <HeroCarousel items={hero.items} />}
-      <ContinueWatchingRow items={watchProgress} />
+      {watchProgressLoading ? (
+        <ContinueWatchingSkeleton />
+      ) : (
+        <ContinueWatchingRow items={watchProgress ?? []} />
+      )}
       {(!siteContentLoaded || (!showHero && heroLoading)) && <HeroSkeleton />}
       {siteContentLoaded && !showHero && !configMissing && !heroLoading && heroError && (
         <div className="mx-auto max-w-3xl px-4 pt-10">

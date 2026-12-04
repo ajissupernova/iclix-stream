@@ -150,6 +150,7 @@ export default function MovieDetail() {
     0,
     findWatchProgress("movie", movie.id)?.currentTime ?? (Number(searchParams.get("t")) || 0),
   );
+  const autoplayOnResume = searchParams.get("autoplay") === "1";
   const crew = movie.credits?.crew ?? [];
   const cast = movie.credits?.cast ?? [];
   const directors = uniquePeople(crew.filter((c) => c.job === "Director"));
@@ -182,6 +183,7 @@ export default function MovieDetail() {
         title={title}
         embedUrl={embedUrl}
         resumeTime={resumeTime}
+        autoplayOnResume={autoplayOnResume}
         progress={{
           contentId: movie.id,
           title,
