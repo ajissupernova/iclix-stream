@@ -163,10 +163,13 @@ export default function Navbar() {
         </div>
 
         <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
+          <Link to="/cari" aria-label={isEn ? "Search" : "Cari"} className="icon-btn lg:hidden">
+            <NavIcon name="search" />
+          </Link>
           <div
             role="group"
             aria-label={isEn ? "Language" : "Bahasa"}
-            className="flex rounded-full border border-line p-0.5"
+            className="hidden rounded-full border border-line p-0.5 lg:flex"
           >
             {(["id-ID", "en-US"] as const).map((code) => (
               <button
@@ -221,6 +224,23 @@ export default function Navbar() {
               </li>
             ))}
           </ul>
+          <div role="group" aria-label={isEn ? "Language" : "Bahasa"} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+            {(["id-ID", "en-US"] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                aria-pressed={lang === code}
+                aria-label={code === "id-ID" ? "Bahasa Indonesia" : "English (United States)"}
+                className={`flex min-h-11 items-center gap-2 rounded-full border border-line px-3 transition hover:bg-panel ${
+                  lang === code ? "bg-haze text-paper" : "text-mist"
+                }`}
+              >
+                <LanguageFlag code={code} />
+                <span className="text-sm">{code === "id-ID" ? "Indonesia" : "English"}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </header>
