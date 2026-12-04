@@ -95,11 +95,16 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   const listLink = (
@@ -117,9 +122,11 @@ export default function Navbar() {
   return (
     <header
       className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasSpotlightHero ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-6"} border-b transition-colors duration-200 ${
-        scrolled || !hasSpotlightHero
-          ? "border-line bg-night/95 backdrop-blur"
-          : "border-transparent bg-transparent"
+        open
+          ? "border-line bg-night"
+          : scrolled || !hasSpotlightHero
+            ? "border-line bg-night/95 backdrop-blur"
+            : "border-transparent bg-transparent"
       }`}
     >
       <nav
@@ -204,14 +211,16 @@ export default function Navbar() {
       </nav>
 
       {open && (
-        <div id="menu-mobil" className="border-t border-line bg-night px-4 pb-4 pt-2 sm:px-6 lg:hidden">
+        <div id="menu-mobil" className="fixed inset-0 z-0 overflow-y-auto bg-night px-4 pb-8 pt-24 sm:px-6 lg:hidden">
           <ul className="flex flex-col gap-1">
             {[...LINKS, { to: "/daftar-saya", label: "Daftar Saya", en: "My List", icon: "list" as const }].map((link) => (
               <li key={link.to}>
                 <NavLink
                   to={link.to}
                   end={"end" in link ? Boolean(link.end) : false}
-                  className={`${linkClass} w-full`}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-base font-medium transition ${
+                    location.pathname === link.to ? "bg-haze text-paper" : "text-mist hover:bg-panel hover:text-paper"
+                  }`}
                 >
                   <NavIcon name={link.icon} />
                   {isEn ? link.en : link.label}
