@@ -50,6 +50,22 @@ function NavIcon({ name }: { name: IconName }) {
   );
 }
 
+function LanguageFlag({ code }: { code: "id-ID" | "en-US" }) {
+  return code === "id-ID" ? (
+    <svg viewBox="0 0 24 16" className="h-4 w-6 overflow-hidden rounded-[2px]" aria-hidden="true">
+      <path fill="#e31b23" d="M0 0h24v8H0z" />
+      <path fill="#fff" d="M0 8h24v8H0z" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 16" className="h-4 w-6 overflow-hidden rounded-[2px]" aria-hidden="true">
+      <path fill="#fff" d="M0 0h24v16H0z" />
+      <path fill="#b22234" d="M0 0h24v2H0zm0 4h24v2H0zm0 4h24v2H0zm0 4h24v2H0z" />
+      <path fill="#3c3b6e" d="M0 0h10v9H0z" />
+      <path fill="#fff" d="m2 2 .5 1h-1zm3 0 .5 1h-1zm3 0 .5 1h-1zM3.5 4l.5 1H3zm3 0 .5 1H6zM2 6l.5 1h-1zm3 0 .5 1h-1zm3 0 .5 1h-1z" />
+    </svg>
+  );
+}
+
 const LINKS: { to: string; label: string; en: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Beranda", en: "Home", icon: "home", end: true },
   { to: "/katalog", label: "Film", en: "Movies", icon: "movies" },
@@ -75,6 +91,8 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const isHome = location.pathname === "/";
+  const isPersonPage = location.pathname.startsWith("/orang/");
 
   useEffect(() => setOpen(false), [location.pathname]);
 
@@ -110,22 +128,43 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-30 border-b pt-6 transition-colors duration-200 ${
-        scrolled ? "border-line bg-night/95 backdrop-blur" : "border-transparent bg-night/60"
+      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : isHome ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-6"} border-b transition-colors duration-200 ${
+        scrolled || !isHome
+          ? "border-line bg-night/95 backdrop-blur"
+          : "border-transparent bg-transparent"
       }`}
     >
       <nav
         aria-label={isEn ? "Main navigation" : "Navigasi utama"}
-        className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
+        className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 ${
+          isHome ? "py-1.5 sm:py-2" : "py-3"
+        }`}
       >
-        <Link to="/" className="inline-flex min-h-11 items-center">
-          <span className="christmas-logo">
+        <Link to="/" className="relative z-10 inline-flex min-h-11 items-center gap-2">
+          <span className="relative inline-flex items-center">
             <img src="/brand/logoiclix.webp" alt="iClix" className="h-8 w-auto sm:h-9" />
-            <span className="christmas-hat" aria-hidden="true" />
+            <img
+              src="/brand/winter-hat-santa-claus-svgrepo-com.svg"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[8%] top-[-3px] z-10 h-5 w-5 -scale-x-100 object-contain"
+            />
+            <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-[38%] top-[-4px] z-10 h-2 w-2 text-paper/75" aria-hidden="true">
+              <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+            <svg viewBox="0 0 16 16" className="pointer-events-none absolute right-[5%] top-[2px] z-10 h-1.5 w-1.5 text-paper/60" aria-hidden="true">
+              <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
           </span>
+          <svg viewBox="0 0 24 30" className="h-6 w-5 shrink-0" aria-hidden="true">
+            <path fill="#24563e" d="m12 1 6 8h-3l6 8h-4l6 8H1l6-8H3l6-8H6z" />
+            <path stroke="#d6b76c" strokeWidth="1.2" d="M12 8v14m-4-8h8m-11 7h14" />
+            <circle cx="9" cy="10" r="1" fill="#c82333" />
+            <circle cx="15" cy="17" r="1" fill="#f2c66d" />
+          </svg>
         </Link>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="relative z-10 ml-auto hidden items-center gap-1 lg:flex">
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
               <NavIcon name={link.icon} />
@@ -135,7 +174,7 @@ export default function Navbar() {
           {listLink}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-2">
           <div
             role="group"
             aria-label={isEn ? "Language" : "Bahasa"}
@@ -147,11 +186,13 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setLang(code)}
                 aria-pressed={lang === code}
-                className={`min-h-11 rounded-full px-3.5 text-xs font-semibold transition ${
+                aria-label={code === "id-ID" ? "Bahasa Indonesia" : "English (United States)"}
+                title={code === "id-ID" ? "Bahasa Indonesia" : "English (United States)"}
+                className={`flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 transition ${
                   lang === code ? "bg-haze text-paper" : "text-mist hover:text-paper"
                 }`}
               >
-                {code === "id-ID" ? "ID" : "EN"}
+                <LanguageFlag code={code} />
               </button>
             ))}
           </div>

@@ -89,6 +89,14 @@ export default function PersonDetail() {
     [person],
   );
   const filmography = useMemo(() => [...movieCredits, ...tvCredits], [movieCredits, tvCredits]);
+  const knownFor = useMemo(
+    () =>
+      [...(person?.movie_credits?.cast ?? []), ...(person?.tv_credits?.cast ?? [])]
+        .filter((item) => item.poster_path)
+        .sort((a, b) => b.popularity - a.popularity)
+        .slice(0, 8),
+    [person],
+  );
 
   if (state.loading) return <DetailSkeleton />;
 
@@ -126,33 +134,83 @@ export default function PersonDetail() {
   const biography = person.biography.trim();
   const age = person.birthday ? ageFrom(person.birthday, person.deathday) : null;
 
+  const creditCount = filmography.length;
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="grid gap-8 md:grid-cols-[260px_1fr]">
-        <div className="mx-auto w-48 md:mx-0 md:w-full">
+    <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:py-8">
+      <section className="relative -mx-4 flex min-h-[610px] flex-col justify-end overflow-hidden sm:mx-0 sm:min-h-0 sm:grid sm:grid-cols-[minmax(260px,0.8fr)_1.2fr] sm:items-center sm:gap-10 sm:overflow-visible">
+        <div className="absolute inset-0 sm:relative sm:col-start-1 sm:row-start-1 sm:h-[540px] sm:self-center sm:rounded-panel">
           <TmdbImage
             kind="profile"
+            fill
+            eager
             src={profileUrl(person.profile_path)}
             alt={copy.common.photoAlt(person.name)}
-            className="rounded-card ring-1 ring-paper/10 shadow-raise"
+            objectPosition="50% 28%"
+            className="absolute inset-0 h-full w-full sm:rounded-panel"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/35 to-night/5 sm:rounded-panel sm:bg-gradient-to-b sm:from-transparent sm:via-transparent sm:to-night/80" />
         </div>
 
-        <div>
-          <Breadcrumbs
-            items={[
-              { label: copy.common.homeLabel, to: "/" },
-              { label: person.name },
-            ]}
-          />
-          <p className="text-sm text-mist">
+        <Link
+          to="/"
+          aria-label={copy.common.home}
+          className="absolute left-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-night/75 text-paper ring-1 ring-paper/20 transition hover:bg-night sm:hidden"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6M9 12h11" />
+          </svg>
+        </Link>
+
+        <div className="relative z-10 px-5 pb-8 text-center sm:col-start-2 sm:row-start-1 sm:px-0 sm:py-10 sm:text-left">
+          <div className="hidden sm:block">
+            <Breadcrumbs
+              items={[
+                { label: copy.common.homeLabel, to: "/" },
+                { label: person.name },
+              ]}
+            />
+          </div>
+          <p className="text-sm font-medium text-paper/80">
             {formatDepartment(person.known_for_department)}
           </p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+          <h1 className="mt-1 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
             {person.name}
           </h1>
 
-          <dl className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
+          <dl className="mx-auto mt-6 grid max-w-md grid-cols-3 divide-x divide-paper/20 sm:mx-0 sm:max-w-xl sm:divide-x-0 sm:gap-8">
+            <div className="px-2 sm:px-0">
+              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">{creditCount}</dd>
+              <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.filmography}</dt>
+            </div>
+            <div className="px-2 sm:px-0">
+              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">{person.popularity.toFixed(1)}</dd>
+              <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.popularity}</dt>
+            </div>
+            <div className="px-2 sm:px-0">
+              <dd className="font-display text-base font-bold sm:text-lg">{formatDepartment(person.known_for_department)}</dd>
+              <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.knownFor}</dt>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)] md:gap-12">
+        <div className="min-w-0">
+          <KnownForRow entries={knownFor} />
+          <CreditPosterRow
+            title={copy.person.filmography}
+            entries={filmography}
+            emptyText={copy.person.noMovieCredits}
+          />
+        </div>
+
+        <aside className="md:pt-1">
+          <section aria-label={copy.person.biography}>
+            <h2 className="font-display text-2xl font-bold tracking-tight">{copy.person.biography}</h2>
+            <Biography id={person.id} text={biography} />
+          </section>
+          <dl className="mt-8 grid gap-5 border-t border-line pt-6 sm:grid-cols-2 md:grid-cols-1">
             {person.birthday && (
               <div>
                 <dt className="text-sm text-mist">{copy.person.born}</dt>
@@ -172,25 +230,51 @@ export default function PersonDetail() {
                 <dd className="mt-1 font-medium">{person.place_of_birth}</dd>
               </div>
             )}
-            <div>
-              <dt className="text-sm text-mist">{copy.person.popularity}</dt>
-              <dd className="mt-1 font-medium">{person.popularity.toFixed(1)}</dd>
-            </div>
           </dl>
-
-          <section aria-label={copy.person.biography} className="mt-8 max-w-3xl">
-            <h2 className="font-display text-2xl font-bold tracking-tight">{copy.person.biography}</h2>
-            <Biography id={person.id} text={biography} />
-          </section>
-        </div>
+        </aside>
       </div>
-
-      <CreditPosterRow
-        title={copy.person.filmography}
-        entries={filmography}
-        emptyText={copy.person.noMovieCredits}
-      />
     </div>
+  );
+}
+
+function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
+  const { copy } = useLanguage();
+  return (
+    <section aria-label={copy.person.knownFor}>
+      <h2 className="font-display text-xl font-bold tracking-tight">{copy.person.knownFor}</h2>
+      {entries.length === 0 ? (
+        <p className="mt-3 text-sm text-mist">{copy.person.noMovieCredits}</p>
+      ) : (
+        <ul className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:gap-4">
+          {entries.map((item) => {
+            const title = preferredTitle(
+              item.title || item.name || "",
+              item.original_title || item.original_name || "",
+              item.original_language,
+            );
+            const isTv = Boolean(item.first_air_date);
+            return (
+              <li key={`${isTv ? "tv" : "movie"}-${item.id}`} className="w-24 shrink-0 snap-start sm:w-32">
+                <Link
+                  to={isTv ? `/serial/${item.id}` : `/film/${item.id}`}
+                  className="group block rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  <TmdbImage
+                    kind="poster"
+                    src={posterUrl(item.poster_path)}
+                    alt={copy.common.posterAlt(title)}
+                    className="rounded-card ring-1 ring-paper/10 transition group-hover:ring-paper/30"
+                  />
+                  <span className="mt-2 block line-clamp-2 text-xs font-semibold leading-4 text-paper sm:text-sm">
+                    {title}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

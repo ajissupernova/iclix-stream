@@ -30,149 +30,21 @@
     width: max(100%, var(--visual-viewport-width, 0px));
   }
 
-  .christmas-trim {
-    position: fixed;
-    z-index: 40;
-    inset: 0 0 auto;
-    height: 32px;
-    pointer-events: none;
-    background:
-      radial-gradient(circle, #f2c66d 0 2px, transparent 2.8px) 12px 12px / 72px 18px repeat-x,
-      radial-gradient(circle, #c82333 0 4px, #8e1b2d 4.5px 5.5px, transparent 6px) 42px 17px / 132px 28px repeat-x,
-      radial-gradient(circle, #f2c66d 0 4px, #b98635 4.5px 5.5px, transparent 6px) 108px 19px / 132px 28px repeat-x,
-      radial-gradient(ellipse at 50% -60%, transparent 0 64%, #24563e 65% 70%, transparent 71%) 0 0 / 144px 28px repeat-x;
-  }
-
-  .christmas-trim::before,
-  .christmas-trim::after {
-    position: absolute;
-    top: 17px;
-    width: 12px;
-    height: 18px;
-    border-top: 4px solid #d6b76c;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 35%, #f4f2ff 0 1px, #c82333 2px 6px, #7e1728 7px 8px, transparent 9px);
-    content: "";
-  }
-
-  .christmas-trim::before {
-    left: 8%;
-  }
-
-  .christmas-trim::after {
-    right: 8%;
-    background: radial-gradient(ellipse at 50% 35%, #f4f2ff 0 1px, #d7ad52 2px 6px, #94702f 7px 8px, transparent 9px);
-  }
-
-  .christmas-hero {
+  .holiday-header {
     isolation: isolate;
   }
 
-  .christmas-hero::before {
+  .holiday-header::before {
     position: absolute;
-    z-index: 2;
+    z-index: 0;
     inset: 0 0 auto;
-    height: 34px;
+    height: 24px;
     background:
-      radial-gradient(circle, #f2c66d 0 2px, transparent 2.8px) 18px 7px / 82px 16px repeat-x,
-      radial-gradient(circle, #c82333 0 3px, #7e1728 3.5px 4.5px, transparent 5px) 56px 16px / 164px 20px repeat-x,
-      radial-gradient(ellipse at 50% -70%, transparent 0 65%, #24563e 66% 72%, transparent 73%) 0 0 / 164px 25px repeat-x;
+      radial-gradient(circle, #f2c66d 0 2px, transparent 3px) 16px 12px / 84px 20px repeat-x,
+      radial-gradient(circle, #c82333 0 2px, transparent 3px) 58px 17px / 126px 24px repeat-x,
+      radial-gradient(ellipse at 50% -11px, transparent 0 60%, #24563e 62% 68%, transparent 70%) 0 0 / 144px 24px repeat-x;
     content: "";
     pointer-events: none;
-  }
-
-  .christmas-snow {
-    position: absolute;
-    z-index: 1;
-    inset: 40px 0 auto;
-    height: 190px;
-    overflow: hidden;
-    pointer-events: none;
-    background:
-      radial-gradient(circle, rgba(255, 255, 255, 0.58) 0 1px, transparent 1.8px) 8% 18px / 83px 74px,
-      radial-gradient(circle, rgba(255, 255, 255, 0.38) 0 1.5px, transparent 2.2px) 30px 4px / 119px 91px;
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.7) 55%, transparent 100%);
-  }
-
-  .christmas-snow .snowflake {
-    position: absolute;
-    color: rgba(255, 255, 255, 0.68);
-    font-size: 17px;
-    font-style: normal;
-    line-height: 1;
-    text-shadow: 0 1px 5px rgba(9, 8, 26, 0.65);
-  }
-
-  .christmas-snow .snowflake-one {
-    top: 33px;
-    left: 12%;
-  }
-
-  .christmas-snow .snowflake-two {
-    top: 92px;
-    left: 37%;
-    font-size: 12px !important;
-  }
-
-  .christmas-snow .snowflake-three {
-    top: 48px;
-    right: 29%;
-    font-size: 13px !important;
-  }
-
-  .christmas-snow .snowflake-four {
-    top: 112px;
-    right: 8%;
-  }
-
-  @media (max-width: 640px) {
-    .christmas-snow {
-      height: 135px;
-      background-size: 67px 61px, 94px 76px;
-    }
-
-    .christmas-snow .snowflake-two {
-      left: 42%;
-    }
-
-    .christmas-snow .snowflake-three {
-      right: 20%;
-    }
-
-    .christmas-snow .snowflake-four {
-      display: none;
-    }
-  }
-
-  .christmas-logo {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .christmas-hat {
-    position: absolute;
-    z-index: 1;
-    top: -7px;
-    left: 5px;
-    width: 19px;
-    height: 17px;
-    border-bottom: 4px solid #f4f2ff;
-    border-radius: 2px 12px 3px 3px;
-    background: #c82333;
-    clip-path: polygon(0 100%, 100% 100%, 75% 0);
-    pointer-events: none;
-  }
-
-  .christmas-hat::after {
-    position: absolute;
-    top: -2px;
-    right: -3px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #f4f2ff;
-    content: "";
   }
 
   body {
@@ -258,6 +130,16 @@
       0 0 3px rgba(9, 8, 26, 0.95),
       0 1px 3px rgba(9, 8, 26, 0.95),
       0 2px 24px rgba(9, 8, 26, 0.7);
+  }
+
+  .spotlight-hero {
+    min-height: 560px;
+  }
+
+  @media (min-width: 640px) {
+    .spotlight-hero {
+      min-height: clamp(720px, 86svh, 820px);
+    }
   }
 
   .hero-copy .btn-primary {

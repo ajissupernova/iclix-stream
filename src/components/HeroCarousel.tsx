@@ -87,18 +87,20 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
     <section
       aria-label={copy.hero.label}
       aria-roledescription="carousel"
-      className="christmas-hero relative isolate flex min-h-[500px] items-end overflow-hidden sm:min-h-[680px]"
+      className="spotlight-hero relative isolate flex items-end overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <span className="christmas-snow" aria-hidden="true">
-        <i className="snowflake snowflake-one">❄</i>
-        <i className="snowflake snowflake-two">❄</i>
-        <i className="snowflake snowflake-three">❄</i>
-        <i className="snowflake snowflake-four">❄</i>
-      </span>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+        <svg viewBox="0 0 24 24" className="absolute right-[17%] top-[19%] h-5 w-5 text-paper/65 drop-shadow">
+          <path d="M12 1v22M3 6.5l18 11M3 17.5l18-11M8 3l4 3 4-3M8 21l4-3 4 3M3 10l4 2-1 4M21 10l-4 2 1 4" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+        <svg viewBox="0 0 24 24" className="absolute right-[8%] top-[34%] h-3.5 w-3.5 text-paper/50">
+          <path d="M12 1v22M3 6.5l18 11M3 17.5l18-11M8 3l4 3 4-3M8 21l4-3 4 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      </div>
       <div className="absolute inset-0 -z-10">
         {items.map((movie, i) => {
           const isActive = movie.mediaType === active.mediaType && movie.id === active.id;
@@ -129,7 +131,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-night via-night/70 to-transparent max-sm:h-48 max-sm:from-night/90 max-sm:via-night/45 max-sm:to-transparent" />
       </div>
 
-      <div className="hero-copy mx-auto w-full max-w-7xl px-[18px] pb-5 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
+      <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
         <p className="hero-tagline hidden max-w-xl text-sm italic text-paper/85 sm:block sm:text-base">
           {active.tagline || "\u00a0"}
         </p>

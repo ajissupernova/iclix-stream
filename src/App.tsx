@@ -57,7 +57,7 @@ function Shell() {
     const viewport = window.visualViewport;
     if (!root || !viewport) return;
 
-    const isDetailPage = /^\/(film|serial)\/[^/]+$/.test(pathname);
+    const isDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(pathname);
     const fitZoomedOutViewport = () => {
       if (isDetailPage && viewport.scale < 1) {
         root.style.setProperty("--visual-viewport-width", `${viewport.width}px`);
@@ -108,10 +108,10 @@ function Shell() {
 
 function AppRoute() {
   const { pathname } = useLocation();
+  const routePath = pathname.replace(/\/+$/, "") || "/";
   return (
     <>
-      <div className="christmas-trim" aria-hidden="true" />
-      {pathname === "/kelola" ? <Admin /> : <Shell />}
+      {routePath === "/kelola" ? <Admin /> : <Shell />}
     </>
   );
 }
