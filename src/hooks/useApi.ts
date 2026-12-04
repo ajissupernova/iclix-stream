@@ -18,48 +18,52 @@ export function useApi<T>(
   deps: unknown[],
   enabled = true,
 ): UseApiState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [code, setCode] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const requestDeps = [...deps, attempt, enabled];
+  const [state, setState] = useState<{
+    deps: unknown[];
+    data: T | null;
+    loading: boolean;
+    error: string | null;
+    code: string | null;
+  }>({ deps: [], data: null, loading: true, error: null, code: null });
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
   useEffect(() => {
     if (!enabled) {
-      setData(null);
-      setLoading(false);
-      setError(null);
-      setCode(null);
+      setState({ deps: requestDeps, data: null, loading: false, error: null, code: null });
       return;
     }
     const controller = new AbortController();
     let active = true;
-    setData(null);
-    setLoading(true);
-    setError(null);
-    setCode(null);
+    setState({ deps: requestDeps, data: null, loading: true, error: null, code: null });
 
-    void fetcherRef.current(controller.signal).then((result: ApiResult<T>) => {
-      if (!active) return;
-      if (result.ok) {
-        setData(result.data);
-        setError(null);
-      } else if (result.code !== "ABORTED") {
-        setError(result.message);
-        setCode(result.code);
-      }
-      setLoading(false);
-    });
+    void fetcherRef.current(controller.signal)
+      .then((result: ApiResult<T>) => {
+        if (!active) return;
+        setState({
+          deps: requestDeps,
+          data: result.ok ? result.data : null,
+          loading: false,
+          error: result.ok || result.code === "ABORTED" ? null : result.message,
+          code: result.ok || result.code === "ABORTED" ? null : result.code,
+        });
+      })
+      .catch(() => {
+        if (active) setState({ deps: requestDeps, data: null, loading: false, error: "Permintaan gagal.", code: null });
+      });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [...deps, attempt, enabled]);
+  }, requestDeps);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  const current = state.deps.length === requestDeps.length && state.deps.every((value, index) => Object.is(value, requestDeps[index]));
 
-  return { data, loading, error, code, reload };
+  return current
+    ? { data: state.data, loading: state.loading, error: state.error, code: state.code, reload }
+    : { data: null, loading: enabled, error: null, code: null, reload };
 }

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { api, type SortOption } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
@@ -6,10 +6,13 @@ import type { MovieListItem, TmdbPage, TvListItem } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useHeroDetails } from "../hooks/useHeroDetails";
+import type { CuratedTitle, SiteContent } from "../api/siteConfig";
+import HeroCarousel from "./HeroCarousel";
 import EmptyState from "./EmptyState";
 import ErrorState from "./ErrorState";
 import MediaCard from "./MediaCard";
-import { GridSkeleton } from "./Skeleton";
+import { GridSkeleton, HeroSkeleton } from "./Skeleton";
 
 interface Props {
   mediaType: "movie" | "tv";
@@ -27,6 +30,22 @@ const MAX_PAGES = 500;
 export default function CatalogView({ mediaType }: Props) {
   const [params, setParams] = useSearchParams();
   const { lang, copy } = useLanguage();
+  const [spotlight, setSpotlight] = useState<CuratedTitle[]>([]);
+  const [spotlightLoaded, setSpotlightLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/site-content")
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => {
+        if (!active) return;
+        const content = result?.content as SiteContent | undefined;
+        setSpotlight(mediaType === "movie" ? content?.catalogSpotlight ?? [] : content?.seriesSpotlight ?? []);
+        setSpotlightLoaded(true);
+      })
+      .catch(() => { if (active) setSpotlightLoaded(true); });
+    return () => { active = false; };
+  }, [mediaType]);
+  const spotlightDetails = useHeroDetails(spotlight, lang);
   const isMovie = mediaType === "movie";
   const title = isMovie ? copy.catalog.movieTitle : copy.catalog.tvTitle;
   const intro = isMovie ? copy.catalog.movieIntro : copy.catalog.tvIntro;
@@ -96,6 +115,10 @@ export default function CatalogView({ mediaType }: Props) {
   const filterActive = genreId !== null || sort !== "popularity.desc";
 
   return (
+    <>
+    {!spotlightLoaded || (spotlight.length > 0 && spotlightDetails.loading)
+      ? <HeroSkeleton />
+      : spotlightDetails.items.length > 0 && <HeroCarousel items={spotlightDetails.items} />}
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
         {title}
@@ -227,5 +250,6 @@ export default function CatalogView({ mediaType }: Props) {
         </nav>
       )}
     </div>
+    </>
   );
 }

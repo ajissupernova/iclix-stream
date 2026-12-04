@@ -67,6 +67,8 @@ export interface HomeSection {
 
 export interface SiteContent {
   spotlight: { mode: SpotlightMode; titleIds: CuratedTitle[] };
+  catalogSpotlight: CuratedTitle[];
+  seriesSpotlight: CuratedTitle[];
   homeSections: HomeSection[];
   collections: CuratedCollection[];
   collectionGroups: CollectionGroup[];
@@ -91,6 +93,8 @@ export interface SiteContentEnvelope {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   spotlight: { mode: "trending", titleIds: [] },
+  catalogSpotlight: [],
+  seriesSpotlight: [],
   homeSections: [
     { id: "genres", kind: "genres", visible: true },
     { id: "trending", kind: "catalog", key: "trending", visible: true },

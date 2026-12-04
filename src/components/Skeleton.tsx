@@ -42,7 +42,7 @@ export function GridSkeleton({ count = 12 }: { count?: number }) {
 
 export function HeroSkeleton() {
   return (
-    <div className="relative flex min-h-[560px] items-end overflow-hidden bg-dusk sm:min-h-[640px]" aria-hidden="true">
+    <div className="relative flex min-h-[560px] items-end overflow-hidden bg-dusk sm:min-h-[clamp(720px,86svh,820px)]" aria-hidden="true">
       <div className="mx-auto w-full max-w-7xl px-4 pb-14 pt-24 sm:px-6 sm:pb-20">
         <SkeletonBox className="h-4 w-64 rounded" />
         <SkeletonBox className="mt-4 h-12 w-3/4 rounded sm:h-16" />

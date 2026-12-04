@@ -7,6 +7,8 @@ import { get, put } from "@vercel/blob";
 
 interface SiteContent {
   spotlight: { mode: "popular" | "trending" | "random" | "manual"; titleIds: CuratedTitle[] };
+  catalogSpotlight?: CuratedTitle[];
+  seriesSpotlight?: CuratedTitle[];
   homeSections: Array<{ id: string; kind: "catalog" | "collection" | "collection-group" | "genres"; key?: string; collectionId?: string; groupId?: string; title?: string; visible: boolean }>;
   collections: Array<{
     id: string; slug: string; title: string; description: string; logoUrl: string; backdropUrl: string;
@@ -89,6 +91,8 @@ function normalizeContent(content: SiteContent): SiteContent {
   }
   return {
     ...content,
+    catalogSpotlight: content.catalogSpotlight ?? [],
+    seriesSpotlight: content.seriesSpotlight ?? [],
     homeSections,
     collectionGroups: (content.collectionGroups ?? []).map((group) => ({
       ...group,
@@ -308,6 +312,8 @@ function validContent(value: unknown): value is SiteContent {
     content.spotlight &&
       ["popular", "trending", "random", "manual"].includes(content.spotlight.mode) &&
       validTitleList(content.spotlight.titleIds, 10) &&
+      validTitleList(content.catalogSpotlight, 10) &&
+      validTitleList(content.seriesSpotlight, 10) &&
       Array.isArray(content.homeSections) &&
       content.homeSections.length <= 40 &&
       content.homeSections.every((section) =>

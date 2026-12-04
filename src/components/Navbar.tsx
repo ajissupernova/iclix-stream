@@ -92,6 +92,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === "/";
+  const isSpotlightPage = location.pathname === "/katalog" || location.pathname === "/serial";
+  const hasSpotlightHero = isHome || isSpotlightPage;
   const isPersonPage = location.pathname.startsWith("/orang/");
 
   useEffect(() => setOpen(false), [location.pathname]);
@@ -128,8 +130,8 @@ export default function Navbar() {
 
   return (
     <header
-      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : isHome ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-6"} border-b transition-colors duration-200 ${
-        scrolled || !isHome
+      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasSpotlightHero ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-6"} border-b transition-colors duration-200 ${
+        scrolled || !hasSpotlightHero
           ? "border-line bg-night/95 backdrop-blur"
           : "border-transparent bg-transparent"
       }`}
@@ -137,7 +139,7 @@ export default function Navbar() {
       <nav
         aria-label={isEn ? "Main navigation" : "Navigasi utama"}
         className={`mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 ${
-          isHome ? "py-1.5 sm:py-2" : "py-3"
+          hasSpotlightHero ? "py-1.5 sm:py-2" : "py-3"
         }`}
       >
         <Link to="/" className="relative z-10 inline-flex min-h-11 items-center gap-2">

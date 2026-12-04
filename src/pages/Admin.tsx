@@ -17,7 +17,7 @@ import {
   type SpotlightMode,
 } from "../api/siteConfig";
 
-type AdminTab = "overview" | "home" | "spotlight" | "collections" | "announcement" | "history";
+type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "collections" | "announcement" | "history";
 
 const CATALOG_SECTIONS: Array<{ key: HomeSectionKey; title: string }> = [
   { key: "trending", title: "Sedang tren" },
@@ -33,7 +33,9 @@ const CATALOG_SECTIONS: Array<{ key: HomeSectionKey; title: string }> = [
 const NAV_ITEMS: Array<{ id: AdminTab; label: string }> = [
   { id: "overview", label: "Ringkasan" },
   { id: "home", label: "Beranda" },
-  { id: "spotlight", label: "Spotlight" },
+  { id: "spotlight-home", label: "Spotlight beranda" },
+  { id: "spotlight-movies", label: "Spotlight film" },
+  { id: "spotlight-series", label: "Spotlight serial" },
   { id: "collections", label: "Koleksi" },
   { id: "announcement", label: "Pengumuman" },
   { id: "history", label: "Riwayat" },
@@ -56,7 +58,12 @@ function newId() {
 
 /** Server lama belum mengirim collectionGroups, jadi konten dilengkapi sebelum dipakai UI. */
 function withCollectionGroups(content: SiteContent): SiteContent {
-  return content.collectionGroups ? content : { ...content, collectionGroups: [] };
+  return {
+    ...content,
+    collectionGroups: content.collectionGroups ?? [],
+    catalogSpotlight: content.catalogSpotlight ?? [],
+    seriesSpotlight: content.seriesSpotlight ?? [],
+  };
 }
 
 function titleOf(item: MultiSearchItem) {
@@ -453,7 +460,10 @@ function SearchTitles({
           setResults([]);
           return;
         }
-        setResults(result.data.results.filter((item) => item.media_type === "movie" || item.media_type === "tv").slice(0, 8));
+        setResults(result.data.results
+          .filter((item) => type === "multi" ? item.media_type === "movie" || item.media_type === "tv" : true)
+          .map((item) => ({ ...item, media_type: type === "multi" ? item.media_type : type }))
+          .slice(0, 8));
       }).catch(() => {
         if (!controller.signal.aborted) setError("Pencarian katalog gagal. Coba lagi.");
       }).finally(() => {
@@ -900,7 +910,9 @@ export default function Admin() {
   const pageTitles: Record<AdminTab, { title: string; detail: string }> = {
     overview: { title: "Ruang kurasi", detail: "Atur apa yang tampil di iClix dan kapan perubahan dipublikasikan." },
     home: { title: "Susunan beranda", detail: "Atur urutan, visibilitas, dan koleksi yang muncul di halaman depan." },
-    spotlight: { title: "Spotlight", detail: "Pilih sumber film untuk carousel utama." },
+    "spotlight-home": { title: "Spotlight beranda", detail: "Atur sumber dan pilihan carousel di halaman utama." },
+    "spotlight-movies": { title: "Spotlight film", detail: "Atur pilihan carousel di halaman katalog film." },
+    "spotlight-series": { title: "Spotlight serial", detail: "Atur pilihan carousel di halaman serial." },
     collections: { title: "Koleksi tematik", detail: "Bangun halaman seperti MCU, Star Wars, atau dunia cerita pilihanmu." },
     announcement: { title: "Pengumuman situs", detail: "Tampilkan pesan singkat yang relevan di atas beranda." },
     history: { title: "Riwayat perubahan", detail: "Lihat draft tersimpan dan pulihkan versi sebagai draft." },
@@ -1064,10 +1076,10 @@ export default function Admin() {
             </div>
           )}
 
-          {activeTab === "spotlight" && (
+          {activeTab === "spotlight-home" && (
             <div className="space-y-4">
               <Panel>
-                <h2 className="font-display text-xl font-bold">Sumber pilihan spotlight</h2>
+                <h2 className="font-display text-xl font-bold">Spotlight beranda</h2>
                 <p className="mt-1 text-sm text-mist">Mode populer dan tren mengikuti hasil katalog TMDb. Mode acak mengacak hasil tren. Mode pilihan manual memakai daftar yang kamu susun.</p>
                 <label className="mt-5 block max-w-md text-sm font-semibold">Mode spotlight
                   <select value={content.spotlight.mode} onChange={(event) => updateContent({ ...content, spotlight: { ...content.spotlight, mode: event.target.value as SpotlightMode } })} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-night px-3">
@@ -1090,9 +1102,24 @@ export default function Admin() {
                   </div>
                 )}
               </Panel>
-              <Panel><h2 className="font-semibold">Catatan tampilan</h2><p className="mt-2 text-sm leading-relaxed text-mist">Carousel saat ini memakai detail film dari TMDb, termasuk gambar, sinopsis, logo judul, dan tautan halaman film. Hanya film yang bisa dipilih sebagai spotlight.</p></Panel>
             </div>
           )}
+          {(activeTab === "spotlight-movies" || activeTab === "spotlight-series") && (() => {
+            const isMovieSpotlight = activeTab === "spotlight-movies";
+            const key = isMovieSpotlight ? "catalogSpotlight" : "seriesSpotlight";
+            const items = content[key] ?? [];
+            const type = isMovieSpotlight ? "movie" : "tv";
+            return <Panel>
+              <h2 className="font-display text-xl font-bold">{pageTitles[activeTab].title}</h2>
+              <p className="mt-1 text-sm text-mist">Pilih dan urutkan maksimal 10 {isMovieSpotlight ? "film" : "serial"}. Daftar ini terpisah dari spotlight lainnya.</p>
+              <div className="mt-5">
+                <SpotlightTitleList items={items} onChange={(titleIds) => updateContent({ ...content, [key]: titleIds })} />
+              </div>
+              {items.length < 10
+                ? <SearchTitles type={type} exclude={items.map((item) => item.id)} onAdd={(item) => updateContent({ ...content, [key]: [...items, item] })} />
+                : <p className="mt-3 text-sm text-mist">Spotlight berisi 10 judul. Hapus satu untuk menambahkan judul lain.</p>}
+            </Panel>;
+          })()}
 
           {activeTab === "collections" && (
             <div className="grid gap-4 xl:grid-cols-[260px_minmax(0,1fr)]">
