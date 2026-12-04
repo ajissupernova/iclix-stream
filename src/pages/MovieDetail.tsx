@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { backdropUrl, posterUrl } from "../api/images";
 import { api } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
@@ -31,6 +31,7 @@ import {
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
+import { findWatchProgress } from "../utils/watchProgress";
 
 type MovieView = MovieDetail & { textLocale?: TextLocaleInfo };
 
@@ -55,6 +56,7 @@ function PersonLink({ person, children }: { person: { id: number; name: string }
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
   const { lang, isEn, copy } = useLanguage();
+  const [searchParams] = useSearchParams();
   const numericId = Number(id);
   const valid = Number.isInteger(numericId) && numericId > 0;
   const [showAllCast, setShowAllCast] = useState(false);
@@ -142,6 +144,10 @@ export default function MovieDetail() {
 
   const targetId = movie.imdb_id || movie.id;
   const embedUrl = targetId ? `https://embedmaster.link/movie/${targetId}` : null;
+  const resumeTime = Math.max(
+    0,
+    findWatchProgress("movie", movie.id)?.currentTime ?? (Number(searchParams.get("t")) || 0),
+  );
   const crew = movie.credits?.crew ?? [];
   const cast = movie.credits?.cast ?? [];
   const directors = uniquePeople(crew.filter((c) => c.job === "Director"));
@@ -173,6 +179,13 @@ export default function MovieDetail() {
       <MoviePlayer
         title={title}
         embedUrl={embedUrl}
+        resumeTime={resumeTime}
+        progress={{
+          contentId: movie.id,
+          title,
+          posterPath: movie.poster_path,
+          type: "movie",
+        }}
       />
 
       <section className="relative isolate overflow-hidden">

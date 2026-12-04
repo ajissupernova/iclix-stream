@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { useLanguage } from "../context/Language";
 import TmdbImage from "./TmdbImage";
+import { saveWatchProgress } from "../utils/watchProgress";
 
 interface Props {
   title: string;
@@ -8,6 +10,16 @@ interface Props {
   subtitleLabel?: string;
   backdropSrc?: string | null;
   embedUrl?: string | null;
+  progress?: {
+    contentId: number;
+    title: string;
+    posterPath: string | null;
+    type: "movie" | "series";
+    episodeId?: number;
+    seasonNumber?: number;
+    episodeNumber?: number;
+  };
+  resumeTime?: number;
 }
 
 export default function MoviePlayer({
@@ -17,8 +29,16 @@ export default function MoviePlayer({
   subtitleLabel,
   backdropSrc,
   embedUrl,
+  progress,
+  resumeTime = 0,
 }: Props) {
   const { copy } = useLanguage();
+  const iframe = useRef<HTMLIFrameElement>(null);
+  const pendingSeek = useRef(resumeTime);
+  const lastSaved = useRef(0);
+  const duration = useRef(0);
+  const currentTime = useRef(0);
+  const metadataReady = useRef(false);
   const iframeUrl = embedUrl
     ? new URL(embedUrl)
     : null;
@@ -32,6 +52,82 @@ export default function MoviePlayer({
       iframeUrl.searchParams.append("sub_label[]", subtitleLabel || copy.movie.indonesianSubtitles);
     }
   }
+
+  useEffect(() => {
+    pendingSeek.current = resumeTime;
+    lastSaved.current = 0;
+    duration.current = 0;
+    currentTime.current = 0;
+    metadataReady.current = false;
+  }, [embedUrl]);
+
+  useEffect(() => {
+    pendingSeek.current = resumeTime;
+    if (metadataReady.current && resumeTime > 0) {
+      iframe.current?.contentWindow?.postMessage({
+        source: "embedmaster_player_command",
+        command: "seek",
+        value: resumeTime,
+      }, "https://embedmaster.link");
+      pendingSeek.current = 0;
+    }
+  }, [resumeTime]);
+
+  useEffect(() => {
+    if (!embedUrl) return;
+    const seekPending = () => {
+      if (pendingSeek.current <= 0) return;
+      iframe.current?.contentWindow?.postMessage({
+        source: "embedmaster_player_command",
+        command: "seek",
+        value: pendingSeek.current,
+      }, "https://embedmaster.link");
+      pendingSeek.current = 0;
+    };
+    if (metadataReady.current) seekPending();
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== "https://embedmaster.link" ||
+        event.source !== iframe.current?.contentWindow
+      ) return;
+      const data = event.data;
+      if (!data || data.source !== "embedmaster_player") return;
+      const value = typeof data.info === "number"
+        ? data.info
+        : typeof data.info === "string" ? Number(data.info) : NaN;
+      if (data.event === "metadata" || data.event === "duration") {
+        if (Number.isFinite(value) && value > 0) duration.current = value;
+        metadataReady.current = true;
+        seekPending();
+      }
+      if (data.event === "time" && Number.isFinite(value) && value >= 0) {
+        currentTime.current = value;
+        if (!progress || Date.now() - lastSaved.current < 10000 || duration.current <= 0) return;
+        lastSaved.current = Date.now();
+        saveWatchProgress({ ...progress, currentTime: value, duration: duration.current, updatedAt: Date.now() });
+      }
+      if (data.event === "end" && progress?.type === "movie") {
+        saveWatchProgress({ ...progress, currentTime: duration.current, duration: duration.current, updatedAt: Date.now() });
+      }
+    };
+    const flush = () => {
+      if (progress && currentTime.current > 0 && duration.current > 0) {
+        saveWatchProgress({
+          ...progress,
+          currentTime: currentTime.current,
+          duration: duration.current,
+          updatedAt: Date.now(),
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      flush();
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [embedUrl, progress]);
 
   return (
     <section
@@ -49,6 +145,7 @@ export default function MoviePlayer({
         <div className="aspect-video overflow-hidden rounded-panel border border-line bg-black">
           {embedUrl ? (
             <iframe
+              ref={iframe}
               key={iframeUrl?.toString()}
               src={iframeUrl?.toString()}
               title={copy.movie.playerFor(title)}

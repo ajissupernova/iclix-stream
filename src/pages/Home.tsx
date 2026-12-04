@@ -14,6 +14,8 @@ import GenreStrip from "../components/GenreStrip";
 import HeroCarousel from "../components/HeroCarousel";
 import MediaRow from "../components/MediaRow";
 import { HeroSkeleton } from "../components/Skeleton";
+import ContinueWatchingRow from "../components/ContinueWatchingRow";
+import { getWatchProgress, type WatchProgress } from "../utils/watchProgress";
 
 function itemsOf<T extends { id: number }>(state: UseApiState<TmdbPage<T>>, mediaType: "movie" | "tv") {
   return pageToItems(state.data, mediaType, 15);
@@ -23,6 +25,16 @@ export default function Home() {
   const { lang, copy } = useLanguage();
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [siteContentLoaded, setSiteContentLoaded] = useState(false);
+  const [watchProgress, setWatchProgress] = useState<WatchProgress[]>(getWatchProgress);
+  useEffect(() => {
+    const refresh = () => setWatchProgress(getWatchProgress());
+    window.addEventListener("iclix:watch-progress", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("iclix:watch-progress", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     let requestId = 0;
@@ -133,6 +145,7 @@ export default function Home() {
         </aside>
       )}
       {siteContentLoaded && showHero && <HeroCarousel items={hero.items} />}
+      <ContinueWatchingRow items={watchProgress} />
       {(!siteContentLoaded || (!showHero && heroLoading)) && <HeroSkeleton />}
       {siteContentLoaded && !showHero && !configMissing && !heroLoading && heroError && (
         <div className="mx-auto max-w-3xl px-4 pt-10">

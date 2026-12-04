@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { backdropUrl, posterUrl, stillUrl } from "../api/images";
 import { api } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
@@ -32,6 +32,7 @@ import {
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
+import { findWatchProgress } from "../utils/watchProgress";
 
 type ShowView = TvDetail & { textLocale?: TextLocaleInfo };
 
@@ -42,11 +43,22 @@ type SeasonView = {
 export default function TvDetail() {
   const { id } = useParams<{ id: string }>();
   const { lang, isEn, copy } = useLanguage();
+  const [searchParams] = useSearchParams();
+  const initialSeason = searchParams.get("season");
+  const initialEpisode = searchParams.get("episode");
   const numericId = Number(id);
   const valid = Number.isInteger(numericId) && numericId > 0;
-  const [selectedSeason, setSelectedSeason] = useState<number | null>(null);
-  const [playbackSeason, setPlaybackSeason] = useState<number | null>(null);
-  const [playbackEpisode, setPlaybackEpisode] = useState<number>(1);
+  const [selectedSeason, setSelectedSeason] = useState<number | null>(() =>
+    initialSeason !== null && Number.isInteger(Number(initialSeason)) ? Number(initialSeason) : null,
+  );
+  const [playbackSeason, setPlaybackSeason] = useState<number | null>(() =>
+    initialSeason !== null && Number.isInteger(Number(initialSeason)) ? Number(initialSeason) : null,
+  );
+  const [playbackEpisode, setPlaybackEpisode] = useState<number>(() =>
+    initialEpisode !== null && Number.isInteger(Number(initialEpisode)) && Number(initialEpisode) > 0
+      ? Number(initialEpisode)
+      : 1,
+  );
 
   const state = useApi<ShowView>(
     async (signal) => {
@@ -216,6 +228,22 @@ export default function TvDetail() {
     targetId && activePlaybackSeason !== null
       ? `https://embedmaster.link/tv/${targetId}/${activePlaybackSeason}/${playbackEpisode}`
       : null;
+  const playbackEpisodeData = seasonState.data?.detail.episodes.find(
+    (episode) => episode.season_number === activePlaybackSeason && episode.episode_number === playbackEpisode,
+  );
+  const savedEpisodeProgress = playbackEpisodeData
+    ? findWatchProgress("series", show.id, playbackEpisodeData.id)
+    : undefined;
+  const requestedSeason = Number(searchParams.get("season"));
+  const requestedEpisode = Number(searchParams.get("episode"));
+  const requestedTime =
+    requestedSeason === activePlaybackSeason && requestedEpisode === playbackEpisode
+      ? Number(searchParams.get("t")) || 0
+      : 0;
+  const resumeTime = Math.max(
+    0,
+    savedEpisodeProgress?.currentTime ?? requestedTime,
+  );
 
   const crew = show.credits?.crew ?? [];
   const cast = show.credits?.cast ?? [];
@@ -250,6 +278,16 @@ export default function TvDetail() {
         title={title}
         embedUrl={embedUrl}
         backdropSrc={show.backdrop_path ? backdropUrl(show.backdrop_path) : null}
+        resumeTime={resumeTime}
+        progress={playbackEpisodeData ? {
+          contentId: show.id,
+          title,
+          posterPath: show.poster_path,
+          type: "series",
+          episodeId: playbackEpisodeData.id,
+          seasonNumber: activePlaybackSeason ?? undefined,
+          episodeNumber: playbackEpisode,
+        } : undefined}
       />
 
       <section

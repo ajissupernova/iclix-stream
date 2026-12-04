@@ -39,6 +39,9 @@ const id = {
     breadcrumb: "Jejak navigasi",
   },
   home: {
+    continueWatching: "Lanjutkan Menonton",
+    watchProgress: "Progres tontonan",
+    episodeLabel: (season: number, episode: number) => `Season ${season}, Episode ${episode}`,
     trending: "Sedang tren",
     genresHeading: "Jelajahi genre",
     popularMovies: "Film populer",
@@ -284,6 +287,9 @@ const en: Copy = {
     breadcrumb: "Breadcrumb",
   },
   home: {
+    continueWatching: "Continue Watching",
+    watchProgress: "Watch progress",
+    episodeLabel: (season, episode) => `Season ${season}, Episode ${episode}`,
     trending: "Trending now",
     genresHeading: "Browse by genre",
     popularMovies: "Popular movies",
