@@ -28,7 +28,7 @@ async function translateChunk(
         ok: false,
         status: res.status,
         code: "BAD_RESPONSE",
-        message: "Respons terjemahan tidak valid.",
+        message: "The translation service returned an invalid response.",
       };
     }
     if (!body.ok) {
@@ -36,7 +36,7 @@ async function translateChunk(
         ok: false,
         status: res.status,
         code: body.code || "TRANSLATE",
-        message: body.message || "Terjemahan gagal.",
+        message: body.message || "Translation failed.",
       };
     }
 
@@ -60,7 +60,7 @@ async function translateChunk(
       ok: false,
       status: 0,
       code: "NETWORK",
-      message: "Terjemahan tidak bisa dimuat.",
+      message: "Could not load a translation.",
     };
   }
 }
@@ -110,7 +110,7 @@ export async function translateToIndonesian(
       ok: false,
       status: 0,
       code: "TRANSLATE",
-      message: "Terjemahan tidak tersedia.",
+      message: "Translation is unavailable.",
     };
   }
   return { ok: true, data: translated };

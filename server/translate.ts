@@ -178,11 +178,11 @@ function send(res: ServerResponse, status: number, body: unknown, cacheSeconds =
 
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (req.method !== "POST") {
-    send(res, 405, { ok: false, code: "METHOD", message: "Gunakan POST." });
+    send(res, 405, { ok: false, code: "METHOD", message: "Use POST." });
     return;
   }
   if (rateLimited(req)) {
-    send(res, 429, { ok: false, code: "RATE_LIMIT", message: "Terlalu banyak permintaan terjemahan." });
+    send(res, 429, { ok: false, code: "RATE_LIMIT", message: "Too many translation requests." });
     return;
   }
 
@@ -190,31 +190,31 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   try {
     payload = JSON.parse(await readBody(req));
   } catch {
-    send(res, 400, { ok: false, code: "BAD_BODY", message: "Isi permintaan tidak valid." });
+    send(res, 400, { ok: false, code: "BAD_BODY", message: "The request body is invalid." });
     return;
   }
 
   const raw = (payload as { texts?: unknown } | null)?.texts;
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_ITEMS) {
-    send(res, 400, { ok: false, code: "BAD_BODY", message: "Daftar teks tidak valid." });
+    send(res, 400, { ok: false, code: "BAD_BODY", message: "The text list is invalid." });
     return;
   }
 
   const texts: string[] = [];
   for (const item of raw) {
     if (typeof item !== "string") {
-      send(res, 400, { ok: false, code: "BAD_BODY", message: "Setiap teks harus berupa string." });
+      send(res, 400, { ok: false, code: "BAD_BODY", message: "Each text must be a string." });
       return;
     }
     const text = item.trim();
     if (!text || text.length > MAX_TEXT) {
-      send(res, 400, { ok: false, code: "BAD_BODY", message: "Panjang teks tidak valid." });
+      send(res, 400, { ok: false, code: "BAD_BODY", message: "Text length is invalid." });
       return;
     }
     texts.push(text);
   }
   if (texts.reduce((total, text) => total + text.length, 0) > MAX_TOTAL) {
-    send(res, 400, { ok: false, code: "BAD_BODY", message: "Total teks terlalu panjang." });
+    send(res, 400, { ok: false, code: "BAD_BODY", message: "The combined text is too long." });
     return;
   }
 
@@ -242,6 +242,6 @@ export function createTranslateHandler(
   }
 
   void handle(req, res).catch(() => {
-    send(res, 500, { ok: false, code: "SERVER", message: "Terjemahan gagal diproses." });
+    send(res, 500, { ok: false, code: "SERVER", message: "Could not process the translation." });
   });
 }

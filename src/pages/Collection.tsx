@@ -30,11 +30,11 @@ export default function CollectionPage() {
     setState((previous) => ({ ...previous, loading: true, error: "" }));
     try {
       const response = await fetch("/api/site-content");
-      if (!response.ok) throw new Error("Konten koleksi tidak dapat dimuat.");
+      if (!response.ok) throw new Error("Could not load collection content.");
       const result = await response.json() as { content: SiteContent };
       const collection = result.content.collections.find((item) => item.slug === slug);
       if (!collection) {
-        setState({ content: result.content, titles: new Map(), loading: false, error: "Koleksi tidak ditemukan." });
+        setState({ content: result.content, titles: new Map(), loading: false, error: "Collection not found." });
         return;
       }
       const unique = curatedCollectionTitles(collection);
@@ -69,16 +69,16 @@ export default function CollectionPage() {
         error: "",
       });
     } catch (error) {
-      setState((previous) => ({ ...previous, loading: false, error: error instanceof Error ? error.message : "Koleksi gagal dimuat." }));
+        setState((previous) => ({ ...previous, loading: false, error: error instanceof Error ? error.message : "Could not load collection." }));
     }
   }, [slug]);
 
   useEffect(() => { void load(); }, [load]);
   const collection = useMemo(() => state.content.collections.find((item) => item.slug === slug), [state.content, slug]);
-  useDocumentTitle(collection?.title || "Koleksi");
+  useDocumentTitle(collection?.title || "Collection");
 
   if (state.loading) return <CollectionSkeleton />;
-  if (state.error || !collection) return <main className="mx-auto min-h-[60vh] max-w-3xl px-4 py-16 sm:px-6"><h1 className="font-display text-3xl font-bold">Koleksi tidak tersedia</h1><p className="mt-3 text-mist">{state.error || "Koleksi tidak ditemukan."}</p><button type="button" onClick={() => void load()} className="btn-secondary mt-5">Coba lagi</button><Link to="/" className="btn-quiet ml-2">Kembali ke beranda</Link></main>;
+  if (state.error || !collection) return <main className="mx-auto min-h-[60vh] max-w-3xl px-4 py-16 sm:px-6"><h1 className="font-display text-3xl font-bold">Collection unavailable</h1><p className="mt-3 text-mist">{state.error || "Collection not found."}</p><button type="button" onClick={() => void load()} className="btn-secondary mt-5">Try again</button><Link to="/" className="btn-quiet ml-2">Back to home</Link></main>;
 
   const displayTitles = (items: CuratedTitle[]) => items.flatMap((item) => {
     const media = state.titles.get(keyFor(item));
@@ -93,21 +93,21 @@ export default function CollectionPage() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/75 to-night/25" />
         <div className="absolute inset-y-0 left-0 -z-10 w-full bg-gradient-to-r from-night/50 via-transparent to-transparent" />
         <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pb-14">
-          <Link to="/" className="inline-flex min-h-11 items-center text-sm text-paper underline-offset-4 hover:underline">Beranda</Link>
+          <Link to="/" className="inline-flex min-h-11 items-center text-sm text-paper underline-offset-4 hover:underline">Home</Link>
           {collection.logoUrl ? <h1 className="mt-5"><img src={collection.logoUrl} alt={collection.title} width="500" height="160" className="max-h-24 max-w-full object-contain object-left" /></h1> : <h1 className="mt-5 max-w-4xl font-display text-4xl font-extrabold sm:text-6xl">{collection.title}</h1>}
           {collection.description && <p className="mt-4 max-w-2xl leading-relaxed text-paper/90">{collection.description}</p>}
-          <p className="mt-4 text-sm text-paper/90">{curatedTitles.length} judul terkurasi</p>
+          <p className="mt-4 text-sm text-paper/90">{curatedTitles.length} curated titles</p>
         </div>
       </header>
 
       {collection.titleIds.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
-          <h2 className="font-display text-2xl font-bold">Pilihan judul</h2>
+          <h2 className="font-display text-2xl font-bold">Featured titles</h2>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {collection.titleIds.map((item) => {
               const media = state.titles.get(keyFor(item));
               return <li key={keyFor(item)}>
-                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist">{item.label || "Judul tidak dapat dimuat."}</div>}
+                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist">{item.label || "Title could not be loaded."}</div>}
               </li>;
             })}
           </ul>
@@ -129,7 +129,7 @@ export default function CollectionPage() {
                       <span aria-hidden="true" className="absolute left-0 top-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-clix/50 bg-night font-serif text-sm font-bold italic tabular-nums text-clixText">
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                      {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist">{item.label || "Judul tidak dapat dimuat."}</div>}
+                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist">{item.label || "Title could not be loaded."}</div>}
                       {item.watchOrder && <p className="mt-2 text-sm leading-snug text-mist">{item.watchOrder}</p>}
                     </li>
                   );

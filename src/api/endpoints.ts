@@ -110,7 +110,7 @@ export const api = {
 
   /** Sinopsis cadangan untuk diterjemahkan; tagline Inggris dipakai apa adanya bila versi Indonesia kosong. */
   movieDetailEn: (id: number, signal?: AbortSignal): Promise<ApiResult<MovieDetail>> =>
-    tmdbFetch<MovieDetail>(`/movie/${id}`, {}, signal, "en-US"),
+    tmdbFetch<MovieDetail>(`/movie/${id}`, {}, signal),
 
   tvDetail: (id: number, signal?: AbortSignal): Promise<ApiResult<TvDetail>> =>
     tmdbFetch<TvDetail>(
@@ -137,14 +137,14 @@ export const api = {
 
   /** Sinopsis cadangan untuk diterjemahkan; tagline Inggris dipakai apa adanya bila versi Indonesia kosong. */
   tvDetailEn: (id: number, signal?: AbortSignal): Promise<ApiResult<TvDetail>> =>
-    tmdbFetch<TvDetail>(`/tv/${id}`, {}, signal, "en-US"),
+    tmdbFetch<TvDetail>(`/tv/${id}`, {}, signal),
 
   seasonDetail: (tvId: number, season: number, signal?: AbortSignal): Promise<ApiResult<SeasonDetail>> =>
     tmdbFetch<SeasonDetail>(`/tv/${tvId}/season/${season}`, {}, signal),
 
   /** Nama dan sinopsis episode cadangan ketika versi Indonesia kosong di TMDb. */
   seasonDetailEn: (tvId: number, season: number, signal?: AbortSignal): Promise<ApiResult<SeasonDetail>> =>
-    tmdbFetch<SeasonDetail>(`/tv/${tvId}/season/${season}`, {}, signal, "en-US"),
+    tmdbFetch<SeasonDetail>(`/tv/${tvId}/season/${season}`, {}, signal),
 
   personDetail: (id: number, signal?: AbortSignal): Promise<ApiResult<PersonDetailWithCredits>> =>
     tmdbFetch<PersonDetailWithCredits>(
@@ -155,7 +155,7 @@ export const api = {
 
   /** Biografi cadangan ketika versi bahasa Indonesia kosong di TMDb. */
   personBioEn: (id: number, signal?: AbortSignal): Promise<ApiResult<PersonDetailWithCredits>> =>
-    tmdbFetch<PersonDetailWithCredits>(`/person/${id}`, {}, signal, "en-US"),
+    tmdbFetch<PersonDetailWithCredits>(`/person/${id}`, {}, signal),
 
   search: (
     query: string,

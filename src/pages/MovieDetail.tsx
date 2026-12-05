@@ -69,7 +69,7 @@ export default function MovieDetail() {
           ok: false as const,
           status: 404,
           code: "NOT_FOUND",
-          message: "Film tidak ditemukan.",
+          message: "Movie not found.",
         };
       }
       const primary = await api.movieDetail(numericId, signal);

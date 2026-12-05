@@ -57,7 +57,7 @@ export function HeroSkeleton() {
 
 export function DetailSkeleton() {
   return (
-    <main aria-label="Konten detail sedang dimuat" aria-busy="true">
+    <main aria-label="Loading details" aria-busy="true">
       <div className="py-4 sm:py-8">
         <div className="mx-auto max-w-7xl px-3 sm:px-6">
           <SkeletonBox className="aspect-video w-full rounded-panel" />
@@ -81,7 +81,7 @@ export function DetailSkeleton() {
 
 export function CollectionSkeleton() {
   return (
-    <main aria-label="Konten koleksi sedang dimuat" aria-busy="true">
+    <main aria-label="Loading collection" aria-busy="true">
       <div className="flex min-h-[330px] items-end border-b border-line bg-dusk sm:min-h-[420px]">
         <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pb-14">
           <SkeletonBox className="h-4 w-24 rounded" />

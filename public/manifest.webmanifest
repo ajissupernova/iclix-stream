@@ -1,8 +1,8 @@
 {
   "name": "iClix",
   "short_name": "iClix",
-  "description": "Temukan film dan serial TV, baca detailnya, dan simpan judul favorit Anda.",
-  "lang": "id",
+  "description": "Discover movies and TV series, explore their details, and save your favorites with iClix.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

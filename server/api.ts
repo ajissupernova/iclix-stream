@@ -194,9 +194,9 @@ function upstreamMessage(status: number, data: unknown): { code: string; message
     data && typeof data === "object" && "status_message" in data
       ? String((data as { status_message: unknown }).status_message)
       : "";
-  if (status === 401) return { code: "UNAUTHORIZED", message: "Kredensial API ditolak. Periksa TMDB_API_KEY di .env." };
-  if (status === 404) return { code: "NOT_FOUND", message: "Data tidak ditemukan." };
-  if (status === 429) return { code: "RATE_LIMIT", message: "Batas permintaan API tercapai. Coba lagi sebentar lagi." };
+  if (status === 401) return { code: "UNAUTHORIZED", message: "The API credentials were rejected. Check TMDB_API_KEY in .env." };
+  if (status === 404) return { code: "NOT_FOUND", message: "The requested data was not found." };
+  if (status === 429) return { code: "RATE_LIMIT", message: "The API rate limit was reached. Try again shortly." };
   return { code: `UPSTREAM_${status}`, message: fallback || `Layanan mengembalikan error ${status}.` };
 }
 
@@ -213,7 +213,7 @@ async function callTmdb(path: string, params: Record<string, string>): Promise<U
     target.searchParams.set("api_key", tmdbCredentials.apiKey);
   }
 
-  let last: UpstreamResult = { status: 503, code: "UNREACHABLE", message: "Layanan tidak terjangkau." };
+  let last: UpstreamResult = { status: 503, code: "UNREACHABLE", message: "The service could not be reached." };
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -229,7 +229,7 @@ async function callTmdb(path: string, params: Record<string, string>): Promise<U
         await new Promise((r) => setTimeout(r, Math.min(retryAfter, 2) * 1000));
       }
     } catch {
-      last = { status: 503, code: "TIMEOUT", message: "Permintaan gagal atau melewati batas waktu." };
+      last = { status: 503, code: "TIMEOUT", message: "The request failed or timed out." };
     }
   }
   return last;
@@ -266,7 +266,7 @@ async function handleApi(pathname: string, search: string): Promise<{ status: nu
   const path = pathname.slice(API_PREFIX.length) || "/";
 
   if (!ALLOWED_PATHS.some((re) => re.test(path))) {
-    return { status: 404, body: errorBody(404, "NOT_ALLOWED", "Endpoint tidak diizinkan."), cacheSeconds: 0 };
+    return { status: 404, body: errorBody(404, "NOT_ALLOWED", "This endpoint is not allowed."), cacheSeconds: 0 };
   }
 
   const incoming = new URLSearchParams(search);
@@ -292,12 +292,12 @@ async function handleApi(pathname: string, search: string): Promise<{ status: nu
     else params.append_to_response = parts.join(",");
   }
   if (params.page && (!/^\d{1,3}$/.test(params.page) || Number(params.page) < 1 || Number(params.page) > 500)) {
-    return { status: 400, body: errorBody(400, "BAD_PARAM", "Halaman tidak valid."), cacheSeconds: 0 };
+    return { status: 400, body: errorBody(400, "BAD_PARAM", "The page number is not valid."), cacheSeconds: 0 };
   }
   if (!hasTmdbCredentials) {
     return {
       status: 503,
-      body: errorBody(503, "NO_KEY", "TMDB_API_KEY belum dikonfigurasi. Salin .env.example menjadi .env lalu isi key API."),
+      body: errorBody(503, "NO_KEY", "TMDB_API_KEY is not configured. Copy .env.example to .env and add your API key."),
       cacheSeconds: 0,
     };
   }
@@ -307,18 +307,18 @@ async function handleApi(pathname: string, search: string): Promise<{ status: nu
   const hit = cacheGet(cacheKey);
   if (hit && !hit.stale) {
     if (/^\/(movie|tv)\/\d{1,10}$/.test(path) && isUnreleasedDetail(hit.data)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Judul belum tayang."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "The title has not been released."), cacheSeconds: 0 };
     }
     if (/^\/(movie|tv)\/\d{1,10}$/.test(path) && hit.data && typeof hit.data === "object" &&
       isIndonesianTitle(hit.data as Record<string, unknown>)) {
       return {
         status: 404,
-        body: errorBody(404, "NOT_FOUND", "Film tidak ditemukan."),
+        body: errorBody(404, "NOT_FOUND", "Movie not found."),
         cacheSeconds: 0,
       };
     }
     if (/^\/person\/\d{1,10}$/.test(path) && isExcludedPersonDetail(hit.data)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Orang tidak ditemukan."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "Person not found."), cacheSeconds: 0 };
     }
     return {
       status: 200,
@@ -330,14 +330,14 @@ async function handleApi(pathname: string, search: string): Promise<{ status: nu
   if (hit?.stale) {
     void refreshCache(cacheKey, path, params, ttl);
     if (/^\/(movie|tv)\/\d{1,10}$/.test(path) && isUnreleasedDetail(hit.data)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Judul belum tayang."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "The title has not been released."), cacheSeconds: 0 };
     }
     if (/^\/(movie|tv)\/\d{1,10}$/.test(path) && hit.data && typeof hit.data === "object" &&
       isIndonesianTitle(hit.data as Record<string, unknown>)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Film tidak ditemukan."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "Movie not found."), cacheSeconds: 0 };
     }
     if (/^\/person\/\d{1,10}$/.test(path) && isExcludedPersonDetail(hit.data)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Orang tidak ditemukan."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "Person not found."), cacheSeconds: 0 };
     }
     return {
       status: 200,
@@ -349,18 +349,18 @@ async function handleApi(pathname: string, search: string): Promise<{ status: nu
   const result = await refreshCache(cacheKey, path, params, ttl);
   if (result.status === 200) {
     if (/^\/(movie|tv)\/\d{1,10}$/.test(path) && isUnreleasedDetail(result.data)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Judul belum tayang."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "The title has not been released."), cacheSeconds: 0 };
     }
     if (/^\/(movie|tv)\/\d{1,10}$/.test(path) && result.data && typeof result.data === "object" &&
       isIndonesianTitle(result.data as Record<string, unknown>)) {
       return {
         status: 404,
-        body: errorBody(404, "NOT_FOUND", "Film tidak ditemukan."),
+        body: errorBody(404, "NOT_FOUND", "Movie not found."),
         cacheSeconds: 0,
       };
     }
     if (/^\/person\/\d{1,10}$/.test(path) && isExcludedPersonDetail(result.data)) {
-      return { status: 404, body: errorBody(404, "NOT_FOUND", "Orang tidak ditemukan."), cacheSeconds: 0 };
+      return { status: 404, body: errorBody(404, "NOT_FOUND", "Person not found."), cacheSeconds: 0 };
     }
     const data = withoutUnreleasedTitles(withoutIndonesianMovies(result.data));
     return { status: 200, body: { ok: true, data }, cacheSeconds: Math.ceil(ttl / 1000) };

@@ -1,8 +1,4 @@
-/**
- * TMDb versi id-ID menerjemahkan judul berbahasa Inggris, dan hasilnya sering
- * bukan judul yang dipakai orang. Untuk film atau serial berbahasa Inggris,
- * judul asli dipertahankan; bahasa lain tetap memakai judul versi Indonesia.
- */
+/** Prefer TMDb's original title when its English translation differs. */
 export function preferredTitle(
   display: string | null | undefined,
   original: string | null | undefined,

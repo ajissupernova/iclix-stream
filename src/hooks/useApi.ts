@@ -51,7 +51,7 @@ export function useApi<T>(
         });
       })
       .catch(() => {
-        if (active) setState({ deps: requestDeps, data: null, loading: false, error: "Permintaan gagal.", code: null });
+        if (active) setState({ deps: requestDeps, data: null, loading: false, error: "The request failed.", code: null });
       });
 
     return () => {

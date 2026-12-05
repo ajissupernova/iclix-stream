@@ -2,14 +2,13 @@ import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { posterUrl, profileUrl } from "../api/images";
 import { api } from "../api/endpoints";
-import { translateToIndonesian } from "../api/translate";
 import type { PersonCreditItem } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import Breadcrumbs from "../components/Breadcrumbs";
 import TmdbImage from "../components/TmdbImage";
-import { DetailSkeleton, SkeletonBox } from "../components/Skeleton";
+import { DetailSkeleton } from "../components/Skeleton";
 import { errorMessage } from "../utils/errors";
 import { formatDate, formatDepartment, formatJob, formatYear } from "../utils/format";
 import { preferredTitle } from "../utils/title";
@@ -208,7 +207,7 @@ export default function PersonDetail() {
         <aside className="md:pt-1">
           <section aria-label={copy.person.biography}>
             <h2 className="font-display text-2xl font-bold tracking-tight">{copy.person.biography}</h2>
-            <Biography id={person.id} text={biography} />
+            <Biography text={biography} />
           </section>
           <dl className="mt-8 grid gap-5 border-t border-line pt-6 sm:grid-cols-2 md:grid-cols-1">
             {person.birthday && (
@@ -347,51 +346,11 @@ function CreditPosterRow({
   );
 }
 
-/**
- * TMDb sering belum punya biografi bahasa Indonesia. Bila kosong, biografi
- * Inggris diterjemahkan otomatis. Bila terjemahan gagal, teks Inggris tetap
- * ditampilkan dengan catatan bahasanya.
- */
-function Biography({ id, text }: { id: number; text: string }) {
-  const { isEn, copy } = useLanguage();
-  const fallback = useApi<{ text: string; locale: "translated" | "english" } | null>(
-    async (signal) => {
-      if (text || isEn) return { ok: true as const, data: null };
-      const english = await api.personBioEn(id, signal);
-      const biography = english.ok ? english.data.biography.trim() : "";
-      if (!biography) return { ok: true as const, data: null };
-      const translated = await translateToIndonesian(biography, signal);
-      return {
-        ok: true as const,
-        data:
-          translated.ok && translated.data
-            ? { text: translated.data, locale: "translated" as const }
-            : { text: biography, locale: "english" as const },
-      };
-    },
-    [id, text, isEn],
-  );
+function Biography({ text }: { text: string }) {
+  const { copy } = useLanguage();
 
   if (text) {
     return <p className="mt-3 whitespace-pre-line leading-relaxed text-paper/90">{text}</p>;
-  }
-  if (!isEn && fallback.loading) {
-    return (
-      <div className="mt-3 space-y-2" aria-label="Biografi sedang dimuat" aria-busy="true">
-        <SkeletonBox className="h-4 w-full rounded" />
-        <SkeletonBox className="h-4 w-11/12 rounded" />
-        <SkeletonBox className="h-4 w-4/5 rounded" />
-      </div>
-    );
-  }
-  if (fallback.data) {
-    return (
-      <>
-        <p className="mt-3 whitespace-pre-line leading-relaxed text-paper/90">
-          {fallback.data.text}
-        </p>
-      </>
-    );
   }
   return (
     <p className="mt-3 leading-relaxed text-paper/90">

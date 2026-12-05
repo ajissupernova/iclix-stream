@@ -3,42 +3,30 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
   type ReactNode,
 } from "react";
-import {
-  getLanguage,
-  setLanguage,
-  subscribeLanguage,
-  type ApiLanguage,
-} from "../api/client";
+import type { ApiLanguage } from "../api/client";
 import { copyFor, type Copy } from "../i18n";
 
 interface LanguageValue {
   lang: ApiLanguage;
   isEn: boolean;
   copy: Copy;
-  setLang: (next: ApiLanguage) => void;
 }
 
 const LanguageContext = createContext<LanguageValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<ApiLanguage>(getLanguage);
-
-  useEffect(() => subscribeLanguage(() => setLangState(getLanguage())), []);
-
-  // Atribut lang harus mengikuti bahasa antarmuka yang sedang aktif.
+  const lang: ApiLanguage = "en-US";
   useEffect(() => {
-    document.documentElement.lang = lang === "en-US" ? "en" : "id";
-  }, [lang]);
+    document.documentElement.lang = "en";
+  }, []);
 
   const value = useMemo<LanguageValue>(
     () => ({
       lang,
-      isEn: lang === "en-US",
+      isEn: true,
       copy: copyFor(lang),
-      setLang: (next) => setLanguage(next),
     }),
     [lang],
   );
@@ -48,6 +36,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
 export function useLanguage(): LanguageValue {
   const ctx = useContext(LanguageContext);
-  if (!ctx) throw new Error("useLanguage harus dipakai di dalam LanguageProvider");
+  if (!ctx) throw new Error("useLanguage must be used inside LanguageProvider");
   return ctx;
 }

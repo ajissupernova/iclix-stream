@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual, createHmac } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { Readable } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { get, put } from "@vercel/blob";
 
@@ -62,6 +63,26 @@ const MAX_BODY = 4_400_000;
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 const ADMIN_SECRET = process.env.ADMIN_SECRET?.trim() || "";
 const failedUnlocks = new Map<string, { count: number; resetAt: number }>();
+const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL?.trim() || "";
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || "";
+const PUBLIC_BLOB_STORE_ID = process.env.BLOB_PUBLIC_STORE_ID?.trim() || "";
+const PUBLIC_BLOB_TOKEN = process.env.BLOB_PUBLIC_READ_WRITE_TOKEN?.trim() || "";
+const UNLOCK_RATE_LIMIT_SCRIPT =
+  "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n";
+
+async function upstashCommand(command: string[]): Promise<unknown> {
+  const response = await fetch(UPSTASH_URL, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${UPSTASH_TOKEN}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(command),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw new Error("RATE_LIMIT_UNAVAILABLE");
+  return (await response.json() as { result?: unknown }).result;
+}
 
 function useBlobStorage(): boolean {
   return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
@@ -174,6 +195,33 @@ function safeEqual(left: string, right: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+async function reserveUnlockAttempt(address: string): Promise<boolean> {
+  if (UPSTASH_URL || UPSTASH_TOKEN) {
+    if (!UPSTASH_URL || !UPSTASH_TOKEN) throw new Error("RATE_LIMIT_NOT_CONFIGURED");
+    const key = `iclix:admin-unlock:${address}`;
+    const count = await upstashCommand(["EVAL", UNLOCK_RATE_LIMIT_SCRIPT, "1", key, "600000"]);
+    if (typeof count !== "number") throw new Error("RATE_LIMIT_UNAVAILABLE");
+    return count > 5;
+  }
+
+  // shortcut: local counter resets with the process; Vercel requires Upstash above.
+  const attempt = failedUnlocks.get(address);
+  if (!attempt || attempt.resetAt <= Date.now()) {
+    failedUnlocks.set(address, { count: 1, resetAt: Date.now() + 10 * 60_000 });
+    return false;
+  }
+  attempt.count += 1;
+  return attempt.count > 5;
+}
+
+async function clearUnlockAttempts(address: string): Promise<void> {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    await upstashCommand(["DEL", `iclix:admin-unlock:${address}`]);
+    return;
+  }
+  failedUnlocks.delete(address);
+}
+
 function signature(value: string): string {
   return createHmac("sha256", ADMIN_SECRET).update(value).digest("hex");
 }
@@ -194,17 +242,17 @@ function hasSession(req: IncomingMessage): boolean {
   return safeEqual(supplied, signature(`${token}.${expiresAt}`));
 }
 
-function send(res: ServerResponse, status: number, body: unknown): void {
+function send(res: ServerResponse, status: number, body: unknown, cacheControl = "no-store"): void {
   res.statusCode = status;
   res.setHeader("content-type", "application/json; charset=utf-8");
-  res.setHeader("cache-control", "no-store");
+  res.setHeader("cache-control", cacheControl);
   res.setHeader("x-content-type-options", "nosniff");
   res.end(JSON.stringify(body));
 }
 
 function sendStorageError(res: ServerResponse, error: unknown, fallback: string): void {
   if (error instanceof Error && error.message === "BLOB_STORAGE_NOT_CONFIGURED") {
-    send(res, 503, { error: "Penyimpanan Vercel Blob belum terhubung ke project." });
+    send(res, 503, { error: "Vercel Blob storage is not connected to this project." });
     return;
   }
   send(res, 500, { error: fallback });
@@ -358,7 +406,7 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
         .then(async (blob) => {
           if (!blob?.stream) {
             res.statusCode = 404;
-            res.end("Gambar tidak ditemukan.");
+            res.end("Image not found.");
             return;
           }
           const extension = uploadMatch[1].split(".").pop();
@@ -370,25 +418,25 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
             res.end();
             return;
           }
-          res.end(Buffer.from(await new Response(blob.stream).arrayBuffer()));
+          Readable.fromWeb(blob.stream).pipe(res);
         })
         .catch(() => {
           res.statusCode = 500;
-          res.end("Gambar gagal dimuat.");
+          res.end("Could not load image.");
         });
       return;
     }
 
     if (process.env.VERCEL) {
       res.statusCode = 503;
-      res.end("Hubungkan Vercel Blob untuk menyimpan gambar.");
+      res.end("Connect Vercel Blob to store images.");
       return;
     }
 
     const filePath = resolve(UPLOAD_DIR, uploadMatch[1]);
     if (!existsSync(filePath)) {
       res.statusCode = 404;
-      res.end("Gambar tidak ditemukan.");
+      res.end("Image not found.");
       return;
     }
     const extension = uploadMatch[1].split(".").pop();
@@ -403,8 +451,13 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
 
   if (url.pathname === "/api/site-content" && (req.method === "GET" || req.method === "HEAD")) {
     void readStore()
-      .then((store) => send(res, 200, { content: store.published }))
-      .catch((error: unknown) => sendStorageError(res, error, "Konten situs gagal dimuat."));
+      .then((store) => send(
+        res,
+        200,
+        { content: store.published },
+        "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+      ))
+      .catch((error: unknown) => sendStorageError(res, error, "Could not load site content."));
     return;
   }
   if (!url.pathname.startsWith("/api/admin")) {
@@ -418,42 +471,58 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
   }
 
   if (!ADMIN_SECRET) {
-    send(res, 503, { error: "Admin belum dikonfigurasi. Atur ADMIN_SECRET di environment server." });
+    send(res, 503, { error: "Admin is not configured. Set ADMIN_SECRET in the server environment." });
     return;
   }
 
   if (req.method !== "GET" && !sameOrigin(req)) {
-    send(res, 403, { error: "Asal permintaan tidak diizinkan." });
+    send(res, 403, { error: "Request origin is not allowed." });
     return;
   }
 
   if (url.pathname === "/api/admin/unlock" && req.method === "POST") {
     const address = req.socket.remoteAddress || "unknown";
-    const attempts = failedUnlocks.get(address);
-    if (attempts && attempts.resetAt > Date.now() && attempts.count >= 5) {
-      send(res, 429, { error: "Terlalu banyak percobaan. Coba lagi dalam beberapa menit." });
+    if (process.env.VERCEL && (!UPSTASH_URL || !UPSTASH_TOKEN)) {
+      send(res, 503, { error: "Shared login rate limiting is not configured." });
       return;
     }
-    void readBody(req)
-      .then((body) => {
-        const secret = body && typeof body === "object" ? String((body as { secret?: unknown }).secret ?? "") : "";
-        if (!safeEqual(secret, ADMIN_SECRET)) {
-          const current = failedUnlocks.get(address);
-          if (!current || current.resetAt <= Date.now()) {
-            failedUnlocks.set(address, { count: 1, resetAt: Date.now() + 10 * 60_000 });
-          } else {
-            current.count += 1;
-          }
-          send(res, 401, { error: "Kunci admin tidak cocok." });
-          return;
-        }
-        failedUnlocks.delete(address);
-        const token = randomBytes(32).toString("hex");
-        const signedValue = `${token}.${Date.now() + SESSION_LIFETIME}`;
-        res.setHeader("set-cookie", `${SESSION_COOKIE}=${encodeURIComponent(`${signedValue}.${signature(signedValue)}`)}; ${cookieOptions(req)}`);
-        send(res, 200, { authenticated: true });
-      })
-      .catch(() => send(res, 400, { error: "Permintaan tidak valid." }));
+    void (async () => {
+      let limited: boolean;
+      try {
+        limited = await reserveUnlockAttempt(address);
+      } catch {
+        send(res, 503, { error: "Login rate limiting is unavailable." });
+        return;
+      }
+      if (limited) {
+        send(res, 429, { error: "Too many attempts. Try again in a few minutes." });
+        return;
+      }
+
+      let body: unknown;
+      try {
+        body = await readBody(req);
+      } catch {
+        send(res, 400, { error: "Invalid request." });
+        return;
+      }
+      const secret = body && typeof body === "object" ? String((body as { secret?: unknown }).secret ?? "") : "";
+      if (!safeEqual(secret, ADMIN_SECRET)) {
+        send(res, 401, { error: "The admin key is incorrect." });
+        return;
+      }
+      try {
+        await clearUnlockAttempts(address);
+      } catch {
+        send(res, 503, { error: "Login rate limiting is unavailable." });
+        return;
+      }
+
+      const token = randomBytes(32).toString("hex");
+      const signedValue = `${token}.${Date.now() + SESSION_LIFETIME}`;
+      res.setHeader("set-cookie", `${SESSION_COOKIE}=${encodeURIComponent(`${signedValue}.${signature(signedValue)}`)}; ${cookieOptions(req)}`);
+      send(res, 200, { authenticated: true });
+    })();
     return;
   }
 
@@ -464,7 +533,7 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
   }
 
   if (!hasSession(req)) {
-    send(res, 401, { error: "Sesi admin tidak aktif." });
+    send(res, 401, { error: "The admin session is inactive." });
     return;
   }
 
@@ -474,12 +543,12 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
         const dataUrl = body && typeof body === "object" ? String((body as { dataUrl?: unknown }).dataUrl ?? "") : "";
         const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
         if (!match) {
-          send(res, 400, { error: "Pilih gambar JPG, PNG, atau WebP." });
+          send(res, 400, { error: "Choose a JPG, PNG, or WebP image." });
           return;
         }
         const bytes = Buffer.from(match[2], "base64");
         if (bytes.length === 0 || bytes.length > MAX_UPLOAD_BYTES) {
-          send(res, 413, { error: "Ukuran gambar maksimal 3 MB." });
+          send(res, 413, { error: "Images must be 3 MB or smaller." });
           return;
         }
         const mime = match[1];
@@ -489,13 +558,24 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
             ? bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
             : bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
         if (!validSignature) {
-          send(res, 400, { error: "Isi file tidak cocok dengan format gambar." });
+          send(res, 400, { error: "The file contents do not match an image format." });
           return;
         }
         const extension = mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : "webp";
         const filename = `${randomBytes(16).toString("hex")}.${extension}`;
         requirePersistentStorage();
         if (useBlobStorage()) {
+          if (PUBLIC_BLOB_STORE_ID) {
+            const blob = await put(`iclix/uploads/${filename}`, bytes, {
+              access: "public",
+              contentType: mime,
+              cacheControlMaxAge: 31_536_000,
+              storeId: PUBLIC_BLOB_STORE_ID,
+              ...(PUBLIC_BLOB_TOKEN ? { token: PUBLIC_BLOB_TOKEN } : {}),
+            });
+            send(res, 201, { url: blob.url });
+            return;
+          }
           await put(`iclix/uploads/${filename}`, bytes, {
             access: "private",
             contentType: mime,
@@ -509,10 +589,10 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
       })
       .catch((error: unknown) => {
         if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
-          send(res, 413, { error: "Ukuran gambar maksimal 3 MB." });
+          send(res, 413, { error: "Images must be 3 MB or smaller." });
           return;
         }
-        sendStorageError(res, error, "Gambar gagal diunggah. Periksa koneksi Vercel Blob.");
+        sendStorageError(res, error, "Image upload failed. Check the Vercel Blob connection.");
       });
     return;
   }
@@ -522,7 +602,7 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
       .then(({ published, draft, history }) =>
         send(res, 200, { published, draft, history: history.map(({ savedAt, label }) => ({ savedAt, label })), configured: true }),
       )
-      .catch((error: unknown) => sendStorageError(res, error, "Konten admin gagal dimuat."));
+      .catch((error: unknown) => sendStorageError(res, error, "Could not load admin content."));
     return;
   }
 
@@ -530,7 +610,7 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
     void readBody(req)
       .then(async (body) => {
         if (!body || typeof body !== "object" || !validContent((body as { content?: unknown }).content)) {
-          send(res, 400, { error: "Struktur konten tidak valid." });
+          send(res, 400, { error: "Invalid content structure." });
           return;
         }
         const store = await readStore();
@@ -548,10 +628,10 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
       })
       .catch((error: unknown) => {
         if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
-          send(res, 413, { error: "Data terlalu besar untuk disimpan." });
+          send(res, 413, { error: "The data is too large to save." });
           return;
         }
-        sendStorageError(res, error, "Perubahan gagal disimpan. Periksa koneksi Vercel Blob.");
+        sendStorageError(res, error, "Could not save changes. Check the Vercel Blob connection.");
       });
     return;
   }
@@ -563,7 +643,7 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
         const store = await readStore();
         const entry = store.history[index];
         if (!entry) {
-          send(res, 404, { error: "Versi tersebut tidak ditemukan." });
+          send(res, 404, { error: "That version was not found." });
           return;
         }
         store.draft = structuredClone(entry.content);
@@ -573,9 +653,9 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
         await writeStore(store);
         send(res, 200, { published: store.published, draft: store.draft, history: store.history.map(({ savedAt, label }) => ({ savedAt, label })) });
       })
-      .catch((error: unknown) => sendStorageError(res, error, "Versi tidak dapat dipulihkan."));
+      .catch((error: unknown) => sendStorageError(res, error, "Could not restore that version."));
     return;
   }
 
-  send(res, 404, { error: "Endpoint admin tidak ditemukan." });
+  send(res, 404, { error: "Admin endpoint not found." });
 }

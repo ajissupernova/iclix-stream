@@ -27,7 +27,7 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
       createApiHandler(req, res, () => {
         res.statusCode = 404;
         res.setHeader("content-type", "application/json; charset=utf-8");
-        res.end(JSON.stringify({ error: "Endpoint tidak ditemukan." }));
+        res.end(JSON.stringify({ error: "Endpoint not found." }));
       }),
     ),
   );

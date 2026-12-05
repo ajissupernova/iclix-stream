@@ -328,7 +328,7 @@ export default function TvDetail() {
         </div>
 
         {seasonState.loading && (
-          <ul className="mt-4 space-y-3 sm:mt-6 sm:space-y-5" aria-label="Episode sedang dimuat" aria-busy="true">
+          <ul className="mt-4 space-y-3 sm:mt-6 sm:space-y-5" aria-label="Loading episodes" aria-busy="true">
             {Array.from({ length: 4 }, (_, index) => (
               <li key={index} className="grid grid-cols-[minmax(100px,34%)_minmax(0,1fr)] gap-3 rounded-card border border-line bg-dusk/70 p-2.5 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4">
                 <SkeletonBox className="aspect-video w-full rounded-card" />

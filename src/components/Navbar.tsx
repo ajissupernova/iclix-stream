@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useLanguage } from "../context/Language";
 import { useWatchlist } from "../context/Watchlist";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -50,32 +49,15 @@ function NavIcon({ name }: { name: IconName }) {
   );
 }
 
-function LanguageFlag({ code }: { code: "id-ID" | "en-US" }) {
-  return code === "id-ID" ? (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 overflow-hidden rounded-[2px]" aria-hidden="true">
-      <path fill="#e31b23" d="M0 0h24v8H0z" />
-      <path fill="#fff" d="M0 8h24v8H0z" />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 24 16" className="h-4 w-6 overflow-hidden rounded-[2px]" aria-hidden="true">
-      <path fill="#fff" d="M0 0h24v16H0z" />
-      <path fill="#b22234" d="M0 0h24v2H0zm0 4h24v2H0zm0 4h24v2H0zm0 4h24v2H0z" />
-      <path fill="#3c3b6e" d="M0 0h10v9H0z" />
-      <path fill="#fff" d="m2 2 .5 1h-1zm3 0 .5 1h-1zm3 0 .5 1h-1zM3.5 4l.5 1H3zm3 0 .5 1H6zM2 6l.5 1h-1zm3 0 .5 1h-1zm3 0 .5 1h-1z" />
-    </svg>
-  );
-}
-
-const LINKS: { to: string; label: string; en: string; icon: IconName; end?: boolean }[] = [
-  { to: "/", label: "Beranda", en: "Home", icon: "home", end: true },
-  { to: "/katalog", label: "Film", en: "Movies", icon: "movies" },
-  { to: "/serial", label: "Serial", en: "TV Series", icon: "series" },
-  { to: "/cari", label: "Cari", en: "Search", icon: "search" },
+const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: "/", label: "Home", icon: "home", end: true },
+  { to: "/katalog", label: "Movies", icon: "movies" },
+  { to: "/serial", label: "TV Series", icon: "series" },
+  { to: "/cari", label: "Search", icon: "search" },
 ];
 
 export default function Navbar() {
   const { items } = useWatchlist();
-  const { isEn, lang, setLang } = useLanguage();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -110,7 +92,7 @@ export default function Navbar() {
   const listLink = (
     <NavLink to="/daftar-saya" className={linkClass}>
       <NavIcon name="list" />
-      {isEn ? "My List" : "Daftar Saya"}
+      My List
       {items.length > 0 && (
         <span className="ml-1.5 rounded-full bg-clix px-1.5 py-0.5 text-xs font-semibold text-paper">
           {items.length}
@@ -130,7 +112,7 @@ export default function Navbar() {
       }`}
     >
       <nav
-        aria-label={isEn ? "Main navigation" : "Navigasi utama"}
+        aria-label="Main navigation"
         className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 ${
           hasSpotlightHero ? "py-1.5 sm:py-2" : "py-3"
         }`}
@@ -163,44 +145,22 @@ export default function Navbar() {
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
               <NavIcon name={link.icon} />
-              {isEn ? link.en : link.label}
+              {link.label}
             </NavLink>
           ))}
           {listLink}
         </div>
 
         <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
-          <Link to="/cari" aria-label={isEn ? "Search" : "Cari"} className="icon-btn lg:hidden">
+          <Link to="/cari" aria-label="Search" className="icon-btn lg:hidden">
             <NavIcon name="search" />
           </Link>
-          <div
-            role="group"
-            aria-label={isEn ? "Language" : "Bahasa"}
-            className="hidden rounded-full border border-line p-0.5 lg:flex"
-          >
-            {(["id-ID", "en-US"] as const).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                aria-label={code === "id-ID" ? "Bahasa Indonesia" : "English (United States)"}
-                title={code === "id-ID" ? "Bahasa Indonesia" : "English (United States)"}
-                className={`flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 transition ${
-                  lang === code ? "bg-haze text-paper" : "text-mist hover:text-paper"
-                }`}
-              >
-                <LanguageFlag code={code} />
-              </button>
-            ))}
-          </div>
-
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="menu-mobil"
-            aria-label={open ? (isEn ? "Close menu" : "Tutup menu") : isEn ? "Open menu" : "Buka menu"}
+            aria-label={open ? "Close menu" : "Open menu"}
             className="icon-btn lg:hidden"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -213,7 +173,7 @@ export default function Navbar() {
       {open && (
         <div id="menu-mobil" className="fixed inset-0 z-0 overflow-y-auto bg-night px-4 pb-8 pt-24 sm:px-6 lg:hidden">
           <ul className="flex flex-col gap-1">
-            {[...LINKS, { to: "/daftar-saya", label: "Daftar Saya", en: "My List", icon: "list" as const }].map((link) => (
+            {[...LINKS, { to: "/daftar-saya", label: "My List", icon: "list" as const }].map((link) => (
               <li key={link.to}>
                 <NavLink
                   to={link.to}
@@ -223,7 +183,7 @@ export default function Navbar() {
                   }`}
                 >
                   <NavIcon name={link.icon} />
-                  {isEn ? link.en : link.label}
+                  {link.label}
                   {link.to === "/daftar-saya" && items.length > 0 && (
                     <span className="ml-2 rounded-full bg-clix px-1.5 py-0.5 text-xs font-semibold text-paper">
                       {items.length}
@@ -233,23 +193,6 @@ export default function Navbar() {
               </li>
             ))}
           </ul>
-          <div role="group" aria-label={isEn ? "Language" : "Bahasa"} className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
-            {(["id-ID", "en-US"] as const).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                aria-pressed={lang === code}
-                aria-label={code === "id-ID" ? "Bahasa Indonesia" : "English (United States)"}
-                className={`flex min-h-11 items-center gap-2 rounded-full border border-line px-3 transition hover:bg-panel ${
-                  lang === code ? "bg-haze text-paper" : "text-mist"
-                }`}
-              >
-                <LanguageFlag code={code} />
-                <span className="text-sm">{code === "id-ID" ? "Indonesia" : "English"}</span>
-              </button>
-            ))}
-          </div>
         </div>
       )}
     </header>

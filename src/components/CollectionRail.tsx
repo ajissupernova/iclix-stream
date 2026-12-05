@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { CuratedCollection } from "../api/siteConfig";
 
-export default function CollectionRail({ collections, title = "Koleksi pilihan" }: { collections: CuratedCollection[]; title?: string }) {
+export default function CollectionRail({ collections, title = "Featured collections" }: { collections: CuratedCollection[]; title?: string }) {
   const track = useRef<HTMLUListElement>(null);
   const headingId = useId();
   const [atStart, setAtStart] = useState(true);
@@ -39,15 +39,15 @@ export default function CollectionRail({ collections, title = "Koleksi pilihan" 
       <div className="flex items-end justify-between gap-4 px-4 sm:px-6">
         <h2 id={headingId} className="font-display text-xl font-bold sm:text-2xl">{title}</h2>
         <div className="hidden gap-2 sm:flex">
-          <button type="button" onClick={() => move(-1)} disabled={atStart} aria-label="Geser koleksi ke kiri" className="icon-btn disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={() => move(-1)} disabled={atStart} aria-label="Scroll collections left" className="icon-btn disabled:cursor-not-allowed disabled:opacity-40">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
           </button>
-          <button type="button" onClick={() => move(1)} disabled={atEnd} aria-label="Geser koleksi ke kanan" className="icon-btn disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" onClick={() => move(1)} disabled={atEnd} aria-label="Scroll collections right" className="icon-btn disabled:cursor-not-allowed disabled:opacity-40">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
           </button>
         </div>
       </div>
-      <ul ref={track} tabIndex={0} aria-label="Daftar koleksi pilihan, geser ke samping untuk melihat semuanya" className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 focus-visible:rounded-panel sm:gap-4 sm:px-6">
+      <ul ref={track} tabIndex={0} aria-label="Featured collections, scroll horizontally to see all" className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 focus-visible:rounded-panel sm:gap-4 sm:px-6">
         {collections.map((collection) => (
           <li key={collection.id} className="w-44 shrink-0 snap-start sm:w-56 lg:w-60">
             <Link to={`/koleksi/${collection.slug}`} aria-label={`Lihat koleksi ${collection.title}`} className="group relative flex aspect-[2.4/1] items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-3 transition hover:border-lineStrong sm:p-4">

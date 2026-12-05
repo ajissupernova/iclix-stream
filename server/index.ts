@@ -23,6 +23,6 @@ const server = createServer((req, res) => {
 server.listen(serverPort, () => {
   console.log(`iClix berjalan di http://localhost:${serverPort}`);
   if (!hasTmdbCredentials) {
-    console.warn("TMDB_API_KEY / TMDB_READ_ACCESS_TOKEN belum diisi di .env, semua permintaan data akan ditolak.");
+    console.warn("TMDB_API_KEY / TMDB_READ_ACCESS_TOKEN is missing from .env; data requests will be rejected.");
   }
 });

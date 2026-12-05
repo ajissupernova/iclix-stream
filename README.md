@@ -38,6 +38,11 @@ Saat dijalankan lokal, draft, publikasi, koleksi, riwayat, dan gambar unggahan
 disimpan di `.data`. Di Vercel, data tersebut disimpan di private Vercel Blob.
 Unggahan JPG, PNG, atau WebP dibatasi maksimal 3 MB.
 
+Di Vercel, pembatasan percobaan masuk admin memakai Upstash Redis bersama agar
+batasnya berlaku di semua instance Function. Atur `UPSTASH_REDIS_REST_URL` dan
+`UPSTASH_REDIS_REST_TOKEN`; tanpa keduanya, endpoint masuk admin mengembalikan
+503. Saat lokal, pembatasan tetap berlaku per proses.
+
 ## Menjalankan
 
 ```bash
@@ -132,14 +137,16 @@ src/
 1. Push repository ini ke GitHub, lalu impor repository tersebut dari dashboard Vercel.
 2. Gunakan pengaturan build dari `vercel.json` (`npm run build`, output `dist`).
 3. Jika panel admin akan digunakan, buat **private Vercel Blob store** dari tab **Storage** proyek dan hubungkan ke project untuk Production. Pastikan koneksi menyediakan `BLOB_STORE_ID` dan autentikasi OIDC, atau tambahkan `BLOB_READ_WRITE_TOKEN`.
-4. Tambahkan `TMDB_API_KEY` atau `TMDB_READ_ACCESS_TOKEN` serta `ADMIN_SECRET` di Project Settings → Environment Variables. Terjemahan memakai layanan gratis tanpa key secara default; `GOOGLE_TRANSLATE_API_KEY` hanya diperlukan jika ingin memakai Google Cloud Translation.
-5. Deploy ulang setelah menghubungkan Blob atau mengubah environment variables.
+4. Buat Upstash Redis dan atur `UPSTASH_REDIS_REST_URL` serta `UPSTASH_REDIS_REST_TOKEN` untuk membuka login admin di Vercel.
+5. Opsional: buat **public Vercel Blob store** terpisah untuk gambar yang ditampilkan di situs. Atur `BLOB_PUBLIC_STORE_ID` dan hubungkan store ke project agar unggahan baru menggunakan URL CDN langsung. Untuk pengembangan lokal, atur juga `BLOB_PUBLIC_READ_WRITE_TOKEN`. Store private yang sudah ada tetap menyimpan konten admin dan melayani gambar lama.
+6. Tambahkan `TMDB_API_KEY` atau `TMDB_READ_ACCESS_TOKEN` serta `ADMIN_SECRET` di Project Settings → Environment Variables. Terjemahan memakai layanan gratis tanpa key secara default; `GOOGLE_TRANSLATE_API_KEY` hanya diperlukan jika ingin memakai Google Cloud Translation.
+7. Deploy ulang setelah menghubungkan layanan atau mengubah environment variables.
 
 `api/[...path].ts` menjalankan endpoint TMDb, terjemahan, dan konten situs sebagai Vercel Function. `vercel.json` mengarahkan rute aplikasi React ke `index.html`. Untuk menjalankan lokal, gunakan `npm run dev`; `.env.example` menjadi contoh variabel lokal.
 
 ### Penyimpanan Vercel
 
-Vercel Functions tidak menyediakan disk persisten atau memori bersama antar-instance. Panel admin memakai private Vercel Blob untuk menyimpan konten situs dan gambar unggahan; hubungkan Blob store sebelum menggunakan fitur simpan di produksi. Cache dan batas percobaan login berbasis memori hanya bersifat sementara.
+Vercel Functions tidak menyediakan disk persisten atau memori bersama antar-instance. Panel admin memakai private Vercel Blob untuk menyimpan konten situs dan gambar unggahan; hubungkan Blob store sebelum menggunakan fitur simpan di produksi. Gambar lama tetap dilayani melalui Function; unggahan baru memakai URL Blob publik jika `BLOB_PUBLIC_STORE_ID` disetel. Login admin di Vercel memerlukan Upstash Redis agar batas percobaan dibagi antar-instance.
 
 Jangan commit `.env` atau memasukkan secret ke kode frontend. Isi environment variables melalui pengaturan lokal atau dashboard hosting.
 

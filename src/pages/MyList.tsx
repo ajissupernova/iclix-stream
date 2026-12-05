@@ -24,8 +24,8 @@ interface MyListData {
 
 export default function MyList() {
   const { items, toggle } = useWatchlist();
-  const { lang, isEn } = useLanguage();
-  useDocumentTitle(isEn ? "My List" : "Daftar Saya");
+  const { lang } = useLanguage();
+  useDocumentTitle("My List");
 
   const itemsKey = items.map((i) => `${i.mediaType}-${i.id}`).join(",");
 
@@ -65,23 +65,19 @@ export default function MyList() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-        {isEn ? "My List" : "Daftar Saya"}
+        My List
       </h1>
 
       {!hasItems && (
         <EmptyState
-          title={isEn ? "Your list is empty" : "Daftar Anda masih kosong"}
-          description={
-            isEn
-              ? "Press the add button on any card to keep it here. The list is stored on this device."
-              : "Tekan tombol tambah pada kartu film atau serial untuk menyimpannya di sini. Daftar tersimpan di perangkat ini."
-          }
+          title="Your list is empty"
+          description="Press the add button on any card to keep it here. The list is stored on this device."
           action={
             <Link
               to="/katalog"
               className="btn-primary"
             >
-              {isEn ? "Browse movies" : "Buka katalog film"}
+              Browse movies
             </Link>
           }
         />
@@ -104,9 +100,7 @@ export default function MyList() {
       {hasItems && !state.loading && !state.error && (
         <>
           <p className="mt-2 text-sm text-mist">
-            {isEn
-              ? `${items.length} titles saved on this device.`
-              : `${items.length} judul tersimpan di perangkat ini.`}
+            {items.length} {items.length === 1 ? "title" : "titles"} saved on this device.
           </p>
           <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {entries.map(({ watch, media }) => (
@@ -116,19 +110,17 @@ export default function MyList() {
                 ) : (
                   <div className="rounded-card border border-line bg-dusk p-4 text-center">
                     <p className="text-sm font-semibold text-paper">
-                      {isEn ? "Not available" : "Tidak tersedia"}
+                      Not available
                     </p>
                     <p className="mt-1 text-xs text-mist">
-                      {isEn
-                        ? "This title was removed or the id is invalid."
-                        : "Judul ini sudah dihapus atau id tidak berlaku."}
+                      This title was removed or its ID is no longer valid.
                     </p>
                     <button
                       type="button"
                       onClick={() => toggle(watch)}
                       className="mt-3 min-h-11 w-full rounded-full border border-line text-xs font-semibold text-paper transition hover:border-lineStrong hover:bg-panel"
                     >
-                      {isEn ? "Remove from list" : "Hapus dari daftar"}
+                      Remove from list
                     </button>
                   </div>
                 )}
