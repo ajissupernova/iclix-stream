@@ -62,27 +62,8 @@ const SESSION_LIFETIME = 12 * 60 * 60 * 1000;
 const MAX_BODY = 4_400_000;
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 const ADMIN_SECRET = process.env.ADMIN_SECRET?.trim() || "";
-const failedUnlocks = new Map<string, { count: number; resetAt: number }>();
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL?.trim() || "";
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || "";
 const PUBLIC_BLOB_STORE_ID = process.env.BLOB_PUBLIC_STORE_ID?.trim() || "";
 const PUBLIC_BLOB_TOKEN = process.env.BLOB_PUBLIC_READ_WRITE_TOKEN?.trim() || "";
-const UNLOCK_RATE_LIMIT_SCRIPT =
-  "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n";
-
-async function upstashCommand(command: string[]): Promise<unknown> {
-  const response = await fetch(UPSTASH_URL, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${UPSTASH_TOKEN}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(command),
-    signal: AbortSignal.timeout(3000),
-  });
-  if (!response.ok) throw new Error("RATE_LIMIT_UNAVAILABLE");
-  return (await response.json() as { result?: unknown }).result;
-}
 
 function useBlobStorage(): boolean {
   return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
@@ -193,33 +174,6 @@ function safeEqual(left: string, right: string): boolean {
   const a = createHmac("sha256", "iclix-admin-compare").update(left).digest();
   const b = createHmac("sha256", "iclix-admin-compare").update(right).digest();
   return timingSafeEqual(a, b);
-}
-
-async function reserveUnlockAttempt(address: string): Promise<boolean> {
-  if (UPSTASH_URL || UPSTASH_TOKEN) {
-    if (!UPSTASH_URL || !UPSTASH_TOKEN) throw new Error("RATE_LIMIT_NOT_CONFIGURED");
-    const key = `iclix:admin-unlock:${address}`;
-    const count = await upstashCommand(["EVAL", UNLOCK_RATE_LIMIT_SCRIPT, "1", key, "600000"]);
-    if (typeof count !== "number") throw new Error("RATE_LIMIT_UNAVAILABLE");
-    return count > 5;
-  }
-
-  // shortcut: local counter resets with the process; Vercel requires Upstash above.
-  const attempt = failedUnlocks.get(address);
-  if (!attempt || attempt.resetAt <= Date.now()) {
-    failedUnlocks.set(address, { count: 1, resetAt: Date.now() + 10 * 60_000 });
-    return false;
-  }
-  attempt.count += 1;
-  return attempt.count > 5;
-}
-
-async function clearUnlockAttempts(address: string): Promise<void> {
-  if (UPSTASH_URL && UPSTASH_TOKEN) {
-    await upstashCommand(["DEL", `iclix:admin-unlock:${address}`]);
-    return;
-  }
-  failedUnlocks.delete(address);
 }
 
 function signature(value: string): string {
@@ -482,24 +436,7 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
   }
 
   if (url.pathname === "/api/admin/unlock" && req.method === "POST") {
-    const address = req.socket.remoteAddress || "unknown";
-    if (process.env.VERCEL && (!UPSTASH_URL || !UPSTASH_TOKEN)) {
-      send(res, 503, { error: "Shared login rate limiting is not configured." });
-      return;
-    }
     void (async () => {
-      let limited: boolean;
-      try {
-        limited = await reserveUnlockAttempt(address);
-      } catch {
-        send(res, 503, { error: "Login rate limiting is unavailable." });
-        return;
-      }
-      if (limited) {
-        send(res, 429, { error: "Too many attempts. Try again in a few minutes." });
-        return;
-      }
-
       let body: unknown;
       try {
         body = await readBody(req);
@@ -510,12 +447,6 @@ export function createSiteContentHandler(req: IncomingMessage, res: ServerRespon
       const secret = body && typeof body === "object" ? String((body as { secret?: unknown }).secret ?? "") : "";
       if (!safeEqual(secret, ADMIN_SECRET)) {
         send(res, 401, { error: "The admin key is incorrect." });
-        return;
-      }
-      try {
-        await clearUnlockAttempts(address);
-      } catch {
-        send(res, 503, { error: "Login rate limiting is unavailable." });
         return;
       }
 

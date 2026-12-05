@@ -141,7 +141,7 @@ export default function Navbar() {
           </svg>
         </Link>
 
-        <div className="relative z-10 ml-auto hidden items-center gap-1 lg:flex">
+        <div className="relative z-10 ml-auto hidden items-center gap-1 rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md lg:flex">
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
               <NavIcon name={link.icon} />
