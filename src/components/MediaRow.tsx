@@ -120,7 +120,7 @@ export default function MediaRow({
             }`}
           >
             {items.map((item, index) => (
-              <li key={`${item.mediaType}-${item.id}`} className="w-32 shrink-0 snap-start sm:w-44 lg:w-48">
+              <li key={`${item.mediaType}-${item.id}`} className={`${ranked ? "w-48 sm:w-64 lg:w-80" : "w-32 sm:w-44 lg:w-48"} shrink-0 snap-start`}>
                 <MediaCard item={item} rank={ranked ? index + 1 : undefined} />
               </li>
             ))}

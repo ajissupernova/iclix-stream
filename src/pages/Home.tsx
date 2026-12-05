@@ -18,8 +18,8 @@ import ContinueWatchingRow, { ContinueWatchingSkeleton } from "../components/Con
 import { getWatchProgress, saveWatchProgress, type WatchProgress } from "../utils/watchProgress";
 import { pickTitleLogo } from "../utils/artwork";
 
-function itemsOf<T extends { id: number }>(state: UseApiState<TmdbPage<T>>, mediaType: "movie" | "tv") {
-  return pageToItems(state.data, mediaType, 15);
+function itemsOf<T extends { id: number }>(state: UseApiState<TmdbPage<T>>, mediaType: "movie" | "tv", limit = 15) {
+  return pageToItems(state.data, mediaType, limit);
 }
 
 export default function Home() {
@@ -261,13 +261,13 @@ export default function Home() {
           const key = section.key;
           if (!key) return null;
           const rowProps = {
-            items: key === "trending" ? itemsOf(trending, "movie")
+            items: key === "trending" ? itemsOf(trending, "movie", 10)
               : key === "popular-movies" ? itemsOf(popular, "movie")
                 : key === "top-rated" ? itemsOf(topRated, "movie")
                   : key === "now-playing" ? itemsOf(nowPlaying, "movie")
                     : key === "upcoming" ? itemsOf(upcoming, "movie")
                       : key === "popular-tv" ? itemsOf(tvPopular, "tv")
-                        : key === "trending-tv" ? itemsOf(tvTrending, "tv")
+                        : key === "trending-tv" ? itemsOf(tvTrending, "tv", 10)
                           : itemsOf(tvTopRated, "tv"),
             loading: key === "trending" ? trending.loading
               : key === "popular-movies" ? popular.loading
@@ -317,7 +317,7 @@ export default function Home() {
               key={section.id}
               title={section.title || titles[key] || key}
               seeAllHref={key === "popular-movies" ? "/katalog" : key === "top-rated" ? "/katalog?urut=vote_average.desc" : key.includes("tv") ? "/serial" : undefined}
-              ranked={key === "trending"}
+              ranked={key === "trending" || key === "trending-tv"}
               {...rowProps}
             />
           );
