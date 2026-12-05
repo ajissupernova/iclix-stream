@@ -113,7 +113,7 @@ export default function Navbar() {
     >
       <nav
         aria-label="Main navigation"
-        className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 ${
+        className={`relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 ${
           hasSpotlightHero ? "py-1.5 sm:py-2" : "py-3"
         }`}
       >
@@ -141,7 +141,7 @@ export default function Navbar() {
           </svg>
         </Link>
 
-        <div className="relative z-10 ml-auto hidden items-center gap-1 rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md lg:flex">
+        <div className="absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md lg:flex">
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
               <NavIcon name={link.icon} />
