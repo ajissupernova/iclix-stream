@@ -82,8 +82,8 @@ export function DetailSkeleton() {
 export function CollectionSkeleton() {
   return (
     <main aria-label="Loading collection" aria-busy="true">
-      <div className="flex min-h-[330px] items-end border-b border-line bg-dusk sm:min-h-[420px]">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pb-14">
+      <div className="flex aspect-square min-h-[400px] items-end border-b border-line bg-dusk sm:aspect-[1.6/1] lg:aspect-[2.4/1]">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-16 sm:px-6 sm:pb-14 sm:pt-20">
           <SkeletonBox className="h-4 w-24 rounded" />
           <SkeletonBox className="mt-5 h-10 w-2/3 max-w-xl rounded sm:h-14" />
           <SkeletonBox className="mt-4 h-4 w-full max-w-2xl rounded" />

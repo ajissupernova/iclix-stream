@@ -334,10 +334,12 @@ function ImageUploadField({
   label,
   value,
   onChange,
+  hint,
 }: {
   label: string;
   value: string;
   onChange: (url: string) => void;
+  hint?: string;
 }) {
   const inputId = useId();
   const [uploading, setUploading] = useState(false);
@@ -381,6 +383,7 @@ function ImageUploadField({
       <label htmlFor={inputId} className="block text-sm font-semibold">{label}</label>
       <input id={inputId} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={(event) => void upload(event)} disabled={uploading} className="mt-2 block min-h-11 w-full rounded-lg border border-lineStrong bg-night text-sm text-paper file:mr-3 file:min-h-11 file:border-0 file:bg-panel file:px-3 file:font-semibold file:text-paper hover:file:bg-haze disabled:cursor-not-allowed disabled:opacity-60" />
       <p className="mt-1 text-xs text-mist">JPG, PNG, or WebP. 3 MB maximum.</p>
+      {hint && <p className="mt-1 text-xs text-mist">{hint}</p>}
       {uploading && <SkeletonBox className="mt-2 h-4 w-40 rounded" />}
       {error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
       {value && (
@@ -542,7 +545,20 @@ function CollectionEditor({
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <ImageUploadField label="Collection logo (optional)" value={collection.logoUrl} onChange={(logoUrl) => update({ logoUrl })} />
-        <ImageUploadField label="Background image (optional)" value={collection.backdropUrl} onChange={(backdropUrl) => update({ backdropUrl })} />
+        <ImageUploadField
+          label={collection.homeStyle === "tile" ? "Homepage thumbnail image (optional)" : "Homepage banner image (optional)"}
+          value={collection.backdropUrl}
+          onChange={(backdropUrl) => update({ backdropUrl })}
+          hint={collection.homeStyle === "tile"
+            ? "Recommended ratio: 12:5 (2.4:1)."
+            : "Recommended ratio: 16:5 (3.2:1). It will be cropped to fit mobile."}
+        />
+        <ImageUploadField
+          label="Collection page banner image (optional)"
+          value={collection.pageBackdropUrl ?? collection.backdropUrl}
+          onChange={(pageBackdropUrl) => update({ pageBackdropUrl })}
+          hint="Recommended ratio: 12:5 (2.4:1), matching the wide banner on the collection page."
+        />
       </div>
       <label className="block max-w-xl text-sm font-semibold">Collection display on home page
         <select value={collection.homeStyle} onChange={(event) => update({ homeStyle: event.target.value as CuratedCollection["homeStyle"] })} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-night px-3 font-normal">
@@ -555,22 +571,22 @@ function CollectionEditor({
           label={collection.homeStyle === "tile" ? "Collection row thumbnail crop" : "Home page banner crop"}
           imageUrl={collection.backdropUrl}
           position={collection.homeCrop}
-          aspectClass={collection.homeStyle === "tile" ? "aspect-[2.4/1]" : "aspect-[4.8/1]"}
+          aspectClass={collection.homeStyle === "tile" ? "aspect-[2.4/1]" : "aspect-[1.4/1] sm:aspect-[2/1] md:aspect-[2.4/1] lg:aspect-[2.7/1] xl:aspect-[3.2/1] 2xl:aspect-[3.5/1]"}
           onChange={(homeCrop) => update({ homeCrop })}
         />
         <CropPositionEditor
           label="Collection page banner crop"
-          imageUrl={collection.backdropUrl}
+          imageUrl={collection.pageBackdropUrl ?? collection.backdropUrl}
           position={collection.pageCrop}
-          aspectClass="aspect-[4.2/1]"
+          aspectClass="aspect-square sm:aspect-[1.6/1] lg:aspect-[2.4/1]"
           onChange={(pageCrop) => update({ pageCrop })}
         />
       </div>
       <section aria-label="Collection page preview" className="overflow-hidden rounded-panel border border-line bg-night">
-        <div className="relative flex min-h-48 items-end overflow-hidden p-5 sm:min-h-56 sm:p-7">
-          {collection.backdropUrl && (
+        <div className="relative flex aspect-square min-h-[320px] items-end overflow-hidden p-5 sm:aspect-[1.6/1] sm:p-7 lg:aspect-[2.4/1]">
+          {(collection.pageBackdropUrl ?? collection.backdropUrl) && (
             <img
-              src={collection.backdropUrl}
+              src={collection.pageBackdropUrl ?? collection.backdropUrl}
               alt=""
               width="1200"
               height="500"

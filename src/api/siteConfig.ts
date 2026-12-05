@@ -47,6 +47,7 @@ export interface CuratedCollection {
   description: string;
   logoUrl: string;
   backdropUrl: string;
+  pageBackdropUrl?: string;
   homeStyle: "banner" | "tile";
   homeCrop: { x: number; y: number };
   pageCrop: { x: number; y: number };

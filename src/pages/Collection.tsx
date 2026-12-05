@@ -85,16 +85,17 @@ export default function CollectionPage() {
     return media ? [{ item, media }] : [];
   });
   const curatedTitles = curatedCollectionTitles(collection);
+  const pageBackdropUrl = collection.pageBackdropUrl ?? collection.backdropUrl;
 
   return (
     <main>
-      <header className="relative isolate flex min-h-[330px] items-end overflow-hidden border-b border-line bg-dusk sm:min-h-[420px]">
-        {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1600" height="600" className="absolute inset-0 -z-10 h-full w-full object-cover" style={{ objectPosition: `${collection.pageCrop.x}% ${collection.pageCrop.y}%` }} />}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/75 to-night/25" />
-        <div className="absolute inset-y-0 left-0 -z-10 w-full bg-gradient-to-r from-night/50 via-transparent to-transparent" />
-        <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pb-14">
+      <header className="relative isolate flex aspect-square min-h-[400px] items-end overflow-hidden border-b border-line bg-dusk sm:aspect-[1.6/1] lg:aspect-[2.4/1]">
+        {pageBackdropUrl && <img src={pageBackdropUrl} alt="" width="1600" height="600" className="absolute inset-0 -z-10 h-full w-full object-cover" style={{ objectPosition: `${collection.pageCrop.x}% ${collection.pageCrop.y}%` }} />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night/80 via-night/35 to-night/10" />
+        <div className="absolute inset-y-0 left-0 -z-10 w-full bg-gradient-to-r from-night/25 via-transparent to-transparent" />
+        <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-16 sm:px-6 sm:pb-14 sm:pt-20">
           <Link to="/" className="inline-flex min-h-11 items-center text-sm text-paper underline-offset-4 hover:underline">Home</Link>
-          {collection.logoUrl ? <h1 className="mt-5"><img src={collection.logoUrl} alt={collection.title} width="500" height="160" className="max-h-24 max-w-full object-contain object-left" /></h1> : <h1 className="mt-5 max-w-4xl font-display text-4xl font-extrabold sm:text-6xl">{collection.title}</h1>}
+          {collection.logoUrl ? <h1 className="mt-5"><img src={collection.logoUrl} alt={collection.title} width="500" height="160" className="max-h-[clamp(6rem,16vw,14rem)] max-w-[min(100%,38rem)] object-contain object-left" /></h1> : <h1 className="mt-5 max-w-4xl font-display text-4xl font-extrabold sm:text-6xl lg:text-7xl">{collection.title}</h1>}
           {collection.description && <p className="mt-4 max-w-2xl leading-relaxed text-paper/90">{collection.description}</p>}
           <p className="mt-4 text-sm text-paper/90">{curatedTitles.length} curated titles</p>
         </div>

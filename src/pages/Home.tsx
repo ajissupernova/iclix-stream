@@ -245,14 +245,14 @@ export default function Home() {
               return <CollectionRail key={`collection-rail-${section.id}`} collections={tileCollections} />;
             }
             return (
-              <section key={section.id} className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-                <Link to={`/koleksi/${collection.slug}`} className="group relative flex min-h-44 items-end overflow-hidden rounded-panel border border-line bg-dusk p-6 transition hover:border-lineStrong sm:min-h-60 sm:p-9">
-                  {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1600" height="600" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-300 group-hover:scale-[1.02]" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />}
-                  <span className="absolute inset-0 bg-gradient-to-r from-night via-night/70 to-transparent" aria-hidden="true" />
-                  <span className="relative max-w-2xl">
-                    {collection.logoUrl ? <img src={collection.logoUrl} alt={collection.title} width="500" height="160" loading="lazy" decoding="async" className="mb-4 max-h-16 max-w-[min(100%,20rem)] object-contain object-left" /> : <span className="block font-display text-2xl font-bold sm:text-4xl">{collection.title}</span>}
-                    <span className="block text-sm text-paper/90">{collection.description || `${curatedCollectionTitles(collection).length} curated titles`}</span>
-                    <span className="mt-3 inline-block text-sm font-semibold text-clixText">Lihat koleksi</span>
+              <section key={section.id} className="collection-banner-bleed">
+                <Link to={`/koleksi/${collection.slug}`} className="collection-banner group relative isolate flex items-center bg-dusk">
+                  {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1600" height="600" loading="lazy" decoding="async" className="collection-banner__backdrop absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />}
+                  <span className="collection-banner__shade absolute inset-0" aria-hidden="true" />
+                  <span className="collection-banner__content relative">
+                    {collection.logoUrl ? <img src={collection.logoUrl} alt={collection.title} width="500" height="160" loading="lazy" decoding="async" className="collection-banner__logo object-contain object-left" /> : <span className="mb-3 block font-display text-3xl font-bold sm:text-5xl">{collection.title}</span>}
+                    <span className="block max-w-xl text-sm leading-relaxed text-paper sm:text-base">{collection.description || `${curatedCollectionTitles(collection).length} curated titles`}</span>
+                    <span className="collection-banner__cta mt-5 inline-flex min-h-11 items-center rounded-lg bg-clix px-5 text-sm font-semibold text-paper transition hover:brightness-110 active:scale-[0.98]">Lihat koleksi</span>
                   </span>
                 </Link>
               </section>

@@ -12,7 +12,7 @@ interface SiteContent {
   seriesSpotlight?: CuratedTitle[];
   homeSections: Array<{ id: string; kind: "catalog" | "collection" | "collection-group" | "genres"; key?: string; collectionId?: string; groupId?: string; title?: string; visible: boolean }>;
   collections: Array<{
-    id: string; slug: string; title: string; description: string; logoUrl: string; backdropUrl: string;
+    id: string; slug: string; title: string; description: string; logoUrl: string; backdropUrl: string; pageBackdropUrl?: string;
     homeStyle: "banner" | "tile"; homeCrop: { x: number; y: number }; pageCrop: { x: number; y: number };
     showOnHome: boolean; titleIds: CuratedTitle[];
     sections: Array<{ id: string; title: string; kind: "watch-order" | "titles" | "text"; description?: string; titleIds?: CuratedTitle[] }>;
@@ -326,6 +326,7 @@ function validContent(value: unknown): value is SiteContent {
         !item.pageCrop || !Number.isFinite(item.pageCrop.x) || item.pageCrop.x < 0 || item.pageCrop.x > 100 ||
         !Number.isFinite(item.pageCrop.y) || item.pageCrop.y < 0 || item.pageCrop.y > 100 ||
         typeof item.showOnHome !== "boolean" || !validUrl(item.logoUrl) || !validUrl(item.backdropUrl) ||
+        (item.pageBackdropUrl !== undefined && !validUrl(item.pageBackdropUrl)) ||
         !validTitleList(item.titleIds, 500) || !Array.isArray(item.sections) || item.sections.length > 30
       ) return false;
       collectionIds.add(item.id);
