@@ -63,7 +63,8 @@ export default function Navbar() {
   const location = useLocation();
   const isHome = location.pathname === "/";
   const isSpotlightPage = location.pathname === "/katalog" || location.pathname === "/serial";
-  const hasSpotlightHero = isHome || isSpotlightPage;
+  const isCollectionPage = location.pathname.startsWith("/koleksi/");
+  const hasSpotlightHero = isHome || isSpotlightPage || isCollectionPage;
   const isPersonPage = location.pathname.startsWith("/orang/");
 
   useEffect(() => setOpen(false), [location.pathname]);
