@@ -151,7 +151,7 @@ export default function Navbar() {
           {listLink}
         </div>
 
-        <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2">
+        <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
           <Link to="/cari" aria-label="Search" className="icon-btn lg:hidden">
             <NavIcon name="search" />
           </Link>
