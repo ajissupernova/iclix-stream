@@ -7,6 +7,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "tsc --noEmit && tsc -p tsconfig.cloudflare.json && vite build",
     "preview": "npm run build && wrangler d1 migrations apply iclix --local && wrangler pages dev",
+    "deploy": "wrangler pages deploy dist --project-name iclix-stream",
     "import:data": "node scripts/import-local-data.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.cloudflare.json --noEmit"
   },

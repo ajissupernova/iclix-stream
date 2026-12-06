@@ -34,6 +34,10 @@ is required.
 2. Select the production branch used by the repository (currently `main`).
 3. Set the project root to `/`, build command to `npm run build`, and output
    directory to `dist`.
+   Use the **Pages** Git integration/build flow, not Workers Builds. Do not set
+   `npx wrangler deploy` as a deploy command. If a custom deploy command is
+   required, use `npm run deploy` (or `npx wrangler pages deploy dist
+   --project-name iclix-stream`) after the build.
 4. The checked-in `wrangler.jsonc` is the Pages Functions configuration source.
    It declares the `DB` and `CONTENT_BUCKET` bindings. If using dashboard
    bindings instead, use those exact variable names and redeploy after adding
