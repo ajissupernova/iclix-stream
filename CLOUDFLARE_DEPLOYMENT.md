@@ -7,25 +7,23 @@ same `/api/tmdb`, `/api/translate`, `/api/site-content`, `/api/admin/*`, and
 
 ## 1. Create Cloudflare resources
 
-Install dependencies and authenticate Wrangler:
+Create the free-tier KV namespace and D1 database. No R2 bucket is used:
 
 ```sh
 npm ci
 npx wrangler login
 npx wrangler d1 create iclix
-npx wrangler r2 bucket create iclix-content
+npx wrangler kv namespace create CONTENT_STORE
 ```
 
-Copy the `database_id` returned by D1 into `wrangler.jsonc`. Keep the binding
-names `DB` and `CONTENT_BUCKET`, or update the matching names in
-`functions/[[path]].ts`. The R2 bucket must remain private; images are delivered
-through the `/media/*` Function route.
+Copy the D1 `database_id` and KV namespace `id` into `wrangler.jsonc`. Preserve
+the existing D1 ID when editing the KV binding. The binding names are `DB` and
+`CONTENT_STORE`.
 
-D1 stores only globally shared rate-limit counters. The existing nested content
-document and its revision history remain one JSON object in R2, which matches
-the current data format and avoids splitting the admin model across tables.
-R2 also stores uploaded images and translation cache entries. No KV namespace
-is required.
+D1 stores globally shared rate-limit counters. KV stores the content document,
+revision history, uploaded images, and translation cache. KV is eventually
+consistent and has lower write limits than R2; it is suitable for this site's
+low-volume admin writes and supports the current 3 MB upload limit.
 
 ## 2. Configure Pages
 
@@ -39,7 +37,7 @@ is required.
    required, use `npm run deploy` (or `npx wrangler pages deploy dist
    --project-name iclix-stream`) after the build.
 4. The checked-in `wrangler.jsonc` is the Pages Functions configuration source.
-   It declares the `DB` and `CONTENT_BUCKET` bindings. If using dashboard
+   It declares the `DB` and `CONTENT_STORE` bindings. If using dashboard
    bindings instead, use those exact variable names and redeploy after adding
    them.
 5. Add production secrets under **Settings → Variables and Secrets**:
@@ -82,10 +80,9 @@ database. Local state stays in `.wrangler/`.
 
 ## 4. Import existing data without changing its source
 
-The app does not automatically import `.data/` or any Vercel Blob data. Keep a
-backup of the old data and create a **new, empty** R2 bucket before importing.
-Do not run the import a second time against a bucket that has live content:
-Wrangler's object upload command replaces an object with the same key.
+The app does not automatically import `.data/` or any Vercel Blob data. Back up
+the old data and use a new, empty KV namespace for the import. Do not run the
+import a second time against live keys; it overwrites matching KV keys.
 
 For the local `.data/site-content.json` and `.data/uploads/` files:
 
@@ -93,14 +90,13 @@ For the local `.data/site-content.json` and `.data/uploads/` files:
 npm run import:data -- --confirm-empty-bucket
 ```
 
-For a new, empty production bucket:
+For a new, empty production namespace:
 
 ```sh
-$env:R2_BUCKET = "iclix-content"
 npm run import:data -- --remote --confirm-empty-bucket
 ```
 
-The importer copies objects to the new bucket, preserves the JSON document and
+The importer copies objects to the KV namespace, preserves the JSON document and
 revision history, remaps old Vercel upload URLs to `/media/<filename>`, and
 leaves `.data/` unchanged. It does not remove or modify the old Vercel Blob
 objects. If production content only exists in Vercel Blob, first download the
@@ -121,7 +117,7 @@ npm run dev
 `http://localhost:8788`, and starts Vite with HMR at `http://localhost:5173`.
 Vite proxies `/api/*` and `/media/*` to the Pages Functions runtime. `npm run
 preview` builds and runs the production-like Pages server on port 8788. Wrangler
-emulates R2 and D1 locally. `npm run build` and `npm run typecheck` do not need
+emulates KV and D1 locally. `npm run build` and `npm run typecheck` do not need
 Cloudflare credentials.
 
 ## 6. Deploy and verify
@@ -149,25 +145,25 @@ After the first deployment, check:
 - `/api/admin/*` responses are `no-store`; published content is cached briefly.
 - TMDb uses the Workers Cache API with category-specific freshness, stale
   responses while refresh runs, and no public caching for errors.
-- Admin content updates use R2 conditional writes. If two editors save at once,
-  the later stale save receives `409` instead of silently replacing newer data.
+- Admin content updates check a KV revision before writing. KV is eventually
+  consistent, so avoid simultaneous edits from multiple admins.
 - Translation and login limits use D1, so counters are shared across Worker
   instances. The D1 binding and migration are required even if the admin panel
   is disabled, because translation is still rate-limited.
 - Browser watchlists remain in localStorage on each user's device. They are not
   part of server storage.
-- Cloudflare resources, secrets, and R2 data must be configured separately in
+- Cloudflare resources, secrets, and KV data must be configured separately in
   production and preview environments.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| Function returns 500 | Confirm the `DB` and `CONTENT_BUCKET` bindings exist and redeploy. |
+| Function returns 500 | Confirm the `DB` and `CONTENT_STORE` bindings exist and redeploy. |
 | D1 table missing | Run `npx wrangler d1 migrations apply iclix --remote`. |
 | Admin reports not configured | Set the `ADMIN_SECRET` secret, then redeploy. |
-| Admin content is empty | Confirm `iclix/site-content.json` was imported into the bound R2 bucket. |
+| Admin content is empty | Confirm `iclix/site-content.json` was imported into the bound KV namespace. |
 | Existing images return 404 | Confirm keys are under `iclix/uploads/` and filenames match the `/media/` URLs. |
 | TMDb reports no credentials | Add `TMDB_API_KEY` or `TMDB_READ_ACCESS_TOKEN` as a server-side secret. |
 | Direct SPA route fails | Keep Pages output directory `dist`; do not add a root `404.html` that overrides Pages' SPA fallback. |
-| Local R2/D1 state is unexpected | Inspect `.wrangler/`; local state is separate from production and `.data/`. |
+| Local KV/D1 state is unexpected | Inspect `.wrangler/`; local state is separate from production and `.data/`. |

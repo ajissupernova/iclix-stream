@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 
 const root = process.cwd();
-const bucket = process.env.R2_BUCKET || "iclix-content";
+const binding = "CONTENT_STORE";
 const remote = process.argv.includes("--remote");
 const confirmed = process.argv.includes("--confirm-empty-bucket");
 const source = resolve(root, ".data/site-content.json");
@@ -11,7 +11,7 @@ const uploads = resolve(root, ".data/uploads");
 const output = resolve(root, ".wrangler/migration/site-content.json");
 
 if (!confirmed) {
-  console.error("Create a new empty R2 bucket first, back up .data, then pass --confirm-empty-bucket.");
+  console.error("Create a new empty KV namespace first, back up .data, then pass --confirm-empty-bucket.");
   process.exit(1);
 }
 if (!existsSync(source)) throw new Error(`Missing ${source}`);
@@ -47,7 +47,7 @@ for (const filename of files) {
   const extension = filename.split(".").pop()?.toLowerCase();
   const contentType = extension === "jpg" ? "image/jpeg" : extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : null;
   if (!contentType) continue;
-  wrangler(["r2", "object", "put", `${bucket}/iclix/uploads/${filename}`, `--file=${file}`, `--content-type=${contentType}`, remote ? "--remote" : "--local"]);
+  wrangler(["kv", "key", "put", `iclix/uploads/${filename}`, `--binding=${binding}`, `--path=${file}`, `--metadata=${JSON.stringify({ contentType })}`, remote ? "--remote" : "--local"]);
 }
-wrangler(["r2", "object", "put", `${bucket}/iclix/site-content.json`, `--file=${output}`, "--content-type=application/json", remote ? "--remote" : "--local"]);
+wrangler(["kv", "key", "put", "iclix/site-content.json", `--binding=${binding}`, `--path=${output}`, "--metadata={}", remote ? "--remote" : "--local"]);
 console.log(`Imported ${files.length} local upload entries and site content. Original .data files were not changed.`);

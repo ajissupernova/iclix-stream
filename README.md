@@ -54,7 +54,7 @@ dan unggahan lama tanpa menghapus salinannya.
   konfigurasi situs, admin, dan media
 - Kredensial TMDb, Google Translate, dan admin hanya dibaca dari environment
   server Cloudflare
-- R2 menyimpan JSON konten situs, gambar unggahan, dan cache terjemahan
+- Workers KV menyimpan JSON konten situs, gambar unggahan, dan cache terjemahan
 - D1 menyimpan penghitung rate limit lintas instance
 - Cache API Workers menyimpan respons TMDb di edge
 - Draft, konten terbit, dan 20 revisi terakhir tetap memakai format JSON lama
@@ -62,5 +62,5 @@ dan unggahan lama tanpa menghapus salinannya.
 ## Deployment
 
 Lihat [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md) untuk membuat
-Pages project, bucket R2, database D1, mengatur secrets, mengimpor data lama,
+Pages project, KV namespace, database D1, mengatur secrets, mengimpor data lama,
 dan memverifikasi deployment.

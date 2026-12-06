@@ -3,7 +3,7 @@ interface Env {
   TMDB_READ_ACCESS_TOKEN?: string;
   GOOGLE_TRANSLATE_API_KEY?: string;
   ADMIN_SECRET?: string;
-  CONTENT_BUCKET: R2Bucket;
+  CONTENT_STORE: KVNamespace;
   DB: D1Database;
 }
 
@@ -119,15 +119,15 @@ async function isRateLimited(env: Env, request: Request, scope: string, limit: n
 }
 
 async function readStore(env: Env): Promise<{ store: Store; etag: string | null }> {
-  const object = await env.CONTENT_BUCKET.get("iclix/site-content.json");
-  if (!object) {
+  const object = await env.CONTENT_STORE.getWithMetadata<{ revision: string }>("iclix/site-content.json");
+  if (object.value === null) {
     const content = structuredClone(DEFAULT_CONTENT);
     return { store: { published: content, draft: structuredClone(content), history: [] }, etag: null };
   }
-  const value = JSON.parse(await object.text()) as Partial<Store>;
+  const value = JSON.parse(object.value) as Partial<Store>;
   const published = normalize(value.published ?? structuredClone(DEFAULT_CONTENT));
   return {
-    etag: object.etag,
+    etag: object.metadata?.revision ?? null,
     store: {
       published,
       draft: normalize(value.draft ?? structuredClone(published)),
@@ -155,11 +155,13 @@ function normalize(content: Content): Content {
 }
 
 async function writeStore(env: Env, store: Store, etag: string | null): Promise<boolean> {
-  const object = await env.CONTENT_BUCKET.put("iclix/site-content.json", JSON.stringify(store), {
-    httpMetadata: { contentType: "application/json", cacheControl: "no-store" },
-    onlyIf: etag ? { etagMatches: etag } : { etagDoesNotMatch: "*" },
+  const key = "iclix/site-content.json";
+  const current = await env.CONTENT_STORE.getWithMetadata<{ revision: string }>(key);
+  if ((current.metadata?.revision ?? null) !== etag) return false;
+  await env.CONTENT_STORE.put(key, JSON.stringify(store), {
+    metadata: { revision: crypto.randomUUID() },
   });
-  return object !== null;
+  return true;
 }
 
 function sessionValue(request: Request): string | null {
@@ -193,14 +195,14 @@ async function siteContent(request: Request, env: Env): Promise<Response> {
     const cache = caches.default;
     const hit = request.method === "GET" ? await cache.match(request) : null;
     if (hit) return hit;
-    const object = await env.CONTENT_BUCKET.get(`iclix/uploads/${image[1]}`);
-    if (!object) return new Response("Image not found.", { status: 404 });
+    const object = await env.CONTENT_STORE.getWithMetadata<{ contentType?: string }>(`iclix/uploads/${image[1]}`, "arrayBuffer");
+    if (!object.value) return new Response("Image not found.", { status: 404 });
     const headers = new Headers({
-      "content-type": object.httpMetadata?.contentType || (image[1].endsWith(".jpg") ? "image/jpeg" : `image/${image[1].split(".").pop()}`),
+      "content-type": object.metadata?.contentType || (image[1].endsWith(".jpg") ? "image/jpeg" : `image/${image[1].split(".").pop()}`),
       "cache-control": "public, max-age=31536000, immutable",
       "x-content-type-options": "nosniff",
     });
-    const response = new Response(request.method === "HEAD" ? null : object.body, { headers });
+    const response = new Response(request.method === "HEAD" ? null : object.value, { headers });
     if (request.method === "GET") await cache.put(request, response.clone());
     return response;
   }
@@ -240,12 +242,12 @@ async function siteContent(request: Request, env: Env): Promise<Response> {
       if (!valid) return json({ error: "The file contents do not match an image format." }, 400);
       const extension = match[1] === "image/jpeg" ? "jpg" : match[1].slice(6);
       const name = `${crypto.randomUUID().replaceAll("-", "")}.${extension}`;
-      await env.CONTENT_BUCKET.put(`iclix/uploads/${name}`, bytes, {
-        httpMetadata: { contentType: match[1], cacheControl: "public, max-age=31536000, immutable" },
-      });
+       await env.CONTENT_STORE.put(`iclix/uploads/${name}`, bytes, {
+         metadata: { contentType: match[1] },
+       });
       return json({ url: `/media/${name}` }, 201);
     } catch (error) {
-      return json({ error: error instanceof Error && error.message === "BODY_TOO_LARGE" ? "Images must be 3 MB or smaller." : "Image upload failed. Check the R2 bucket binding." }, error instanceof Error && error.message === "BODY_TOO_LARGE" ? 413 : 500);
+      return json({ error: error instanceof Error && error.message === "BODY_TOO_LARGE" ? "Images must be 3 MB or smaller." : "Image upload failed. Check the CONTENT_STORE KV binding." }, error instanceof Error && error.message === "BODY_TOO_LARGE" ? 413 : 500);
     }
   }
   if (url.pathname === "/api/admin/content" && request.method === "GET") {
@@ -514,8 +516,8 @@ async function translate(request: Request, env: Env): Promise<Response> {
 
 async function translateOne(text: string, env: Env): Promise<string> {
     const key = `translation:${hex(await crypto.subtle.digest("SHA-256", encoder.encode(text)))}`;
-    const hit = await env.CONTENT_BUCKET.get(key);
-    if (hit && Date.now() - Number(hit.customMetadata?.savedAt || 0) < 30 * 86400_000) return hit.text();
+    const hit = await env.CONTENT_STORE.getWithMetadata<{ savedAt: string }>(key);
+    if (hit.value && Date.now() - Number(hit.metadata?.savedAt || 0) < 30 * 86400_000) return hit.value;
     const googleKey = env.GOOGLE_TRANSLATE_API_KEY?.trim();
     try {
       const target = new URL(googleKey ? "https://translation.googleapis.com/language/translate/v2" : "https://api.mymemory.translated.net/get");
@@ -524,8 +526,8 @@ async function translateOne(text: string, env: Env): Promise<string> {
         const response = await fetch(target, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: text, source: "en", target: "id", format: "text" }), signal: AbortSignal.timeout(8000) });
         const data: any = await response.json();
         const value = data.data?.translations?.[0]?.translatedText;
-        if (!response.ok || typeof value !== "string" || !value.trim()) return hit ? hit.text() : text;
-        await env.CONTENT_BUCKET.put(key, value.trim(), { customMetadata: { savedAt: String(Date.now()) } });
+        if (!response.ok || typeof value !== "string" || !value.trim()) return hit.value ?? text;
+        await env.CONTENT_STORE.put(key, value.trim(), { metadata: { savedAt: String(Date.now()) } });
         return value.trim();
       }
       const chunks: string[] = [];
@@ -545,10 +547,10 @@ async function translateOne(text: string, env: Env): Promise<string> {
         return value.responseStatus === 200 ? value.responseData?.translatedText : null;
       }));
       const value = translated.every((part) => typeof part === "string") ? translated.join(" ").trim() : "";
-      if (!value || value === text) return hit ? hit.text() : text;
-      await env.CONTENT_BUCKET.put(key, value, { customMetadata: { savedAt: String(Date.now()) } });
+      if (!value || value === text) return hit.value ?? text;
+      await env.CONTENT_STORE.put(key, value, { metadata: { savedAt: String(Date.now()) } });
       return value;
-    } catch { return hit ? hit.text() : text; }
+    } catch { return hit.value ?? text; }
 }
 
 async function envResponse(request: Request, env: Env, waitUntil: (promise: Promise<unknown>) => void): Promise<Response> {
