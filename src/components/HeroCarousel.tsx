@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { heroBackdropUrl, logoUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
@@ -41,9 +41,14 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   const [index, setIndex] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [trailerOpen, setTrailerOpen] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
+  const handleTrailerOpenChange = useCallback((open: boolean) => {
+    setTrailerOpen(open);
+    if (!open) setPaused(false);
+  }, []);
   const itemsKey = items.map((item) => `${item.mediaType}:${item.id}`).join(",");
 
   const active = items[Math.min(index, items.length - 1)];
@@ -54,10 +59,10 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   }, [itemsKey]);
 
   useEffect(() => {
-    if (!autoPlay || paused || reducedMotion || items.length < 2) return;
+    if (!autoPlay || paused || trailerOpen || reducedMotion || items.length < 2) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % items.length), ROTATE_MS);
     return () => clearInterval(timer);
-  }, [autoPlay, paused, reducedMotion, items.length]);
+  }, [autoPlay, paused, trailerOpen, reducedMotion, items.length]);
 
   const trailerKey = useMemo(() => pickTrailerKey(active.videos?.results), [active]);
   const logo = useMemo(
@@ -223,6 +228,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
             <TrailerButton
               trailerKey={trailerKey}
               title={title}
+              onOpenChange={handleTrailerOpenChange}
               className="max-sm:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:px-3 max-sm:py-2 max-sm:text-xs"
             />
           )}

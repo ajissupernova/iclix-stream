@@ -6,13 +6,14 @@ interface Props {
   trailerKey: string;
   title: string;
   className?: string;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
  * Trailer diputar di dialog native: Escape menutup, fokus terkunci di dalam
  * dialog, dan iframe dilepas saat ditutup supaya audio benar-benar berhenti.
  */
-export default function TrailerButton({ trailerKey, title, className = "" }: Props) {
+export default function TrailerButton({ trailerKey, title, className = "", onOpenChange }: Props) {
   const { copy } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -22,7 +23,8 @@ export default function TrailerButton({ trailerKey, title, className = "" }: Pro
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+    onOpenChange?.(open);
+  }, [onOpenChange, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
