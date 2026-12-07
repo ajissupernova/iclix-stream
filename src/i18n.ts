@@ -36,6 +36,8 @@ const en = {
   home: {
     continueWatching: "Continue Watching",
     continueWatchingLoading: "Loading recent watches",
+    continueWatchingMenu: (title: string) => `Options for ${title}`,
+    removeFromContinueWatching: "Delete from Continue Watching",
     watchProgress: "Watch progress",
     episodeLabel: (season: number, episode: number) => `Season ${season}, Episode ${episode}`,
     trending: "Trending now",
@@ -108,6 +110,7 @@ const en = {
   },
   movie: {
     sectionNav: "Movie sections",
+    synopsis: "Synopsis",
     loadingTitle: "Loading movie",
     fallbackTitle: "Movie",
     notFoundTitle: "Movie not found",

@@ -11,7 +11,6 @@ import CastCard from "../components/CastCard";
 import Breadcrumbs from "../components/Breadcrumbs";
 import MediaRow from "../components/MediaRow";
 import MoviePlayer from "../components/MoviePlayer";
-import SectionNav from "../components/SectionNav";
 import TitleLogo from "../components/TitleLogo";
 import TrailerButton from "../components/TrailerButton";
 import TmdbImage from "../components/TmdbImage";
@@ -61,6 +60,7 @@ export default function MovieDetail() {
   const numericId = Number(id);
   const valid = Number.isInteger(numericId) && numericId > 0;
   const [showAllCast, setShowAllCast] = useState(false);
+  const [activeSection, setActiveSection] = useState("sinopsis");
 
   const state = useApi<MovieView>(
     async (signal) => {
@@ -168,6 +168,7 @@ export default function MovieDetail() {
   const originalDiffers = movie.original_title.trim() !== title.trim();
   const visibleCastCount = cast.length;
   const sectionItems = [
+    { id: "sinopsis", label: copy.movie.synopsis },
     ...(visibleCastCount > 0
       ? [{ id: "pemeran", label: copy.movie.mainCast }]
       : []),
@@ -197,7 +198,36 @@ export default function MovieDetail() {
         }}
       />
 
-      <section className="relative isolate overflow-hidden">
+      <nav
+        aria-label={copy.movie.sectionNav}
+        className="sticky top-[4.25rem] z-20 border-y border-line bg-night/95 backdrop-blur"
+      >
+        <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
+          {sectionItems.map((item) => (
+            <button
+              key={item.id}
+              id={`tab-${item.id}`}
+              type="button"
+              aria-pressed={activeSection === item.id}
+              onClick={() => setActiveSection(item.id)}
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${
+                activeSection === item.id
+                  ? "bg-panel text-paper"
+                  : "text-mist hover:bg-panel hover:text-paper"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {activeSection === "sinopsis" && <section
+        id="panel-sinopsis"
+        aria-labelledby="tab-sinopsis"
+        tabIndex={0}
+        className="relative isolate overflow-hidden"
+      >
         {movie.backdrop_path && (
           <div className="pointer-events-none absolute inset-0 -z-10">
             <TmdbImage
@@ -340,13 +370,13 @@ export default function MovieDetail() {
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
-      <SectionNav label={copy.movie.sectionNav} items={sectionItems} />
-
-      {visibleCastCount > 0 && (
+      {visibleCastCount > 0 && activeSection === "pemeran" && (
         <section
-          id="pemeran"
+          id="panel-pemeran"
+          aria-labelledby="tab-pemeran"
+          tabIndex={0}
           aria-label={copy.movie.castSection}
           className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
         >
@@ -373,8 +403,10 @@ export default function MovieDetail() {
         </section>
       )}
 
-      <section
-        id="produksi"
+      {activeSection === "produksi" && <section
+        id="panel-produksi"
+        aria-labelledby="tab-produksi"
+        tabIndex={0}
         aria-label={copy.movie.productionInfo}
         className="mx-auto mt-12 max-w-7xl scroll-mt-36 px-4 sm:px-6"
       >
@@ -439,9 +471,14 @@ export default function MovieDetail() {
             </ul>
           </div>
         )}
-      </section>
+      </section>}
 
-      <div id="serupa" className="mt-8 scroll-mt-36">
+      {activeSection === "serupa" && <div
+        id="panel-serupa"
+        aria-labelledby="tab-serupa"
+        tabIndex={0}
+        className="mt-8"
+      >
         <MediaRow
           title={copy.movie.similar}
           items={similarItems}
@@ -454,7 +491,7 @@ export default function MovieDetail() {
           loading={state.loading}
           error={null}
         />
-      </div>
+      </div>}
     </>
   );
 }

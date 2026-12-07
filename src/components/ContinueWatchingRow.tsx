@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { backdropUrl, logoUrl, posterUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
-import type { WatchProgress } from "../utils/watchProgress";
+import { removeWatchProgress, type WatchProgress } from "../utils/watchProgress";
 import TmdbImage from "./TmdbImage";
 
 export default function ContinueWatchingRow({ items }: { items: WatchProgress[] }) {
@@ -10,6 +10,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
   const scroller = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   useEffect(() => {
     const element = scroller.current;
@@ -26,6 +27,15 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
       window.removeEventListener("resize", update);
     };
   }, [items.length]);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [openMenu]);
 
   if (!items.length) return null;
   const scrollBy = (direction: -1 | 1) =>
@@ -61,6 +71,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
         </div>
         <ul ref={scroller} className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
           {items.map((item) => {
+            const itemKey = `${item.type}:${item.contentId}:${item.episodeId ?? ""}`;
             const percent = item.duration > 0
               ? Math.min(100, Math.floor((item.currentTime / item.duration) * 100))
               : 0;
@@ -68,7 +79,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               ? `/film/${item.contentId}?t=${Math.floor(item.currentTime)}&autoplay=1`
               : `/serial/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}&autoplay=1`;
             return (
-              <li key={`${item.type}:${item.contentId}:${item.episodeId ?? ""}`} className="w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80">
+              <li key={itemKey} className="relative w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80">
                 <Link
                   to={href}
                   aria-label={`${item.title}${item.type === "series" ? `, ${copy.home.episodeLabel(item.seasonNumber ?? 0, item.episodeNumber ?? 0)}` : ""}, ${percent}%`}
@@ -106,7 +117,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                         </span>
                       )}
                     </div>
-                    <span className="absolute right-3 top-3 rounded bg-night/80 px-2 py-1 text-xs font-semibold tabular-nums text-paper">
+                    <span className="absolute left-3 top-3 rounded bg-night/80 px-2 py-1 text-xs font-semibold tabular-nums text-paper">
                       {percent}%
                     </span>
                   </div>
@@ -114,6 +125,38 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                     <span className="block h-full rounded-full bg-clix" style={{ width: `${percent}%` }} />
                   </span>
                 </Link>
+                <div className="absolute right-2 top-2">
+                  <button
+                    type="button"
+                    aria-label={copy.home.continueWatchingMenu(item.title)}
+                    aria-haspopup="true"
+                    aria-expanded={openMenu === itemKey}
+                    onClick={() => setOpenMenu(openMenu === itemKey ? null : itemKey)}
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-night/85 text-paper transition hover:bg-night active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+                      <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
+                    </svg>
+                  </button>
+                  {openMenu === itemKey && (
+                    <div className="absolute right-0 top-12 z-10 min-w-52 rounded-lg border border-line bg-dusk p-1 shadow-raise">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeWatchProgress(item.type, item.contentId, item.episodeId);
+                          setOpenMenu(null);
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm text-red-400 transition hover:bg-red-500/10 hover:text-red-300 active:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-clix"
+                      >
+                        <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                          <circle cx="10" cy="10" r="8" />
+                          <path d="m7.5 7.5 5 5m0-5-5 5" strokeLinecap="round" />
+                        </svg>
+                        {copy.home.removeFromContinueWatching}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
