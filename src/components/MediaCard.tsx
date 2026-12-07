@@ -41,7 +41,7 @@ export default function MediaCard({ item, rank, showType = false }: Props) {
               {rank}
             </span>
           )}
-          <div className={rank !== undefined ? "relative z-10 ml-auto w-[58%]" : ""}>
+          <div className={`relative ${rank !== undefined ? "z-10 ml-auto w-[58%]" : ""}`}>
             <TmdbImage
               kind="poster"
               src={posterUrl(item.posterPath)}
@@ -52,14 +52,14 @@ export default function MediaCard({ item, rank, showType = false }: Props) {
               alt={copy.common.posterAlt(item.title)}
               className="media-poster rounded-card ring-1 ring-paper/10 transition duration-200 group-hover:shadow-raise group-hover:ring-paper/30"
             />
+            {showType && (
+              <span className={`absolute left-2 top-2 z-20 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-paper/20 ${
+                item.mediaType === "tv" ? "bg-gold text-night" : "bg-clix text-paper"
+              }`}>
+                {typeLabel}
+              </span>
+            )}
           </div>
-          {showType && (
-            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-paper/20 ${
-              item.mediaType === "tv" ? "bg-gold text-night" : "bg-clix text-paper"
-            }`}>
-              {typeLabel}
-            </span>
-          )}
           {rank !== undefined && <span className="sr-only">{copy.common.rank(rank)}</span>}
         </div>
         <div className="mt-2.5 px-0.5">
