@@ -12,7 +12,6 @@ import CastCard from "../components/CastCard";
 import Breadcrumbs from "../components/Breadcrumbs";
 import MediaRow from "../components/MediaRow";
 import MoviePlayer from "../components/MoviePlayer";
-import SectionNav from "../components/SectionNav";
 import TitleLogo from "../components/TitleLogo";
 import TrailerButton from "../components/TrailerButton";
 import TmdbImage from "../components/TmdbImage";
@@ -60,6 +59,7 @@ export default function TvDetail() {
       ? Number(initialEpisode)
       : 1,
   );
+  const [activeSection, setActiveSection] = useState("sinopsis");
 
   const state = useApi<ShowView>(
     async (signal) => {
@@ -267,6 +267,7 @@ export default function TvDetail() {
   const firstAir = formatDate(show.first_air_date);
   const lastAir = formatDate(show.last_air_date);
   const sectionItems = [
+    { id: "sinopsis", label: copy.tv.overview },
     { id: "musim", label: copy.tv.seasonsHeading },
     ...(cast.length > 0 ? [{ id: "pemeran", label: copy.tv.mainCast }] : []),
     { id: "produksi", label: copy.tv.productionInfo },
@@ -299,10 +300,36 @@ export default function TvDetail() {
         } : undefined}
       />
 
-      <section
-        id="musim"
+      <nav
+        aria-label={copy.tv.sectionNav}
+        className="sticky top-[4.25rem] z-20 border-y border-line bg-night/95 backdrop-blur"
+      >
+        <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
+          {sectionItems.map((item) => (
+            <button
+              key={item.id}
+              id={`tab-${item.id}`}
+              type="button"
+              aria-pressed={activeSection === item.id}
+              onClick={() => setActiveSection(item.id)}
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${
+                activeSection === item.id
+                  ? "bg-panel text-paper"
+                  : "text-mist hover:bg-panel hover:text-paper"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {activeSection === "musim" && <section
+        id="panel-musim"
+        aria-labelledby="tab-musim"
+        tabIndex={0}
         aria-label={copy.tv.seasonsSection}
-        className="mx-auto mt-5 max-w-7xl scroll-mt-36 px-3 sm:mt-8 sm:px-6"
+        className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-3 sm:px-6"
       >
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
           {copy.tv.seasonsHeading}
@@ -406,9 +433,14 @@ export default function TvDetail() {
             </ul>
           </>
         )}
-      </section>
+      </section>}
 
-      <section className="relative isolate overflow-hidden">
+      {activeSection === "sinopsis" && <section
+        id="panel-sinopsis"
+        aria-labelledby="tab-sinopsis"
+        tabIndex={0}
+        className="relative isolate overflow-hidden"
+      >
         <div className="absolute inset-0 -z-10">
           {show.backdrop_path && (
             <TmdbImage kind="backdrop" fill eager src={backdropUrl(show.backdrop_path)} alt="" />
@@ -526,15 +558,15 @@ export default function TvDetail() {
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
-      <SectionNav label={copy.tv.sectionNav} items={sectionItems} />
-
-      {cast.length > 0 && (
+      {cast.length > 0 && activeSection === "pemeran" && (
         <section
-          id="pemeran"
+          id="panel-pemeran"
+          aria-labelledby="tab-pemeran"
+          tabIndex={0}
           aria-label={copy.tv.castSection}
-          className="mx-auto mt-12 max-w-7xl scroll-mt-36 px-4 sm:px-6"
+          className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
         >
           <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.mainCast}</h2>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -545,10 +577,12 @@ export default function TvDetail() {
         </section>
       )}
 
-      <section
-        id="produksi"
+      {activeSection === "produksi" && <section
+        id="panel-produksi"
+        aria-labelledby="tab-produksi"
+        tabIndex={0}
         aria-label={copy.tv.productionInfo}
-        className="mx-auto mt-12 max-w-7xl scroll-mt-36 px-4 sm:px-6"
+        className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.productionInfo}</h2>
         <dl className="mt-5 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -587,12 +621,17 @@ export default function TvDetail() {
             </div>
           )}
         </dl>
-      </section>
+      </section>}
 
-      <div id="serupa" className="mt-8 scroll-mt-36">
+      {activeSection === "serupa" && <div
+        id="panel-serupa"
+        aria-labelledby="tab-serupa"
+        tabIndex={0}
+        className="mt-8 scroll-mt-36"
+      >
         <MediaRow title={copy.tv.similar} items={similarItems} loading={state.loading} error={null} />
         <MediaRow title={copy.tv.recommended} items={recommendedItems} loading={state.loading} error={null} />
-      </div>
+      </div>}
     </>
   );
 }

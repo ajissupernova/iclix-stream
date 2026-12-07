@@ -149,6 +149,7 @@ const en = {
   },
   tv: {
     sectionNav: "TV sections",
+    overview: "Overview",
     loadingTitle: "Loading TV series",
     fallbackTitle: "TV series",
     notFoundTitle: "TV series not found",
