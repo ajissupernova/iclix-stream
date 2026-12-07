@@ -14,10 +14,6 @@ import MediaCard from "../components/MediaCard";
 import { GridSkeleton } from "../components/Skeleton";
 import TmdbImage from "../components/TmdbImage";
 
-type SearchType = "multi" | "movie" | "tv";
-
-const TYPES: SearchType[] = ["multi", "movie", "tv"];
-
 const RECENT_KEY = "iclix:pencarian-terakhir";
 const RECENT_MAX = 5;
 
@@ -44,17 +40,12 @@ function saveRecent(query: string): string[] {
   return next;
 }
 
-function isSearchType(value: string | null): value is SearchType {
-  return value === "multi" || value === "movie" || value === "tv";
-}
-
 export default function Search() {
   const [params, setParams] = useSearchParams();
   const { lang, copy } = useLanguage();
   useDocumentTitle(copy.search.docTitle);
 
   const queryParam = params.get("q") ?? "";
-  const type: SearchType = isSearchType(params.get("t")) ? (params.get("t") as SearchType) : "multi";
   const page = Math.max(1, Math.min(500, Number(params.get("page")) || 1));
 
   const [input, setInput] = useState(queryParam);
@@ -94,49 +85,35 @@ export default function Search() {
   const results = useApi(
     (signal) =>
       queryParam.trim()
-        ? api.search(queryParam.trim(), type, page, signal)
+        ? api.search(queryParam.trim(), "multi", page, signal)
         : Promise.resolve({
             ok: true as const,
             data: { page: 1, results: [], total_pages: 0, total_results: 0 },
           }),
-    [queryParam, type, page, lang],
+    [queryParam, page, lang],
   );
 
-  const movies = useMemo(() => {
+  const titles = useMemo(() => {
     const data = results.data;
     if (!data) return null;
-    if (type === "tv") return [];
     return data.results
-      .filter((r) => r.media_type !== "tv" && !isExcludedTitle(r, "movie"))
-      .map((r) => toMediaItem(r, "movie"));
-  }, [results.data, type]);
-
-  const shows = useMemo(() => {
-    const data = results.data;
-    if (!data) return null;
-    if (type === "movie") return [];
-    return data.results
-      .filter((r) => r.media_type !== "movie" && !isExcludedTitle(r, "tv"))
-      .map((r) => toMediaItem(r, "tv"));
-  }, [results.data, type]);
+      .flatMap((r) => {
+        if (r.media_type === "person" || isExcludedTitle(r, r.media_type)) return [];
+        return [toMediaItem(r, r.media_type)];
+      })
+      .sort((a, b) => (a.mediaType === "tv" ? 0 : 1) - (b.mediaType === "tv" ? 0 : 1));
+  }, [results.data]);
 
   const people = useMemo(() => {
     const data = results.data;
-    if (!data || type !== "multi") return [];
+    if (!data) return [];
     return data.results.filter((r) => r.media_type === "person");
-  }, [results.data, type]);
+  }, [results.data]);
 
-  const totalResults = results.data?.total_results ?? 0;
+  const displayedResults = (titles?.length ?? 0) + people.length;
   const totalPages = Math.min(500, results.data?.total_pages ?? 0);
   const hasQuery = queryParam.trim() !== "";
-
-  const updateType = (nextType: SearchType) => {
-    const next = new URLSearchParams(params);
-    if (nextType === "multi") next.delete("t");
-    else next.set("t", nextType);
-    next.delete("page");
-    setParams(next, { replace: true });
-  };
+  const showResultCount = hasQuery && !results.loading && !results.error && titles !== null;
 
   const updatePage = (nextPage: number) => {
     const next = new URLSearchParams(params);
@@ -170,29 +147,36 @@ export default function Search() {
     setRecent([]);
   };
 
-  const typeLabel: Record<SearchType, string> = {
-    multi: copy.search.all,
-    movie: copy.search.movies,
-    tv: copy.search.tv,
-  };
-
-  const emptyMovies = movies !== null && movies.length === 0;
-  const emptyShows = shows !== null && shows.length === 0;
   const noResults =
-    !results.loading && !results.error && hasQuery && emptyMovies && emptyShows && people.length === 0;
+    !results.loading && !results.error && hasQuery && titles?.length === 0 && people.length === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-        {copy.search.heading}
-      </h1>
-
-      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
-        <form onSubmit={onSubmit} className="relative flex-1">
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-9 sm:px-6 sm:pt-12">
+      <header className="border-b border-line pb-8 sm:pb-10">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <h1 className="text-balance font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+            {copy.search.heading}
+          </h1>
+          {showResultCount && (
+            <p className="hidden pb-1 text-sm text-mist sm:block" aria-live="polite">
+              {formatNumber(displayedResults)} {copy.search.resultsFor}{" "}
+              <span className="font-semibold text-paper">“{queryParam}”</span>
+            </p>
+          )}
+        </div>
+        <form onSubmit={onSubmit} className="relative">
           <label htmlFor="cari" className="sr-only">
             {copy.search.inputLabel}
           </label>
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mist" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-clixText"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
@@ -204,50 +188,45 @@ export default function Search() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={copy.search.placeholder}
             autoComplete="off"
-            className="w-full rounded-full border border-line bg-dusk py-3 pl-10 pr-11 text-sm text-paper placeholder:text-mist/80 transition hover:border-lineStrong focus:border-clix"
+            className="w-full rounded-2xl border border-line bg-dusk py-4 pl-14 pr-14 text-base text-paper placeholder:text-mist transition hover:border-lineStrong focus:border-clix sm:py-[1.125rem]"
           />
           {input ? (
             <button
               type="button"
               onClick={() => applyQuery("")}
               aria-label={copy.search.clear}
-              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-mist transition hover:bg-panel hover:text-paper"
+              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-mist transition hover:bg-panel hover:text-paper"
             >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
           ) : (
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-line px-1.5 py-0.5 text-[10px] font-semibold text-mist sm:block"
+              className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md border border-line px-2 py-1 text-xs font-semibold text-mist sm:block"
             >
               /
             </kbd>
           )}
         </form>
-        <div role="group" aria-label={copy.search.typeGroup} className="flex gap-2">
-          {TYPES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => updateType(value)}
-              aria-pressed={type === value}
-              className={`chip flex-1 justify-center sm:flex-none ${type === value ? "chip-active" : "chip-idle"}`}
-            >
-              {typeLabel[value]}
-            </button>
-          ))}
-        </div>
-      </div>
 
-      <p className="mt-5 text-sm tabular-nums text-mist" aria-live="polite">
-        {!hasQuery
-          ? copy.search.prompt
-          : results.error || results.loading
-            ? ""
-            : `${formatNumber(totalResults)} ${copy.search.resultsFor} “${queryParam}”`}
-      </p>
+        <p className="mt-4 text-sm tabular-nums text-mist sm:hidden" aria-live="polite">
+          {showResultCount
+            ? `${formatNumber(displayedResults)} ${copy.search.resultsFor} “${queryParam}”`
+            : !hasQuery
+              ? copy.search.prompt
+              : ""}
+        </p>
+      </header>
 
       {!hasQuery && recent.length > 0 && (
         <div className="mt-6">
@@ -298,26 +277,12 @@ export default function Search() {
         />
       )}
 
-      {!results.loading && !results.error && movies && movies.length > 0 && (
-        <section aria-label={copy.search.moviesSection} className="mt-8">
-          <h2 className="font-display text-xl font-bold sm:text-2xl">{copy.search.movies}</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-            {movies.map((item) => (
-              <li key={item.id}>
-                <MediaCard item={item} showType={type === "multi"} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!results.loading && !results.error && shows && shows.length > 0 && (
-        <section aria-label={copy.search.tvSection} className="mt-10">
-          <h2 className="font-display text-xl font-bold sm:text-2xl">{copy.search.tv}</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-            {shows.map((item) => (
-              <li key={item.id}>
-                <MediaCard item={item} showType={type === "multi"} />
+      {!results.loading && !results.error && titles && titles.length > 0 && (
+        <section aria-label={copy.search.heading} className="mt-8">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {titles.map((item) => (
+              <li key={`${item.mediaType}-${item.id}`}>
+                <MediaCard item={item} showType />
               </li>
             ))}
           </ul>
