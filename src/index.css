@@ -28,6 +28,11 @@
   html {
     background-color: #0d0b1b;
     color-scheme: dark;
+    scrollbar-gutter: stable;
+  }
+
+  html.not-found-route {
+    scrollbar-gutter: auto;
   }
 
   #root {

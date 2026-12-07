@@ -34,23 +34,40 @@ function ScrollToTop() {
 function NotFound() {
   const { copy } = useLanguage();
 
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("not-found-route");
+    return () => document.documentElement.classList.remove("not-found-route");
+  }, []);
+
   return (
-    <div className="mx-auto max-w-xl px-4 py-24 text-center">
-      <h1 className="font-display text-3xl font-extrabold">{copy.notFound.title}</h1>
-      <p className="mt-3 text-mist">{copy.notFound.body}</p>
-      <Link
-        to="/"
-        className="btn-primary mt-6"
-      >
-        {copy.common.backHome}
-      </Link>
-    </div>
+    <section
+      className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-night px-4 py-20 text-center sm:py-24"
+      style={{
+        backgroundImage: "url('/brand/pagenotfound.webp')",
+        backgroundPosition: "center 42%",
+        backgroundSize: "cover",
+      }}
+    >
+      <div className="relative z-10 mx-auto max-w-3xl">
+        <h1 className="text-balance font-display text-3xl font-extrabold leading-tight text-paper drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-5xl">
+          {copy.notFound.title}
+        </h1>
+        <Link to="/" className="btn-primary mt-8">
+          {copy.notFound.homeAction}
+        </Link>
+      </div>
+    </section>
   );
 }
 
 function Shell() {
   const { copy } = useLanguage();
   const { pathname } = useLocation();
+  const routePath = pathname.replace(/\/+$/, "") || "/";
+  const isNotFoundPage =
+    !["/", "/katalog", "/serial", "/cari", "/daftar-saya"].includes(routePath) &&
+    !/^\/(film|serial|orang)\/[^/]+$/.test(routePath) &&
+    !/^\/koleksi\/[^/]+$/.test(routePath);
 
   useEffect(() => {
     const root = document.getElementById("root");
@@ -100,7 +117,7 @@ function Shell() {
           </Routes>
         </Suspense>
       </main>
-      <Footer />
+      {!isNotFoundPage && <Footer />}
       <ScrollTopButton />
     </WatchlistProvider>
   );

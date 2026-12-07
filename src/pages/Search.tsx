@@ -177,7 +177,7 @@ export default function Search() {
     !results.loading && !results.error && hasQuery && titles?.length === 0 && people.length === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-[108px] sm:px-6 sm:pt-[132px]">
       <header className="border-b border-line pb-8 sm:pb-10">
         <div className="mb-5 flex items-end justify-between gap-4">
           <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">

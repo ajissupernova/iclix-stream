@@ -242,11 +242,11 @@ const en = {
     configHint: "Copy .env.example to .env, add TMDB_API_KEY, then restart the server.",
   },
   notFound: {
-    title: "Page not found",
-    body: "The address you opened does not exist on iClix.",
+    title: "Caught you looking for something that ain't here.",
+    homeAction: "Back to iClix home",
   },
   footer: {
-    tagline: "Find movies and TV series, read their details, and save titles to your list.",
+    tagline: "Find it. Watch it. Save it. Your next favorite starts here.",
     myList: "My List",
     navLabel: "Footer links",
   },

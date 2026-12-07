@@ -65,14 +65,25 @@ export default function Navbar() {
   const isSpotlightPage = location.pathname === "/katalog" || location.pathname === "/serial";
   const isCollectionPage = location.pathname.startsWith("/koleksi/");
   const hasSpotlightHero = isHome || isSpotlightPage || isCollectionPage;
-  const isMediaDetailPage = location.pathname.startsWith("/film/") || location.pathname.startsWith("/serial/");
-  const isPersonPage = location.pathname.startsWith("/orang/");
+  const isSearchOrListPage = location.pathname === "/cari" || location.pathname === "/daftar-saya";
+  const knownRoute =
+    location.pathname === "/" ||
+    location.pathname === "/katalog" ||
+    location.pathname === "/serial" ||
+    location.pathname === "/cari" ||
+    location.pathname === "/daftar-saya" ||
+    /^\/(film|serial|orang)\/[^/]+\/?$/.test(location.pathname) ||
+    /^\/koleksi\/[^/]+\/?$/.test(location.pathname);
+  const isNotFoundPage = !knownRoute;
+  const isMediaDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(location.pathname);
+  const isPersonPage = /^\/orang\/[^/]+\/?$/.test(location.pathname);
+  const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
-    hasSpotlightHero ||
+    hasOverlayHeader ||
     isMediaDetailPage ||
     isPersonPage ||
-    location.pathname === "/cari" ||
-    location.pathname === "/daftar-saya";
+    isSearchOrListPage ||
+    isNotFoundPage;
 
   useEffect(() => setOpen(false), [location.pathname]);
 
@@ -111,7 +122,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasSpotlightHero ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-5 sm:pt-6"} border-b transition-colors duration-200 ${
+      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasOverlayHeader ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-5 sm:pt-6"} border-b transition-colors duration-200 ${
         open
           ? "border-line bg-night"
           : scrolled || !transparentAtTop
