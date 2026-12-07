@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { posterUrl, profileUrl } from "../api/images";
 import { api } from "../api/endpoints";
@@ -137,8 +137,8 @@ export default function PersonDetail() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:py-8">
-      <section className="relative -mx-4 flex min-h-[610px] flex-col justify-end overflow-hidden sm:mx-0 sm:min-h-0 sm:grid sm:grid-cols-[minmax(260px,0.8fr)_1.2fr] sm:items-center sm:gap-10 sm:overflow-visible">
-        <div className="absolute inset-0 sm:relative sm:col-start-1 sm:row-start-1 sm:h-[540px] sm:self-center sm:rounded-panel">
+      <section className="relative -mx-4 flex min-h-[610px] flex-col justify-end overflow-hidden sm:mx-0 sm:min-h-0 sm:grid sm:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] sm:items-center sm:gap-12 sm:overflow-visible">
+        <div className="absolute inset-0 sm:relative sm:col-start-1 sm:row-start-1 sm:h-[420px] sm:self-center sm:rounded-panel">
           <TmdbImage
             kind="profile"
             fill
@@ -161,7 +161,7 @@ export default function PersonDetail() {
           </svg>
         </Link>
 
-        <div className="relative z-10 px-5 pb-8 text-center sm:col-start-2 sm:row-start-1 sm:px-0 sm:py-10 sm:text-left">
+        <div className="relative z-10 px-5 pb-8 text-center sm:col-start-2 sm:row-start-1 sm:px-0 sm:py-4 sm:text-left">
           <div className="hidden sm:block">
             <Breadcrumbs
               items={[
@@ -183,8 +183,12 @@ export default function PersonDetail() {
               <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.filmography}</dt>
             </div>
             <div className="px-2 sm:px-0">
-              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">{person.popularity.toFixed(1)}</dd>
-              <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.popularity}</dt>
+              <dd className="font-display text-xl font-bold tabular-nums sm:text-2xl">
+                {age === null
+                  ? copy.common.notAvailable
+                  : `${age}${person.deathday ? ` (${copy.person.deceased})` : ""}`}
+              </dd>
+              <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.ageLabel}</dt>
             </div>
             <div className="px-2 sm:px-0">
               <dd className="font-display text-base font-bold sm:text-lg">{formatDepartment(person.known_for_department)}</dd>
@@ -244,7 +248,7 @@ function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
       {entries.length === 0 ? (
         <p className="mt-3 text-sm text-mist">{copy.person.noMovieCredits}</p>
       ) : (
-        <ul className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:gap-4">
+        <CreditRail label={copy.person.knownFor}>
           {entries.map((item) => {
             const title = preferredTitle(
               item.title || item.name || "",
@@ -271,7 +275,7 @@ function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
               </li>
             );
           })}
-        </ul>
+        </CreditRail>
       )}
     </section>
   );
@@ -305,44 +309,104 @@ function CreditPosterRow({
           {Array.from(groups, ([groupName, groupEntries]) => (
             <section key={groupName} aria-label={groupName} className="mt-7">
               <h3 className="font-display text-lg font-semibold tracking-tight">{groupName}</h3>
-              <ul className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
-            {groupEntries.map((entry) => (
-              <li key={`${entry.item.id}-${entry.role}-${entry.date}`} className="w-36 shrink-0 snap-start sm:w-44">
-                <Link
-                  to={entry.item.first_air_date ? `/serial/${entry.item.id}` : `/film/${entry.item.id}`}
-                  className="group block min-h-11 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <TmdbImage
-                    kind="poster"
-                    src={posterUrl(entry.item.poster_path)}
-                    alt={copy.common.posterAlt(preferredTitle(
-                      entry.item.title || entry.item.name || "",
-                      entry.item.original_title || entry.item.original_name || "",
-                      entry.item.original_language,
-                    ))}
-                    className="rounded-card ring-1 ring-paper/10 transition group-hover:ring-paper/30"
-                  />
-                  <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-paper">
-                    {preferredTitle(
-                      entry.item.title || entry.item.name || "",
-                      entry.item.original_title || entry.item.original_name || "",
-                      entry.item.original_language,
-                    )}
-                  </span>
-                  <span className="mt-1 block text-xs text-mist">
-                    {[formatYear(entry.date), entry.isJob ? "" : entry.role]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+              <CreditRail label={groupName}>
+                {groupEntries.map((entry) => (
+                  <li key={`${entry.item.id}-${entry.role}-${entry.date}`} className="w-36 shrink-0 snap-start sm:w-44">
+                    <Link
+                      to={entry.item.first_air_date ? `/serial/${entry.item.id}` : `/film/${entry.item.id}`}
+                      className="group block min-h-11 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      <TmdbImage
+                        kind="poster"
+                        src={posterUrl(entry.item.poster_path)}
+                        alt={copy.common.posterAlt(preferredTitle(
+                          entry.item.title || entry.item.name || "",
+                          entry.item.original_title || entry.item.original_name || "",
+                          entry.item.original_language,
+                        ))}
+                        className="rounded-card ring-1 ring-paper/10 transition group-hover:ring-paper/30"
+                      />
+                      <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-paper">
+                        {preferredTitle(
+                          entry.item.title || entry.item.name || "",
+                          entry.item.original_title || entry.item.original_name || "",
+                          entry.item.original_language,
+                        )}
+                      </span>
+                      <span className="mt-1 block text-xs text-mist">
+                        {[formatYear(entry.date), entry.isJob ? "" : entry.role]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </CreditRail>
             </section>
           ))}
         </>
       )}
     </section>
+  );
+}
+
+function CreditRail({ label, children }: { label: string; children: ReactNode }) {
+  const { copy } = useLanguage();
+  const scroller = useRef<HTMLUListElement>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const update = () => {
+      setHasOverflow(element.scrollWidth > element.clientWidth + 4);
+      setAtStart(element.scrollLeft <= 4);
+      setAtEnd(element.scrollLeft + element.clientWidth >= element.scrollWidth - 4);
+    };
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      element.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  const scrollBy = (direction: -1 | 1) => {
+    const element = scroller.current;
+    if (element) element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: "smooth" });
+  };
+
+  return (
+    <div className="relative mt-3">
+      <ul ref={scroller} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:gap-4">
+        {children}
+      </ul>
+      {hasOverflow && (
+        <div className="absolute -top-12 right-0 hidden gap-2 sm:flex">
+          <button
+            type="button"
+            onClick={() => scrollBy(-1)}
+            disabled={atStart}
+            aria-label={copy.mediaRow.scrollLeft(label)}
+            className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollBy(1)}
+            disabled={atEnd}
+            aria-label={copy.mediaRow.scrollRight(label)}
+            className="icon-btn disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

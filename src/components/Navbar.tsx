@@ -65,7 +65,14 @@ export default function Navbar() {
   const isSpotlightPage = location.pathname === "/katalog" || location.pathname === "/serial";
   const isCollectionPage = location.pathname.startsWith("/koleksi/");
   const hasSpotlightHero = isHome || isSpotlightPage || isCollectionPage;
+  const isMediaDetailPage = location.pathname.startsWith("/film/") || location.pathname.startsWith("/serial/");
   const isPersonPage = location.pathname.startsWith("/orang/");
+  const transparentAtTop =
+    hasSpotlightHero ||
+    isMediaDetailPage ||
+    isPersonPage ||
+    location.pathname === "/cari" ||
+    location.pathname === "/daftar-saya";
 
   useEffect(() => setOpen(false), [location.pathname]);
 
@@ -104,19 +111,17 @@ export default function Navbar() {
 
   return (
     <header
-      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasSpotlightHero ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-6"} border-b transition-colors duration-200 ${
+      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasSpotlightHero ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-5 sm:pt-6"} border-b transition-colors duration-200 ${
         open
           ? "border-line bg-night"
-          : scrolled || !hasSpotlightHero
+          : scrolled || !transparentAtTop
             ? "border-line bg-night/95 backdrop-blur"
             : "border-transparent bg-transparent"
       }`}
     >
       <nav
         aria-label="Main navigation"
-        className={`relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 ${
-          hasSpotlightHero ? "py-1.5 sm:py-2" : "py-3"
-        }`}
+        className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2"
       >
         <Link to="/" className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
           <span className="relative inline-flex shrink-0 items-center">

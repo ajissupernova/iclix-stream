@@ -19,6 +19,7 @@ interface Props {
   ranked?: boolean;
   /** Dipakai saat baris berada di dalam kolom grid yang sudah punya padding sendiri. */
   inset?: boolean;
+  showType?: boolean;
 }
 
 export default function MediaRow({
@@ -32,6 +33,7 @@ export default function MediaRow({
   headingLevel = 2,
   ranked = false,
   inset = false,
+  showType = false,
 }: Props) {
   const { copy } = useLanguage();
   const scroller = useRef<HTMLUListElement>(null);
@@ -121,7 +123,7 @@ export default function MediaRow({
           >
             {items.map((item, index) => (
               <li key={`${item.mediaType}-${item.id}`} className={`${ranked ? "w-48 sm:w-64 lg:w-80" : "w-32 sm:w-44 lg:w-48"} shrink-0 snap-start`}>
-                <MediaCard item={item} rank={ranked ? index + 1 : undefined} />
+                <MediaCard item={item} rank={ranked ? index + 1 : undefined} showType={showType} />
               </li>
             ))}
           </ul>

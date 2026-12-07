@@ -54,7 +54,9 @@ export default function MediaCard({ item, rank, showType = false }: Props) {
             />
           </div>
           {showType && (
-            <span className="absolute left-2 top-2 rounded-full bg-night/85 px-2 py-0.5 text-[11px] font-semibold text-paper ring-1 ring-line">
+            <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-paper/20 ${
+              item.mediaType === "tv" ? "bg-gold text-night" : "bg-clix text-paper"
+            }`}>
               {typeLabel}
             </span>
           )}

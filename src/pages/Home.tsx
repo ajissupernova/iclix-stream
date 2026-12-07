@@ -318,6 +318,7 @@ export default function Home() {
               title={section.title || titles[key] || key}
               seeAllHref={key === "popular-movies" ? "/katalog" : key === "top-rated" ? "/katalog?urut=vote_average.desc" : key.includes("tv") ? "/serial" : undefined}
               ranked={key === "trending" || key === "trending-tv"}
+              showType
               {...rowProps}
             />
           );

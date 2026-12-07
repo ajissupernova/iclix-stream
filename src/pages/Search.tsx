@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { profileUrl } from "../api/images";
 import { api } from "../api/endpoints";
-import { isExcludedTitle, toMediaItem } from "../api/transform";
+import { isExcludedTitle, pageToItems, toMediaItem } from "../api/transform";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDebounced } from "../hooks/useDebounced";
@@ -92,6 +92,32 @@ export default function Search() {
           }),
     [queryParam, page, lang],
   );
+  const randomMoviesState = useApi((signal) => api.trendingMovies(signal), [lang], !queryParam.trim());
+  const randomTvState = useApi((signal) => api.trendingTv(signal), [lang], !queryParam.trim());
+  const randomMovies = useMemo(
+    () => pageToItems(
+      randomMoviesState.data
+        ? { results: [...randomMoviesState.data.results].sort(() => Math.random() - 0.5) }
+        : null,
+      "movie",
+      6,
+    ) ?? [],
+    [randomMoviesState.data],
+  );
+  const randomTv = useMemo(
+    () => pageToItems(
+      randomTvState.data
+        ? { results: [...randomTvState.data.results].sort(() => Math.random() - 0.5) }
+        : null,
+      "tv",
+      6,
+    ) ?? [],
+    [randomTvState.data],
+  );
+  const randomPicks = useMemo(
+    () => [...randomMovies, ...randomTv].sort(() => Math.random() - 0.5),
+    [randomMovies, randomTv],
+  );
 
   const titles = useMemo(() => {
     const data = results.data;
@@ -151,10 +177,10 @@ export default function Search() {
     !results.loading && !results.error && hasQuery && titles?.length === 0 && people.length === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-9 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
       <header className="border-b border-line pb-8 sm:pb-10">
         <div className="mb-5 flex items-end justify-between gap-4">
-          <h1 className="text-balance font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+          <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {copy.search.heading}
           </h1>
           {showResultCount && (
@@ -219,13 +245,11 @@ export default function Search() {
           )}
         </form>
 
-        <p className="mt-4 text-sm tabular-nums text-mist sm:hidden" aria-live="polite">
-          {showResultCount
-            ? `${formatNumber(displayedResults)} ${copy.search.resultsFor} “${queryParam}”`
-            : !hasQuery
-              ? copy.search.prompt
-              : ""}
-        </p>
+        {showResultCount && (
+          <p className="mt-4 text-sm tabular-nums text-mist sm:hidden" aria-live="polite">
+            {`${formatNumber(displayedResults)} ${copy.search.resultsFor} “${queryParam}”`}
+          </p>
+        )}
       </header>
 
       {!hasQuery && recent.length > 0 && (
@@ -255,9 +279,9 @@ export default function Search() {
         </div>
       )}
 
-      {results.loading && <GridSkeleton />}
+      {hasQuery && results.loading && <GridSkeleton />}
 
-      {!results.loading && results.error && (
+      {hasQuery && !results.loading && results.error && (
         <div className="mt-6">
           <ErrorState message={results.error} code={results.code} onRetry={results.reload} />
         </div>
@@ -270,11 +294,40 @@ export default function Search() {
         />
       )}
 
-      {!results.loading && !results.error && !hasQuery && (
-        <EmptyState
-          title={copy.search.startTitle}
-          description={copy.search.startHint}
-        />
+      {!hasQuery && (randomMoviesState.loading || randomTvState.loading) && <GridSkeleton />}
+
+      {!hasQuery && !randomMoviesState.loading && !randomTvState.loading && (
+        <>
+          {(randomMoviesState.error || randomTvState.error) && (
+            <div className="mt-6">
+              <ErrorState
+                message={randomMoviesState.error ?? randomTvState.error ?? ""}
+                code={randomMoviesState.error ? randomMoviesState.code : randomTvState.code}
+                onRetry={() => {
+                  randomMoviesState.reload();
+                  randomTvState.reload();
+                }}
+              />
+            </div>
+          )}
+          {randomPicks.length > 0 && (
+            <section aria-label={copy.search.heading} className="mt-8">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {randomPicks.map((item) => (
+                  <li key={`${item.mediaType}-${item.id}`}>
+                    <MediaCard item={item} showType />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {!randomMoviesState.error && !randomTvState.error && randomPicks.length === 0 && (
+            <EmptyState
+              title={copy.search.suggestionsEmptyTitle}
+              description={copy.search.suggestionsEmptyHint}
+            />
+          )}
+        </>
       )}
 
       {!results.loading && !results.error && titles && titles.length > 0 && (
