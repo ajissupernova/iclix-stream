@@ -563,6 +563,20 @@ async function envResponse(request: Request, env: Env, waitUntil: (promise: Prom
 
 export const onRequest = async ({ request, env, next, waitUntil }: Context & { waitUntil(promise: Promise<unknown>): void }): Promise<Response> => {
   const { pathname } = new URL(request.url);
+  if (pathname.startsWith("/assets/") && /\.(?:js|css)$/.test(pathname)) {
+    const response = await next();
+    if (response.headers.get("content-type")?.includes("text/html")) {
+      return new Response("Asset not found.", {
+        status: 404,
+        headers: {
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
+    return response;
+  }
   if (!pathname.startsWith("/api/") && !pathname.startsWith("/media/")) return next();
   try {
     const response = await envResponse(request, env, waitUntil);
