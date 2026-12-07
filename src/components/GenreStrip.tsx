@@ -50,7 +50,7 @@ export default function GenreStrip() {
           {copy.common.seeAll}
         </Link>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-2 sm:mt-4">
+      <ul className="no-scrollbar mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {genres.map((genre) => (
           <li key={genre.id}>
             <Link to={`/katalog?genre=${genre.id}`} className="chip chip-idle">

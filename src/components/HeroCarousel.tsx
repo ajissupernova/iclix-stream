@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { heroBackdropUrl, logoUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
@@ -42,6 +42,8 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   const [autoPlay, setAutoPlay] = useState(true);
   const [paused, setPaused] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
   const itemsKey = items.map((item) => `${item.mediaType}:${item.id}`).join(",");
 
   const active = items[Math.min(index, items.length - 1)];
@@ -88,6 +90,34 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
       aria-label={copy.hero.label}
       aria-roledescription="carousel"
       className="spotlight-hero relative isolate flex items-end overflow-hidden"
+      style={{ touchAction: "pan-y" }}
+      onTouchStart={(event) => {
+        if (event.touches.length !== 1) return;
+        touchStart.current = {
+          x: event.touches[0].clientX,
+          y: event.touches[0].clientY,
+        };
+        suppressClick.current = false;
+      }}
+      onTouchEnd={(event) => {
+        const start = touchStart.current;
+        const touch = event.changedTouches[0];
+        touchStart.current = null;
+        if (!start || !touch || items.length < 2) return;
+
+        const deltaX = touch.clientX - start.x;
+        const deltaY = touch.clientY - start.y;
+        if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+        suppressClick.current = true;
+        setIndex((current) => (current + (deltaX < 0 ? 1 : -1) + items.length) % items.length);
+      }}
+      onClickCapture={(event) => {
+        if (!suppressClick.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick.current = false;
+      }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}

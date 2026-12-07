@@ -119,7 +119,9 @@ export default function CatalogView({ mediaType }: Props) {
     {!spotlightLoaded || (spotlight.length > 0 && spotlightDetails.loading)
       ? <HeroSkeleton />
       : spotlightDetails.items.length > 0 && <HeroCarousel items={spotlightDetails.items} />}
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className={`mx-auto max-w-7xl px-4 pb-8 sm:px-6 ${
+      spotlightDetails.items.length > 0 ? "pt-8" : "pt-24 sm:pt-28"
+    }`}>
       <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
         {title}
       </h1>
