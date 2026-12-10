@@ -7,6 +7,11 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-haze text-paper" : "text-mist hover:bg-panel hover:text-paper"
   }`;
 
+const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `relative flex h-12 flex-1 items-center justify-center rounded-full transition ${
+    isActive ? "bg-haze text-paper" : "text-mist active:bg-panel"
+  }`;
+
 type IconName = "home" | "movies" | "series" | "search" | "list";
 
 const ICONS: Record<IconName, ReactNode> = {
@@ -32,11 +37,11 @@ const ICONS: Record<IconName, ReactNode> = {
   list: <path d="M6 4h12v16l-6-4-6 4z" />,
 };
 
-function NavIcon({ name }: { name: IconName }) {
+function NavIcon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0"
+      className={`${className} shrink-0`}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"
@@ -58,7 +63,6 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 
 export default function Navbar() {
   const { items } = useWatchlist();
-  const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -85,28 +89,12 @@ export default function Navbar() {
     isSearchOrListPage ||
     isNotFoundPage;
 
-  useEffect(() => setOpen(false), [location.pathname]);
-
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   const listLink = (
     <NavLink to="/daftar-saya" className={linkClass}>
@@ -121,6 +109,7 @@ export default function Navbar() {
   );
 
   return (
+    <>
     <header
       className={`holiday-header ${
         isPersonPage
@@ -131,11 +120,9 @@ export default function Navbar() {
               ? "max-sm:static sm:sticky sm:top-0 sm:z-30 pt-5 sm:pt-6"
               : "sticky top-0 z-30 pt-5 sm:pt-6"
       } border-b transition-colors duration-200 ${
-        open
-          ? "border-line bg-night"
-          : scrolled || !transparentAtTop
-            ? "border-line bg-night/95 backdrop-blur"
-            : "border-transparent bg-transparent"
+        scrolled || !transparentAtTop
+          ? "border-line bg-night/95 backdrop-blur"
+          : "border-transparent bg-transparent"
       }`}
     >
       <nav
@@ -176,50 +163,34 @@ export default function Navbar() {
           {listLink}
         </div>
 
-        <div className="relative z-10 ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
-          <Link to="/cari" aria-label="Search" className="icon-btn lg:hidden">
-            <NavIcon name="search" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls="menu-mobil"
-            aria-label={open ? "Close menu" : "Open menu"}
-            className="icon-btn lg:hidden"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
-        </div>
       </nav>
-
-      {open && (
-        <div id="menu-mobil" className="fixed inset-0 z-0 overflow-y-auto bg-night px-4 pb-8 pt-24 sm:px-6 lg:hidden">
-          <ul className="flex flex-col gap-1">
-            {[...LINKS, { to: "/daftar-saya", label: "My List", icon: "list" as const }].map((link) => (
-              <li key={link.to}>
-                <NavLink
-                  to={link.to}
-                  end={"end" in link ? Boolean(link.end) : false}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-base font-medium transition ${
-                    location.pathname === link.to ? "bg-haze text-paper" : "text-mist hover:bg-panel hover:text-paper"
-                  }`}
-                >
-                  <NavIcon name={link.icon} />
-                  {link.label}
-                  {link.to === "/daftar-saya" && items.length > 0 && (
-                    <span className="ml-2 rounded-full bg-clix px-1.5 py-0.5 text-xs font-semibold text-paper">
-                      {items.length}
-                    </span>
-                  )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </header>
-  );
+
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full border border-white/10 bg-night/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md lg:hidden"
+    >
+      {LINKS.map((link) => (
+        <NavLink
+          key={link.to}
+          to={link.to}
+          end={link.end}
+          aria-label={link.label}
+          className={mobileLinkClass}
+        >
+          <NavIcon name={link.icon} className="h-6 w-6" />
+        </NavLink>
+      ))}
+      <NavLink to="/daftar-saya" aria-label="My List" className={mobileLinkClass}>
+        <NavIcon name="list" className="h-6 w-6" />
+        {items.length > 0 && (
+          <span
+            className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-clix"
+            aria-hidden="true"
+          />
+        )}
+      </NavLink>
+    </nav>
+  </>
+);
 }
