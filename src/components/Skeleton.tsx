@@ -6,17 +6,17 @@ export function SkeletonBox({ className = "" }: BoxProps) {
   return <div className={`animate-pulse rounded bg-haze/40 ${className}`} aria-hidden="true" />;
 }
 
-export function MediaRowSkeleton({ count = 6, inset = false }: { count?: number; inset?: boolean }) {
+export function MediaRowSkeleton({ count = 6, inset = false, landscape = true }: { count?: number; inset?: boolean; landscape?: boolean }) {
   return (
     <ul
       className={`mt-4 flex gap-4 overflow-hidden pb-2 ${inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6"}`}
       aria-hidden="true"
     >
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="w-36 shrink-0 sm:w-44 lg:w-48">
-          <SkeletonBox className="aspect-[2/3] w-full rounded-card" />
-          <SkeletonBox className="mt-2.5 h-4 w-3/4" />
-          <SkeletonBox className="mt-1.5 h-3 w-1/2" />
+        <li key={i} className={`${landscape ? "w-32 sm:w-72 lg:w-80" : "w-36 sm:w-44 lg:w-48"} shrink-0`}>
+          <SkeletonBox className={`w-full rounded-card ${landscape ? "aspect-[2/3] sm:aspect-video" : "aspect-[2/3]"}`} />
+          <SkeletonBox className={`mt-2.5 h-4 w-3/4 ${landscape ? "sm:hidden" : ""}`} />
+          <SkeletonBox className={`mt-1.5 h-3 w-1/2 ${landscape ? "sm:hidden" : ""}`} />
         </li>
       ))}
     </ul>
@@ -26,14 +26,14 @@ export function MediaRowSkeleton({ count = 6, inset = false }: { count?: number;
 export function GridSkeleton({ count = 12 }: { count?: number }) {
   return (
     <ul
-      className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+      className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4"
       aria-hidden="true"
     >
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
-          <SkeletonBox className="aspect-[2/3] w-full rounded-card" />
-          <SkeletonBox className="mt-2.5 h-4 w-3/4" />
-          <SkeletonBox className="mt-1.5 h-3 w-1/2" />
+          <SkeletonBox className="aspect-[2/3] w-full rounded-card sm:aspect-video" />
+          <SkeletonBox className="mt-2.5 h-4 w-3/4 sm:hidden" />
+          <SkeletonBox className="mt-1.5 h-3 w-1/2 sm:hidden" />
         </li>
       ))}
     </ul>

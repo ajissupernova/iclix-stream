@@ -41,7 +41,7 @@ const ALLOWED_PATHS = [
   /^\/trending\/(movie|tv|person|multi)\/(day|week)$/,
   /^\/(movie|tv)\/(popular|top_rated|upcoming|now_playing|airing_today|on_the_air)$/,
   /^\/(movie|tv)\/\d{1,10}$/,
-  /^\/(movie|tv)\/\d{1,10}\/(credits|videos|similar|recommendations|keywords|release_dates|content_ratings)$/,
+  /^\/(movie|tv)\/\d{1,10}\/(credits|videos|similar|recommendations|keywords|release_dates|content_ratings|images)$/,
   /^\/tv\/\d{1,10}\/season\/\d{1,3}$/,
   /^\/person\/\d{1,10}$/,
   /^\/person\/\d{1,10}\/(movie_credits|tv_credits|combined_credits)$/,

@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import type { MediaItem } from "../api/transform";
-import { posterSrcSet, posterUrl } from "../api/images";
+import { backdropUrl, logoUrl, posterSrcSet, posterUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
 import { formatYear } from "../utils/format";
 import WatchlistButton from "./WatchlistButton";
 import TmdbImage from "./TmdbImage";
+import { useMediaArtwork } from "../hooks/useMediaArtwork";
 
 export function mediaHref(item: MediaItem): string {
   return item.mediaType === "tv" ? `/serial/${item.id}` : `/film/${item.id}`;
@@ -16,20 +17,39 @@ interface Props {
   rank?: number;
   /** Tampilkan label Film/Serial, dipakai pada daftar campuran seperti hasil pencarian. */
   showType?: boolean;
+  landscape?: boolean;
 }
 
-export default function MediaCard({ item, rank, showType = false }: Props) {
+export default function MediaCard({ item, rank, showType = false, landscape }: Props) {
   const { copy } = useLanguage();
+  const useLandscape = landscape ?? rank === undefined;
+  const { targetRef, logo } = useMediaArtwork(item, useLandscape);
   const year = formatYear(item.date);
   const typeLabel = item.mediaType === "tv" ? copy.common.tvLabel : copy.common.movieLabel;
+  const rating = item.voteAverage > 0 && (
+    <span className="inline-flex items-center gap-1 text-gold">
+      <svg viewBox="0 0 20 20" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+        <path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.6l-5.1 2.9L6 11.8 1.7 7.8l5.8-.7L10 1.8z" />
+      </svg>
+      <span className="sr-only">{copy.common.rating} </span>
+      {item.voteAverage.toFixed(1)}
+    </span>
+  );
+  const metadata = (
+    <p className="mt-0.5 flex items-center gap-2 text-xs tabular-nums text-mist">
+      {rating}
+      {year && <span>{year}</span>}
+    </p>
+  );
+  const imageClass = "media-poster rounded-card ring-1 ring-paper/10 transition duration-200 group-hover:shadow-raise group-hover:ring-paper/30";
 
   return (
-    <article className="group relative">
+    <article ref={targetRef} className="group relative">
       <Link
         to={mediaHref(item)}
         className="block rounded-card transition-transform duration-200 ease-out focus-visible:-translate-y-1 group-hover:-translate-y-1"
       >
-        <div className="relative">
+        <div className={`relative ${useLandscape ? "aspect-[2/3] overflow-hidden rounded-card bg-dusk sm:aspect-video" : ""}`}>
           {rank !== undefined && (
             <span
               aria-hidden="true"
@@ -41,17 +61,38 @@ export default function MediaCard({ item, rank, showType = false }: Props) {
               {rank}
             </span>
           )}
-          <div className={`relative ${rank !== undefined ? "z-10 ml-auto w-[58%]" : ""}`}>
-            <TmdbImage
-              kind="poster"
-              src={posterUrl(item.posterPath)}
-              srcSet={posterSrcSet(item.posterPath)}
-              sizes={rank !== undefined
-                ? "(min-width: 1280px) 176px, (min-width: 640px) 160px, 32vw"
-                : "(min-width: 1280px) 200px, (min-width: 1024px) 180px, (min-width: 640px) 176px, 45vw"}
-              alt={copy.common.posterAlt(item.title)}
-              className="media-poster rounded-card ring-1 ring-paper/10 transition duration-200 group-hover:shadow-raise group-hover:ring-paper/30"
-            />
+          <div className={useLandscape ? "absolute inset-0" : `relative ${rank !== undefined ? "z-10 ml-auto w-[58%]" : ""}`}>
+            {useLandscape ? (
+              <>
+                <TmdbImage
+                  kind="poster"
+                  fill
+                  src={posterUrl(item.posterPath)}
+                  srcSet={posterSrcSet(item.posterPath)}
+                  sizes="(min-width: 1280px) 200px, (min-width: 1024px) 180px, (min-width: 640px) 176px, 45vw"
+                  alt={copy.common.posterAlt(item.title)}
+                  className={`${imageClass} sm:hidden`}
+                />
+                <TmdbImage
+                  kind="backdrop"
+                  fill
+                  src={backdropUrl(item.backdropPath) ?? posterUrl(item.posterPath)}
+                  alt=""
+                  className={`${imageClass} hidden sm:block`}
+                />
+              </>
+            ) : (
+              <TmdbImage
+                kind="poster"
+                src={posterUrl(item.posterPath)}
+                srcSet={posterSrcSet(item.posterPath)}
+                sizes={rank !== undefined
+                  ? "(min-width: 1280px) 176px, (min-width: 640px) 160px, 32vw"
+                  : "(min-width: 1280px) 176px, (min-width: 640px) 160px, 45vw"}
+                alt={copy.common.posterAlt(item.title)}
+                className={imageClass}
+              />
+            )}
             {showType && (
               <span className={`absolute left-2 top-2 z-20 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-paper/20 ${
                 item.mediaType === "tv" ? "bg-gold text-night" : "bg-clix text-paper"
@@ -60,24 +101,32 @@ export default function MediaCard({ item, rank, showType = false }: Props) {
               </span>
             )}
           </div>
+          {useLandscape && (
+            <div className="absolute inset-x-0 bottom-0 z-10 hidden px-4 pb-4 sm:block">
+              {logo ? (
+                <img
+                  src={logoUrl(logo.file_path) ?? undefined}
+                  alt={item.title}
+                  width={logo.width}
+                  height={logo.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="mb-1 max-h-12 max-w-[82%] object-contain object-left drop-shadow-lg"
+                />
+              ) : (
+                <span className="mb-1 block line-clamp-2 font-display text-sm font-bold text-paper drop-shadow sm:text-base">
+                  {item.title}
+                </span>
+              )}
+            </div>
+          )}
           {rank !== undefined && <span className="sr-only">{copy.common.rank(rank)}</span>}
         </div>
         <div className="mt-2.5 px-0.5">
-          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-paper">
+          <h3 className={`line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-paper ${useLandscape ? "sm:hidden" : ""}`}>
             {item.title}
           </h3>
-          <p className="mt-0.5 flex items-center gap-2 text-xs tabular-nums text-mist">
-            {item.voteAverage > 0 && (
-              <span className="inline-flex items-center gap-1 text-gold">
-                <svg viewBox="0 0 20 20" className="h-3 w-3" fill="currentColor" aria-hidden="true">
-                  <path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.6l-5.1 2.9L6 11.8 1.7 7.8l5.8-.7L10 1.8z" />
-                </svg>
-                <span className="sr-only">{copy.common.rating} </span>
-                {item.voteAverage.toFixed(1)}
-              </span>
-            )}
-            {year && <span>{year}</span>}
-          </p>
+          {metadata}
         </div>
       </Link>
       <WatchlistButton

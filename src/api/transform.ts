@@ -1,3 +1,5 @@
+import type { ImageAsset } from "./tmdbTypes";
+import { pickTitleLogo } from "../utils/artwork";
 import { preferredTitle } from "../utils/title";
 
 export interface MediaItem {
@@ -8,6 +10,9 @@ export interface MediaItem {
   voteAverage: number;
   voteCount: number;
   posterPath: string | null;
+  backdropPath: string | null;
+  titleLogo: ImageAsset | null;
+  titleLogoResolved: boolean;
 }
 
 interface MovieLike {
@@ -23,6 +28,8 @@ interface MovieLike {
   vote_average?: number;
   vote_count?: number;
   poster_path?: string | null;
+  backdrop_path?: string | null;
+  images?: { logos?: ImageAsset[] };
 }
 
 export function toMediaItem(item: MovieLike, mediaType: "movie" | "tv"): MediaItem {
@@ -38,6 +45,9 @@ export function toMediaItem(item: MovieLike, mediaType: "movie" | "tv"): MediaIt
     voteAverage: item.vote_average ?? 0,
     voteCount: item.vote_count ?? 0,
     posterPath: item.poster_path ?? null,
+    backdropPath: item.backdrop_path ?? null,
+    titleLogo: pickTitleLogo(item.images?.logos),
+    titleLogoResolved: Boolean(item.images),
   };
 }
 

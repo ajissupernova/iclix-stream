@@ -312,7 +312,7 @@ export default function Search() {
           )}
           {randomPicks.length > 0 && (
             <section aria-label={copy.search.heading} className="mt-8">
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
                 {randomPicks.map((item) => (
                   <li key={`${item.mediaType}-${item.id}`}>
                     <MediaCard item={item} showType />
@@ -332,7 +332,7 @@ export default function Search() {
 
       {!results.loading && !results.error && titles && titles.length > 0 && (
         <section aria-label={copy.search.heading} className="mt-8">
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
             {titles.map((item) => (
               <li key={`${item.mediaType}-${item.id}`}>
                 <MediaCard item={item} showType />

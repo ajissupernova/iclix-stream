@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/endpoints";
 import type { SiteContent, CuratedTitle } from "../api/siteConfig";
 import { curatedCollectionTitles, DEFAULT_SITE_CONTENT } from "../api/siteConfig";
-import type { MediaItem } from "../api/transform";
+import { toMediaItem, type MediaItem } from "../api/transform";
 import MediaCard from "../components/MediaCard";
 import { CollectionSkeleton } from "../components/Skeleton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -44,22 +44,14 @@ export default function CollectionPage() {
           if (!response.ok) return null;
           return {
             key: keyFor(item),
-            value: {
-              id: response.data.id, mediaType: item.type, title: response.data.title,
-              date: response.data.release_date, voteAverage: response.data.vote_average,
-              voteCount: response.data.vote_count, posterPath: response.data.poster_path,
-            } satisfies MediaItem,
+            value: toMediaItem(response.data, item.type),
           };
         }
         const response = await api.tvDetail(item.id);
         if (!response.ok) return null;
         return {
           key: keyFor(item),
-          value: {
-            id: response.data.id, mediaType: item.type, title: response.data.name,
-            date: response.data.first_air_date, voteAverage: response.data.vote_average,
-            voteCount: response.data.vote_count, posterPath: response.data.poster_path,
-          } satisfies MediaItem,
+          value: toMediaItem(response.data, item.type),
         };
       }));
       setState({
@@ -104,11 +96,11 @@ export default function CollectionPage() {
       {collection.titleIds.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
           <h2 className="font-display text-xl font-bold sm:text-2xl">Featured titles</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 md:grid-cols-4 lg:grid-cols-6">
+          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">
             {collection.titleIds.map((item) => {
               const media = state.titles.get(keyFor(item));
               return <li key={keyFor(item)}>
-                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist">{item.label || "Title could not be loaded."}</div>}
+                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
               </li>;
             })}
           </ul>
@@ -120,9 +112,9 @@ export default function CollectionPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <h2 className="max-w-4xl font-display text-xl font-bold leading-snug sm:text-2xl">{section.title}</h2>
             {section.description && <p className="mt-3 max-w-3xl leading-relaxed text-mist">{section.description}</p>}
-            {section.kind === "titles" && (section.titleIds?.length ?? 0) > 0 && <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 md:grid-cols-4 lg:grid-cols-6">{displayTitles(section.titleIds ?? []).map(({ media, item }) => <li key={keyFor(item)}><MediaCard item={media} showType /></li>)}</ul>}
+            {section.kind === "titles" && (section.titleIds?.length ?? 0) > 0 && <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">{displayTitles(section.titleIds ?? []).map(({ media, item }) => <li key={keyFor(item)}><MediaCard item={media} showType /></li>)}</ul>}
             {section.kind === "watch-order" && (section.titleIds?.length ?? 0) > 0 && (
-              <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 md:grid-cols-4 lg:grid-cols-6">
+              <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">
                 {(section.titleIds ?? []).map((item, index) => {
                   const media = state.titles.get(keyFor(item));
                   return (
@@ -130,7 +122,7 @@ export default function CollectionPage() {
                       <span aria-hidden="true" className="absolute left-0 top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-clix/50 bg-night font-serif text-xs font-bold italic tabular-nums text-clixText sm:h-7 sm:w-7 sm:text-sm">
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist">{item.label || "Title could not be loaded."}</div>}
+                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
                       {item.watchOrder && <p className="mt-2 text-sm leading-snug text-mist">{item.watchOrder}</p>}
                     </li>
                   );

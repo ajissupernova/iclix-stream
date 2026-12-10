@@ -8,6 +8,7 @@ import type {
   SeasonDetail,
   TmdbConfiguration,
   TmdbPage,
+  TitleImages,
   TvDetail,
   TvListItem,
 } from "./tmdbTypes";
@@ -81,6 +82,12 @@ export const api = {
 
   discoverTv: (params: DiscoverParams, signal?: AbortSignal): Promise<ApiResult<TmdbPage<TvListItem>>> =>
     tmdbFetch("/discover/tv", discoverQuery(params, TV_SORTS), signal),
+
+  movieImages: (id: number, signal?: AbortSignal): Promise<ApiResult<TitleImages>> =>
+    tmdbFetch<TitleImages>(`/movie/${id}/images`, { include_image_language: "en,null,id" }, signal),
+
+  tvImages: (id: number, signal?: AbortSignal): Promise<ApiResult<TitleImages>> =>
+    tmdbFetch<TitleImages>(`/tv/${id}/images`, { include_image_language: "en,null,id" }, signal),
 
   movieDetail: (id: number, signal?: AbortSignal): Promise<ApiResult<MovieDetail>> =>
     tmdbFetch<MovieDetail>(

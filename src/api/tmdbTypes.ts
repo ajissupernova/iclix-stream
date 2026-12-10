@@ -106,6 +106,10 @@ export interface ImageAsset {
   vote_count: number;
 }
 
+export interface TitleImages {
+  logos: ImageAsset[];
+}
+
 export interface ReleaseDateItem {
   certification: string;
   release_date: string;

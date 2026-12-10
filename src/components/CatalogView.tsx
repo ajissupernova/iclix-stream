@@ -218,7 +218,7 @@ export default function CatalogView({ mediaType }: Props) {
       )}
 
       {!results.loading && !results.error && items && items.length > 0 && (
-        <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
             <li key={item.id}>
               <MediaCard item={item} />

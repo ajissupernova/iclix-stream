@@ -64,6 +64,7 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 export default function Navbar() {
   const { items } = useWatchlist();
   const [scrolled, setScrolled] = useState(false);
+  const [pastSpotlight, setPastSpotlight] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === "/";
   const isSpotlightPage = location.pathname === "/katalog" || location.pathname === "/serial";
@@ -81,6 +82,8 @@ export default function Navbar() {
   const isNotFoundPage = !knownRoute;
   const isMediaDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(location.pathname);
   const isPersonPage = /^\/orang\/[^/]+\/?$/.test(location.pathname);
+  const isSpotlightCarouselPage = isHome || isSpotlightPage;
+  const solidHeader = isSpotlightCarouselPage ? pastSpotlight : scrolled;
   const hideMobileHeader = isMediaDetailPage || location.pathname === "/cari";
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
@@ -91,11 +94,15 @@ export default function Navbar() {
     isNotFoundPage;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+      const spotlight = document.querySelector<HTMLElement>(".spotlight-hero");
+      setPastSpotlight(Boolean(spotlight && spotlight.getBoundingClientRect().bottom <= 0));
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [location.pathname]);
 
   const listLink = (
     <NavLink to="/daftar-saya" className={linkClass}>
@@ -121,7 +128,7 @@ export default function Navbar() {
               ? "max-sm:static sm:sticky sm:top-0 sm:z-30 pt-5 sm:pt-6"
               : "sticky top-0 z-30 pt-5 sm:pt-6"
       } ${hideMobileHeader ? "max-sm:hidden" : ""} border-b transition-colors duration-200 ${
-        scrolled || !transparentAtTop
+        solidHeader || !transparentAtTop
           ? "border-line bg-night/95 backdrop-blur"
           : "border-transparent bg-transparent"
       }`}
@@ -154,7 +161,13 @@ export default function Navbar() {
           </svg>
         </Link>
 
-        <div className="absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md lg:flex">
+        <div
+          className={`absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 transition-all duration-200 lg:flex ${
+            pastSpotlight
+              ? "rounded-none border border-transparent bg-transparent p-0 shadow-none backdrop-blur-none"
+              : "rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md"
+          }`}
+        >
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
               <NavIcon name={link.icon} />
