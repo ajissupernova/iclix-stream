@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { backdropUrl, posterUrl } from "../api/images";
+import { backdropUrl } from "../api/images";
 import { api } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
 import type { CrewMember, MovieDetail } from "../api/tmdbTypes";
@@ -8,7 +8,6 @@ import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import CastCard from "../components/CastCard";
-import Breadcrumbs from "../components/Breadcrumbs";
 import MediaRow from "../components/MediaRow";
 import MoviePlayer from "../components/MoviePlayer";
 import TitleLogo from "../components/TitleLogo";
@@ -240,25 +239,9 @@ export default function MovieDetail() {
             <div className="absolute inset-0 bg-gradient-to-b from-night/55 via-night/80 to-night" />
           </div>
         )}
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-12 pt-10 sm:px-6 md:grid-cols-[260px_1fr] md:pt-16">
-          <div className="mx-auto w-48 md:mx-0 md:w-full">
-            <TmdbImage
-              kind="poster"
-              src={posterUrl(movie.poster_path, true)}
-              alt={copy.common.posterAlt(title)}
-              className="shadow-raise ring-1 ring-paper/15"
-            />
-          </div>
-
-          <div className="md:pt-6">
-            <Breadcrumbs
-              items={[
-                { label: copy.common.homeLabel, to: "/" },
-                { label: copy.catalog.movieTitle, to: "/katalog" },
-                { label: title },
-              ]}
-            />
-            <h1 className="mt-3 font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
+        <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 md:pt-16">
+          <div>
+            <h1 className="font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
               <TitleLogo
                 logos={movie.images?.logos}
                 title={title}
@@ -455,22 +438,6 @@ export default function MovieDetail() {
             </dd>
           </div>
         </dl>
-
-        {movie.keywords && movie.keywords.keywords.length > 0 && (
-          <div className="mt-8 max-w-4xl">
-            <h3 className="text-sm font-semibold text-mist">{copy.movie.keywords}</h3>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {movie.keywords.keywords.slice(0, 14).map((k) => (
-                <li
-                  key={k.id}
-                  className="rounded-full border border-haze/70 px-3 py-1 text-xs text-mist"
-                >
-                  {k.name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>}
 
       {activeSection === "serupa" && <div

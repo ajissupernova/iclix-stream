@@ -166,7 +166,7 @@ export default function MoviePlayer({
     <section
       id="movie-player"
       aria-label={copy.movie.playerHeading}
-      className="relative isolate max-sm:sticky max-sm:top-[4.75rem] max-sm:z-20 max-sm:bg-night"
+      className="relative isolate max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-night"
     >
       {backdropSrc && (
         <div className="absolute inset-0 -z-10">

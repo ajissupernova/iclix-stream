@@ -58,22 +58,23 @@ export function HeroSkeleton() {
 export function DetailSkeleton() {
   return (
     <main aria-label="Loading details" aria-busy="true">
-      <div className="py-4 sm:py-8">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6">
-          <SkeletonBox className="aspect-video w-full rounded-panel" />
+      <section className="relative max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-night">
+        <div className="flex justify-center sm:px-6">
+          <SkeletonBox className="aspect-video w-full max-w-[calc((100svh_-_7rem)*16/9)] rounded-none sm:rounded-panel sm:border sm:border-line" />
         </div>
+      </section>
+      <div className="flex gap-1 overflow-hidden border-y border-line bg-dusk/60 px-4 py-1.5 sm:px-6" aria-hidden="true">
+        {["w-24", "w-28", "w-40", "w-32"].map((width) => (
+          <SkeletonBox key={width} className={`h-11 shrink-0 rounded-full ${width}`} />
+        ))}
       </div>
-      <div className="relative mx-auto -mt-12 grid max-w-7xl gap-8 px-4 pb-12 pt-10 sm:px-6 md:grid-cols-[260px_1fr]">
-        <SkeletonBox className="mx-auto aspect-[2/3] w-48 rounded-card md:mx-0 md:w-full" />
-        <div className="md:pt-6">
-          <SkeletonBox className="h-4 w-40 rounded" />
-          <SkeletonBox className="mt-4 h-10 w-2/3 rounded sm:h-14" />
-          <SkeletonBox className="mt-5 h-4 w-1/3 rounded" />
-          <SkeletonBox className="mt-6 h-4 w-full rounded" />
-          <SkeletonBox className="mt-2 h-4 w-11/12 rounded" />
-          <SkeletonBox className="mt-2 h-4 w-4/5 rounded" />
-          <SkeletonBox className="mt-8 h-11 w-44 rounded-lg" />
-        </div>
+      <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 md:pt-16">
+        <SkeletonBox className="h-10 w-2/3 rounded sm:h-14" />
+        <SkeletonBox className="mt-5 h-4 w-1/3 rounded" />
+        <SkeletonBox className="mt-6 h-4 w-full max-w-2xl rounded" />
+        <SkeletonBox className="mt-2 h-4 w-11/12 max-w-2xl rounded" />
+        <SkeletonBox className="mt-2 h-4 w-4/5 max-w-2xl rounded" />
+        <SkeletonBox className="mt-8 h-11 w-44 rounded-lg" />
       </div>
     </main>
   );

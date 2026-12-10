@@ -122,7 +122,15 @@ export default function Navbar() {
 
   return (
     <header
-      className={`holiday-header ${isPersonPage ? "hidden sm:block sticky top-0 z-30 pt-6" : hasOverlayHeader ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6" : "sticky top-0 z-30 pt-5 sm:pt-6"} border-b transition-colors duration-200 ${
+      className={`holiday-header ${
+        isPersonPage
+          ? "hidden sm:block sticky top-0 z-30 pt-6"
+          : hasOverlayHeader
+            ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6"
+            : isMediaDetailPage
+              ? "max-sm:static sm:sticky sm:top-0 sm:z-30 pt-5 sm:pt-6"
+              : "sticky top-0 z-30 pt-5 sm:pt-6"
+      } border-b transition-colors duration-200 ${
         open
           ? "border-line bg-night"
           : scrolled || !transparentAtTop

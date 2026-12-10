@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { backdropUrl, posterUrl, stillUrl } from "../api/images";
+import { backdropUrl, stillUrl } from "../api/images";
 import { api } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
 import { translateTexts } from "../api/translate";
@@ -9,7 +9,6 @@ import type { SeasonDetail, TvDetail } from "../api/tmdbTypes";
 import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import CastCard from "../components/CastCard";
-import Breadcrumbs from "../components/Breadcrumbs";
 import MediaRow from "../components/MediaRow";
 import MoviePlayer from "../components/MoviePlayer";
 import TitleLogo from "../components/TitleLogo";
@@ -454,25 +453,9 @@ export default function TvDetail() {
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-night to-transparent" />
         </div>
 
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-12 pt-10 sm:px-6 md:grid-cols-[260px_1fr] md:pt-16">
-          <div className="mx-auto w-48 md:mx-0 md:w-full">
-            <TmdbImage
-              kind="poster"
-              src={posterUrl(show.poster_path, true)}
-              alt={copy.common.posterAlt(title)}
-              className="shadow-raise ring-1 ring-paper/15"
-            />
-          </div>
-
-          <div className="md:pt-6">
-            <Breadcrumbs
-              items={[
-                { label: copy.common.homeLabel, to: "/" },
-                { label: copy.catalog.tvTitle, to: "/serial" },
-                { label: title },
-              ]}
-            />
-            <h1 className="mt-3 font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
+        <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 md:pt-16">
+          <div>
+            <h1 className="font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
               <TitleLogo
                 logos={show.images?.logos}
                 title={title}
