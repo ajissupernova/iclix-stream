@@ -200,7 +200,7 @@ export default function MovieDetail() {
 
       <nav
         aria-label={copy.movie.sectionNav}
-        className="sticky top-[4.25rem] z-20 border-y border-line bg-night/95 backdrop-blur"
+        className="border-y border-night/15 bg-gold max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
       >
         <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
           {sectionItems.map((item) => (
@@ -210,10 +210,10 @@ export default function MovieDetail() {
               type="button"
               aria-pressed={activeSection === item.id}
               onClick={() => setActiveSection(item.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night ${
                 activeSection === item.id
-                  ? "bg-panel text-paper"
-                  : "text-mist hover:bg-panel hover:text-paper"
+                  ? "bg-night text-gold"
+                  : "text-night/80 hover:bg-night/10 hover:text-night"
               }`}
             >
               {item.label}

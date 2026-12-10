@@ -166,7 +166,7 @@ export default function MoviePlayer({
     <section
       id="movie-player"
       aria-label={copy.movie.playerHeading}
-      className="relative isolate overflow-hidden py-4 sm:py-8"
+      className="relative isolate max-sm:sticky max-sm:top-[4.75rem] max-sm:z-20 max-sm:bg-night"
     >
       {backdropSrc && (
         <div className="absolute inset-0 -z-10">
@@ -174,8 +174,8 @@ export default function MoviePlayer({
           <div className="absolute inset-0 bg-gradient-to-b from-night/75 via-night/80 to-night" />
         </div>
       )}
-      <div className="mx-auto max-w-7xl px-3 sm:px-6">
-        <div className="aspect-video overflow-hidden rounded-panel border border-line bg-black">
+      <div className="flex justify-center sm:px-6">
+        <div className="aspect-video w-full max-w-[calc((100svh_-_7rem)*16/9)] overflow-hidden bg-black sm:rounded-panel sm:border sm:border-line">
           {embedUrl ? (
             <iframe
               ref={iframe}

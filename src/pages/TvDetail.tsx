@@ -59,7 +59,8 @@ export default function TvDetail() {
       ? Number(initialEpisode)
       : 1,
   );
-  const [activeSection, setActiveSection] = useState("sinopsis");
+  // Halaman serial dibuka untuk memilih episode, jadi bagian musim yang tampil lebih dulu.
+  const [activeSection, setActiveSection] = useState("musim");
 
   const state = useApi<ShowView>(
     async (signal) => {
@@ -302,7 +303,7 @@ export default function TvDetail() {
 
       <nav
         aria-label={copy.tv.sectionNav}
-        className="sticky top-[4.25rem] z-20 border-y border-line bg-night/95 backdrop-blur"
+        className="border-y border-night/15 bg-gold max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
       >
         <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
           {sectionItems.map((item) => (
@@ -312,10 +313,10 @@ export default function TvDetail() {
               type="button"
               aria-pressed={activeSection === item.id}
               onClick={() => setActiveSection(item.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night ${
                 activeSection === item.id
-                  ? "bg-panel text-paper"
-                  : "text-mist hover:bg-panel hover:text-paper"
+                  ? "bg-night text-gold"
+                  : "text-night/80 hover:bg-night/10 hover:text-night"
               }`}
             >
               {item.label}
@@ -334,6 +335,10 @@ export default function TvDetail() {
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
           {copy.tv.seasonsHeading}
         </h2>
+
+        {show.seasons.length === 0 && (
+          <p className="mt-3 text-sm text-mist sm:mt-4">{copy.tv.seasonUnavailable}</p>
+        )}
 
         <div
           role="group"
