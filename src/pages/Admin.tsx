@@ -516,14 +516,17 @@ function SearchTitles({
 
 function CollectionEditor({
   collection,
+  isInThumbnailGroup,
   onChange,
   onDelete,
 }: {
   collection: CuratedCollection;
+  isInThumbnailGroup: boolean;
   onChange: (collection: CuratedCollection) => void;
   onDelete: () => void;
 }) {
   const update = (patch: Partial<CuratedCollection>) => onChange({ ...collection, ...patch });
+  const usesThumbnailCrop = isInThumbnailGroup || collection.homeStyle === "tile";
   const [sectionPreset, setSectionPreset] = useState<CollectionSectionKind | "">("");
   const activePreset = SECTION_PRESETS.find((item) => item.kind === sectionPreset);
   const addSection = () => {
@@ -546,11 +549,11 @@ function CollectionEditor({
       <div className="grid gap-4 sm:grid-cols-2">
         <ImageUploadField label="Collection logo (optional)" value={collection.logoUrl} onChange={(logoUrl) => update({ logoUrl })} />
         <ImageUploadField
-          label={collection.homeStyle === "tile" ? "Homepage thumbnail image (optional)" : "Homepage banner image (optional)"}
+          label={usesThumbnailCrop ? "Homepage thumbnail image (optional)" : "Homepage banner image (optional)"}
           value={collection.backdropUrl}
           onChange={(backdropUrl) => update({ backdropUrl })}
-          hint={collection.homeStyle === "tile"
-            ? "Recommended ratio: 12:5 (2.4:1)."
+          hint={usesThumbnailCrop
+            ? "Recommended ratio: 16:9."
             : "Recommended ratio: 16:5 (3.2:1). It will be cropped to fit mobile."}
         />
         <ImageUploadField
@@ -565,13 +568,14 @@ function CollectionEditor({
           <option value="banner">Wide banner</option>
           <option value="tile">Thumbnail in a scrolling row</option>
         </select>
+        {isInThumbnailGroup && <span className="mt-1 block text-xs font-normal text-mist">This collection currently appears as a 16:9 card in its home row group. This setting applies when it appears on its own.</span>}
       </label>
       <div className="grid gap-4 xl:grid-cols-2">
         <CropPositionEditor
-          label={collection.homeStyle === "tile" ? "Collection row thumbnail crop" : "Home page banner crop"}
+          label={usesThumbnailCrop ? "Collection row thumbnail crop" : "Home page banner crop"}
           imageUrl={collection.backdropUrl}
           position={collection.homeCrop}
-          aspectClass={collection.homeStyle === "tile" ? "aspect-[2.4/1]" : "aspect-[1.4/1] sm:aspect-[2/1] md:aspect-[2.4/1] lg:aspect-[2.7/1] xl:aspect-[3.2/1] 2xl:aspect-[3.5/1]"}
+          aspectClass={usesThumbnailCrop ? "aspect-video" : "aspect-[1.4/1] sm:aspect-[2/1] md:aspect-[2.4/1] lg:aspect-[2.7/1] xl:aspect-[3.2/1] 2xl:aspect-[3.5/1]"}
           onChange={(homeCrop) => update({ homeCrop })}
         />
         <CropPositionEditor
@@ -713,9 +717,9 @@ function CollectionGroupEditor({
         <ul className="space-y-2">
           {members.map((collection, index) => (
             <li key={collection.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-dusk p-2">
-              <span className="relative block h-12 w-20 shrink-0 overflow-hidden rounded border border-line bg-night">
+              <span className="relative block aspect-video w-24 shrink-0 overflow-hidden rounded border border-line bg-night">
                 {collection.backdropUrl
-                  ? <img src={collection.backdropUrl} alt="" width="720" height="300" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />
+                  ? <img src={collection.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />
                   : <span aria-hidden="true" className="grid h-full w-full place-items-center text-[10px] text-mist">No image</span>}
               </span>
               <span className="min-w-0 flex-1">
@@ -1146,7 +1150,7 @@ export default function Admin() {
                 <p className="mt-4 text-xs leading-relaxed text-mist">Thumbnail rows are managed under Home → Collection row groups.</p>
               </Panel>
               <Panel>
-                {selected ? <CollectionEditor collection={selected} onChange={(next) => updateContent({ ...content, collections: content.collections.map((item) => item.id === next.id ? next : item), homeSections: content.homeSections.map((section) => section.collectionId === next.id ? { ...section, title: next.title } : section) })} onDelete={() => {
+                {selected ? <CollectionEditor collection={selected} isInThumbnailGroup={groupedCollectionIds.has(selected.id)} onChange={(next) => updateContent({ ...content, collections: content.collections.map((item) => item.id === next.id ? next : item), homeSections: content.homeSections.map((section) => section.collectionId === next.id ? { ...section, title: next.title } : section) })} onDelete={() => {
                   updateContent({
                     ...content,
                     collections: content.collections.filter((item) => item.id !== selected.id),
