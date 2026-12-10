@@ -16,7 +16,6 @@ import type {
 export type SortOption =
   | "popularity.desc"
   | "vote_average.desc"
-  | "release.desc"
   | "title.asc";
 
 export interface DiscoverParams {
@@ -28,14 +27,12 @@ export interface DiscoverParams {
 const MOVIE_SORTS: Record<SortOption, string> = {
   "popularity.desc": "popularity.desc",
   "vote_average.desc": "vote_average.desc",
-  "release.desc": "primary_release_date.desc",
   "title.asc": "title.asc",
 };
 
 const TV_SORTS: Record<SortOption, string> = {
   "popularity.desc": "popularity.desc",
   "vote_average.desc": "vote_average.desc",
-  "release.desc": "first_air_date.desc",
   "title.asc": "name.asc",
 };
 

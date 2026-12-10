@@ -96,8 +96,6 @@ const en = {
     sortLabel: "Sort by",
     sortPopular: "Most popular",
     sortRating: "Top rated",
-    sortNewestMovie: "Newest releases",
-    sortNewestTv: "Newest airings",
     sortTitleMovie: "Title A to Z",
     sortTitleTv: "Name A to Z",
     genreFilter: "Genre filter",
