@@ -81,6 +81,7 @@ export default function Navbar() {
   const isNotFoundPage = !knownRoute;
   const isMediaDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(location.pathname);
   const isPersonPage = /^\/orang\/[^/]+\/?$/.test(location.pathname);
+  const hideMobileHeader = isMediaDetailPage || location.pathname === "/cari";
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
     hasOverlayHeader ||
@@ -119,7 +120,7 @@ export default function Navbar() {
             : isMediaDetailPage
               ? "max-sm:static sm:sticky sm:top-0 sm:z-30 pt-5 sm:pt-6"
               : "sticky top-0 z-30 pt-5 sm:pt-6"
-      } border-b transition-colors duration-200 ${
+      } ${hideMobileHeader ? "max-sm:hidden" : ""} border-b transition-colors duration-200 ${
         scrolled || !transparentAtTop
           ? "border-line bg-night/95 backdrop-blur"
           : "border-transparent bg-transparent"
