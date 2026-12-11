@@ -77,14 +77,19 @@ export default function Navbar() {
     location.pathname === "/serial" ||
     location.pathname === "/cari" ||
     location.pathname === "/daftar-saya" ||
+    location.pathname === "/panduan" ||
+    location.pathname === "/privacy-policy" ||
+    location.pathname === "/terms-of-use" ||
     /^\/(film|serial|orang)\/[^/]+\/?$/.test(location.pathname) ||
-    /^\/koleksi\/[^/]+\/?$/.test(location.pathname);
+    /^\/koleksi\/[^/]+\/?$/.test(location.pathname) ||
+    /^\/panduan\/[^/]+\/?$/.test(location.pathname);
   const isNotFoundPage = !knownRoute;
   const isMediaDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(location.pathname);
   const isPersonPage = /^\/orang\/[^/]+\/?$/.test(location.pathname);
   const isSpotlightCarouselPage = isHome || isSpotlightPage;
   const solidHeader = isSpotlightCarouselPage ? pastSpotlight : scrolled;
-  const hideMobileHeader = isMediaDetailPage || location.pathname === "/cari";
+  const hideMobileHeader =
+    isMediaDetailPage || location.pathname === "/cari" || location.pathname === "/panduan" || /^\/panduan\/[^/]+\/?$/.test(location.pathname);
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
     hasOverlayHeader ||
@@ -182,7 +187,7 @@ export default function Navbar() {
 
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full border border-white/10 bg-night/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full border border-white/10 bg-night/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md lg:hidden"
     >
       {LINKS.map((link) => (
         <NavLink

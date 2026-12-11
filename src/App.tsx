@@ -14,6 +14,8 @@ import Search from "./pages/Search";
 import TvCatalog from "./pages/TvCatalog";
 import Admin from "./pages/Admin";
 import CollectionPage from "./pages/Collection";
+import Guide from "./pages/Guide";
+import LegalPage from "./pages/Legal";
 
 // Halaman detail dan halaman sekunder dimuat saat dibutuhkan agar bundel awal tetap ringan.
 const MovieDetail = lazy(() => import("./pages/MovieDetail"));
@@ -65,7 +67,8 @@ function Shell() {
   const { pathname } = useLocation();
   const routePath = pathname.replace(/\/+$/, "") || "/";
   const isNotFoundPage =
-    !["/", "/katalog", "/serial", "/cari", "/daftar-saya"].includes(routePath) &&
+    !["/", "/katalog", "/serial", "/cari", "/daftar-saya", "/panduan", "/privacy-policy", "/terms-of-use"].includes(routePath) &&
+    !/^\/panduan\/[^/]+$/.test(routePath) &&
     !/^\/(film|serial|orang)\/[^/]+$/.test(routePath) &&
     !/^\/koleksi\/[^/]+$/.test(routePath);
 
@@ -113,6 +116,10 @@ function Shell() {
             <Route path="/orang/:id" element={<PersonDetail />} />
             <Route path="/daftar-saya" element={<MyList />} />
             <Route path="/koleksi/:slug" element={<CollectionPage />} />
+            <Route path="/panduan" element={<Guide />} />
+            <Route path="/panduan/:section" element={<Guide />} />
+            <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
+            <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
