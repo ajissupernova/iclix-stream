@@ -87,8 +87,8 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               ? Math.min(100, Math.floor((item.currentTime / item.duration) * 100))
               : 0;
             const href = item.type === "movie"
-              ? `/film/${item.contentId}?t=${Math.floor(item.currentTime)}&autoplay=1`
-              : `/serial/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}&autoplay=1`;
+              ? `/movie/${item.contentId}?t=${Math.floor(item.currentTime)}&autoplay=1`
+              : `/series/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}&autoplay=1`;
             return (
               <li key={itemKey} className="relative w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80">
                 <Link

@@ -8,7 +8,7 @@ import TmdbImage from "./TmdbImage";
 import { useMediaArtwork } from "../hooks/useMediaArtwork";
 
 export function mediaHref(item: MediaItem): string {
-  return item.mediaType === "tv" ? `/serial/${item.id}` : `/film/${item.id}`;
+  return item.mediaType === "tv" ? `/series/${item.id}` : `/movie/${item.id}`;
 }
 
 interface Props {

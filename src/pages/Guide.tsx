@@ -306,7 +306,7 @@ function GuideTitleCard({ media }: { media: GuideTitle }) {
   }, [media]);
 
   const titleLogoUrl = artwork?.logo && !logoFailed ? logoUrl(artwork.logo.file_path) : null;
-  const href = media.kind === "tv" ? `/serial/${media.id}` : `/film/${media.id}`;
+  const href = media.kind === "tv" ? `/series/${media.id}` : `/movie/${media.id}`;
 
   return (
     <Link
@@ -390,7 +390,7 @@ export default function Guide() {
   useDocumentTitle("Guide");
 
   if (section && !guideSections.some((item) => item.id === section)) {
-    return <Navigate to="/panduan/subtitle" replace />;
+    return <Navigate to="/guide/subtitle" replace />;
   }
 
   return (

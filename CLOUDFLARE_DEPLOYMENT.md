@@ -126,8 +126,8 @@ GitHub integration builds and deploys each push to the configured production
 branch. The same `npm run build` command and `dist` output are used locally.
 After the first deployment, check:
 
-- `/`, `/katalog`, `/serial`, `/cari`, `/film/603`, `/serial/1399`,
-  `/orang/287`, `/daftar-saya`, `/kelola`, and a collection URL load directly
+- `/`, `/catalog`, `/series`, `/search`, `/movie/603`, `/series/1399`,
+  `/person/287`, `/my-list`, `/kelola`, and a collection URL load directly
   and after refresh.
 - `/api/admin/status` returns JSON and reports whether an admin secret is set.
 - `/api/site-content` returns the published document.

@@ -174,7 +174,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         <h1 className="mt-1 flex min-h-[3.5rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">
           {logoPath ? (
             <Link
-              to={active.mediaType === "movie" ? `/film/${active.id}` : `/serial/${active.id}`}
+              to={active.mediaType === "movie" ? `/movie/${active.id}` : `/series/${active.id}`}
               aria-label={`${title} - ${active.mediaType === "movie" ? copy.hero.watchMovie : copy.hero.watchSeries}`}
               className="inline-flex max-h-full max-w-full items-center justify-center rounded-sm sm:justify-start"
             >
@@ -214,7 +214,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
 
         <div className="mt-3 flex min-w-0 items-center justify-center gap-2 sm:mt-7 sm:justify-start sm:gap-3">
           <Link
-            to={active.mediaType === "movie" ? `/film/${active.id}` : `/serial/${active.id}`}
+            to={active.mediaType === "movie" ? `/movie/${active.id}` : `/series/${active.id}`}
             className="btn-primary min-h-11 min-w-0 flex-1 justify-center px-3 py-2 text-xs sm:flex-none sm:px-6 sm:py-2.5 sm:text-sm"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true">

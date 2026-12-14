@@ -74,7 +74,7 @@ export default function MyList() {
           description="Press the add button on any card to keep it here. The list is stored on this device."
           action={
             <Link
-              to="/katalog"
+              to="/catalog"
               className="btn-primary"
             >
               Browse movies

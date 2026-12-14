@@ -348,7 +348,7 @@ export default function Search() {
           <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {people.map((person) => (
               <li key={person.id}>
-                <Link to={`/orang/${person.id}`} className="group block rounded-card">
+                <Link to={`/person/${person.id}`} className="group block rounded-card">
                   <TmdbImage
                     kind="profile"
                     src={profileUrl(person.profile_path ?? null)}

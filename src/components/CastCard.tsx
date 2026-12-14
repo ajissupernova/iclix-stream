@@ -9,7 +9,7 @@ export default function CastCard({ person }: { person: CastMember }) {
 
   return (
     <li>
-      <Link to={`/orang/${person.id}`} className="group block rounded-lg">
+      <Link to={`/person/${person.id}`} className="group block rounded-lg">
         <TmdbImage
           kind="profile"
           src={profileUrl(person.profile_path)}

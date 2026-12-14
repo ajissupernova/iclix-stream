@@ -259,7 +259,7 @@ function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
             return (
               <li key={`${isTv ? "tv" : "movie"}-${item.id}`} className="w-24 shrink-0 snap-start sm:w-32">
                 <Link
-                  to={isTv ? `/serial/${item.id}` : `/film/${item.id}`}
+                  to={isTv ? `/series/${item.id}` : `/movie/${item.id}`}
                   className="group block rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <TmdbImage
@@ -313,7 +313,7 @@ function CreditPosterRow({
                 {groupEntries.map((entry) => (
                   <li key={`${entry.item.id}-${entry.role}-${entry.date}`} className="w-36 shrink-0 snap-start sm:w-44">
                     <Link
-                      to={entry.item.first_air_date ? `/serial/${entry.item.id}` : `/film/${entry.item.id}`}
+                      to={entry.item.first_air_date ? `/series/${entry.item.id}` : `/movie/${entry.item.id}`}
                       className="group block min-h-11 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       <TmdbImage

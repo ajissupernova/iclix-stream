@@ -67,17 +67,17 @@ function Shell() {
   const { pathname } = useLocation();
   const routePath = pathname.replace(/\/+$/, "") || "/";
   const isNotFoundPage =
-    !["/", "/katalog", "/serial", "/cari", "/daftar-saya", "/panduan", "/privacy-policy", "/terms-of-use"].includes(routePath) &&
-    !/^\/panduan\/[^/]+$/.test(routePath) &&
-    !/^\/(film|serial|orang)\/[^/]+$/.test(routePath) &&
-    !/^\/koleksi\/[^/]+$/.test(routePath);
+    !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use"].includes(routePath) &&
+    !/^\/guide\/[^/]+$/.test(routePath) &&
+    !/^\/(movie|series|person)\/[^/]+$/.test(routePath) &&
+    !/^\/collection\/[^/]+$/.test(routePath);
 
   useEffect(() => {
     const root = document.getElementById("root");
     const viewport = window.visualViewport;
     if (!root || !viewport) return;
 
-    const isDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(pathname);
+    const isDetailPage = /^\/(movie|series)\/[^/]+\/?$/.test(pathname);
     const fitZoomedOutViewport = () => {
       if (isDetailPage && viewport.scale < 1) {
         root.style.setProperty("--visual-viewport-width", `${viewport.width}px`);
@@ -108,16 +108,16 @@ function Shell() {
         <Suspense fallback={<DetailSkeleton />}>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/katalog" element={<Catalog />} />
-            <Route path="/film/:id" element={<MovieDetail />} />
-            <Route path="/serial" element={<TvCatalog />} />
-            <Route path="/serial/:id" element={<TvDetail />} />
-            <Route path="/cari" element={<Search />} />
-            <Route path="/orang/:id" element={<PersonDetail />} />
-            <Route path="/daftar-saya" element={<MyList />} />
-            <Route path="/koleksi/:slug" element={<CollectionPage />} />
-            <Route path="/panduan" element={<Guide />} />
-            <Route path="/panduan/:section" element={<Guide />} />
+            <Route path="/catalog" element={<Catalog />} />
+            <Route path="/movie/:id" element={<MovieDetail />} />
+            <Route path="/series" element={<TvCatalog />} />
+            <Route path="/series/:id" element={<TvDetail />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/person/:id" element={<PersonDetail />} />
+            <Route path="/my-list" element={<MyList />} />
+            <Route path="/collection/:slug" element={<CollectionPage />} />
+            <Route path="/guide" element={<Guide />} />
+            <Route path="/guide/:section" element={<Guide />} />
             <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
             <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
             <Route path="*" element={<NotFound />} />

@@ -246,7 +246,7 @@ export default function Home() {
             }
             return (
               <section key={section.id} className="collection-banner-bleed">
-                <Link to={`/koleksi/${collection.slug}`} className="collection-banner group relative isolate flex items-center bg-dusk">
+                <Link to={`/collection/${collection.slug}`} className="collection-banner group relative isolate flex items-center bg-dusk">
                   {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1600" height="600" loading="lazy" decoding="async" className="collection-banner__backdrop absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />}
                   <span className="collection-banner__shade absolute inset-0" aria-hidden="true" />
                   <span className="collection-banner__content relative">
@@ -316,7 +316,7 @@ export default function Home() {
             <MediaRow
               key={section.id}
               title={section.title || titles[key] || key}
-              seeAllHref={key === "popular-movies" ? "/katalog" : key === "top-rated" ? "/katalog?urut=vote_average.desc" : key.includes("tv") ? "/serial" : undefined}
+              seeAllHref={key === "popular-movies" ? "/catalog" : key === "top-rated" ? "/catalog?sort=vote_average.desc" : key.includes("tv") ? "/series" : undefined}
               ranked={key === "trending" || key === "trending-tv"}
               showType
               {...rowProps}

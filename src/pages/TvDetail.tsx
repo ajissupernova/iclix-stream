@@ -198,7 +198,7 @@ export default function TvDetail() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {notFound ? (
             <Link
-              to="/serial"
+              to="/series"
               className="btn-primary"
             >
               {copy.tv.browseCatalog}
@@ -510,7 +510,7 @@ export default function TvDetail() {
                 {show.genres.map((g) => (
                   <li key={g.id}>
                     <Link
-                      to={`/serial?genre=${g.id}`}
+                      to={`/series?genre=${g.id}`}
                       className="inline-flex min-h-11 items-center rounded-full border border-line bg-night/70 px-3 py-1 text-xs font-medium text-paper transition hover:border-clix/50 hover:bg-clix/15"
                     >
                       {g.name}
@@ -536,7 +536,7 @@ export default function TvDetail() {
                   {creators.map((p, i) => (
                     <span key={p.id}>
                       {i > 0 && ", "}
-                      <Link to={`/orang/${p.id}`} className="text-clixText transition hover:text-paper">
+                      <Link to={`/person/${p.id}`} className="text-clixText transition hover:text-paper">
                         {p.name}
                       </Link>
                     </span>

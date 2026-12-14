@@ -15,7 +15,7 @@ export default function SectionNav({ items, label, currentId, flushOnMobile = fa
         {items.map((item) => (
           <li key={item.id}>
             <Link
-              to={`/panduan/${item.id}`}
+              to={`/guide/${item.id}`}
               aria-current={currentId === item.id ? "page" : undefined}
               className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition active:scale-[0.98] ${
                 currentId === item.id ? "bg-haze text-paper" : "text-mist hover:bg-panel hover:text-paper"

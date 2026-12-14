@@ -44,7 +44,7 @@ export default function GenreStrip() {
           {copy.home.genresHeading}
         </h2>
         <Link
-          to="/katalog"
+          to="/catalog"
           className="min-h-11 text-sm font-medium text-mist underline-offset-4 transition hover:text-paper hover:underline"
         >
           {copy.common.seeAll}
@@ -53,7 +53,7 @@ export default function GenreStrip() {
       <ul className="no-scrollbar mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {genres.map((genre) => (
           <li key={genre.id}>
-            <Link to={`/katalog?genre=${genre.id}`} className="chip chip-idle">
+            <Link to={`/catalog?genre=${genre.id}`} className="chip chip-idle">
               {genre.name}
             </Link>
           </li>

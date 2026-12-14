@@ -43,7 +43,7 @@ dan unggahan lama tanpa menghapus salinannya.
 - Panel kurasi `/kelola`: spotlight populer/tren/acak/manual, atur section,
   koleksi dan panduan menonton, pengumuman, draft, publikasi, serta pemulihan
   riwayat
-- Katalog film (`/katalog`) dan serial (`/serial`), pencarian (`/cari`), detail
+- Katalog film (`/catalog`) dan serial (`/series`), pencarian (`/search`), detail
   film, serial dan orang, serta daftar Saya di localStorage
 - Tombol bahasa ID/EN untuk data dari TMDb
 - Sinopsis, biografi, dan sinopsis episode dapat diterjemahkan ke Indonesia

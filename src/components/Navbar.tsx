@@ -56,9 +56,9 @@ function NavIcon({ name, className = "h-4 w-4" }: { name: IconName; className?: 
 
 const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Home", icon: "home", end: true },
-  { to: "/katalog", label: "Movies", icon: "movies" },
-  { to: "/serial", label: "TV Series", icon: "series" },
-  { to: "/cari", label: "Search", icon: "search" },
+  { to: "/catalog", label: "Movies", icon: "movies" },
+  { to: "/series", label: "TV Series", icon: "series" },
+  { to: "/search", label: "Search", icon: "search" },
 ];
 
 export default function Navbar() {
@@ -67,29 +67,29 @@ export default function Navbar() {
   const [pastSpotlight, setPastSpotlight] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === "/";
-  const isSpotlightPage = location.pathname === "/katalog" || location.pathname === "/serial";
-  const isCollectionPage = location.pathname.startsWith("/koleksi/");
+  const isSpotlightPage = location.pathname === "/catalog" || location.pathname === "/series";
+  const isCollectionPage = location.pathname.startsWith("/collection/");
   const hasSpotlightHero = isHome || isSpotlightPage || isCollectionPage;
-  const isSearchOrListPage = location.pathname === "/cari" || location.pathname === "/daftar-saya";
+  const isSearchOrListPage = location.pathname === "/search" || location.pathname === "/my-list";
   const knownRoute =
     location.pathname === "/" ||
-    location.pathname === "/katalog" ||
-    location.pathname === "/serial" ||
-    location.pathname === "/cari" ||
-    location.pathname === "/daftar-saya" ||
-    location.pathname === "/panduan" ||
+    location.pathname === "/catalog" ||
+    location.pathname === "/series" ||
+    location.pathname === "/search" ||
+    location.pathname === "/my-list" ||
+    location.pathname === "/guide" ||
     location.pathname === "/privacy-policy" ||
     location.pathname === "/terms-of-use" ||
-    /^\/(film|serial|orang)\/[^/]+\/?$/.test(location.pathname) ||
-    /^\/koleksi\/[^/]+\/?$/.test(location.pathname) ||
-    /^\/panduan\/[^/]+\/?$/.test(location.pathname);
+    /^\/(movie|series|person)\/[^/]+\/?$/.test(location.pathname) ||
+    /^\/collection\/[^/]+\/?$/.test(location.pathname) ||
+    /^\/guide\/[^/]+\/?$/.test(location.pathname);
   const isNotFoundPage = !knownRoute;
-  const isMediaDetailPage = /^\/(film|serial)\/[^/]+\/?$/.test(location.pathname);
-  const isPersonPage = /^\/orang\/[^/]+\/?$/.test(location.pathname);
+  const isMediaDetailPage = /^\/(movie|series)\/[^/]+\/?$/.test(location.pathname);
+  const isPersonPage = /^\/person\/[^/]+\/?$/.test(location.pathname);
   const isSpotlightCarouselPage = isHome || isSpotlightPage;
   const solidHeader = isSpotlightCarouselPage ? pastSpotlight : scrolled;
   const hideMobileHeader =
-    isMediaDetailPage || location.pathname === "/cari" || location.pathname === "/panduan" || /^\/panduan\/[^/]+\/?$/.test(location.pathname);
+    isMediaDetailPage || location.pathname === "/search" || location.pathname === "/guide" || /^\/guide\/[^/]+\/?$/.test(location.pathname);
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
     hasOverlayHeader ||
@@ -110,7 +110,7 @@ export default function Navbar() {
   }, [location.pathname]);
 
   const listLink = (
-    <NavLink to="/daftar-saya" className={linkClass}>
+    <NavLink to="/my-list" className={linkClass}>
       <NavIcon name="list" />
       My List
       {items.length > 0 && (
@@ -200,7 +200,7 @@ export default function Navbar() {
           <NavIcon name={link.icon} className="h-6 w-6" />
         </NavLink>
       ))}
-      <NavLink to="/daftar-saya" aria-label="My List" className={mobileLinkClass}>
+      <NavLink to="/my-list" aria-label="My List" className={mobileLinkClass}>
         <NavIcon name="list" className="h-6 w-6" />
         {items.length > 0 && (
           <span

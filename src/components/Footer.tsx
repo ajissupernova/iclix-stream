@@ -16,7 +16,7 @@ export default function Footer() {
             <h2 className="text-sm font-semibold text-paper">Explore</h2>
             <ul className="mt-1">
               <li>
-                <Link to="/panduan" className="inline-flex min-h-11 items-center text-sm text-mist transition hover:text-paper active:text-paper">
+                <Link to="/guide" className="inline-flex min-h-11 items-center text-sm text-mist transition hover:text-paper active:text-paper">
                   Guide
                 </Link>
               </li>

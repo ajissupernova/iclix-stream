@@ -71,10 +71,10 @@ export default function CatalogView({ mediaType }: Props) {
 
   const legacyQuery = params.get("q");
   const genreId = Number(params.get("genre")) || null;
-  const sortRaw = params.get("urut") as SortOption | null;
+  const sortRaw = (params.get("sort") ?? params.get("urut")) as SortOption | null;
   const sort: SortOption = sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : "popularity.desc";
   const page = Math.min(MAX_PAGES, Math.max(1, Number(params.get("page")) || 1));
-  const browseMode = browseRequested || params.has("genre") || params.has("urut") || params.has("page");
+  const browseMode = browseRequested || params.has("genre") || params.has("sort") || params.has("urut") || params.has("page");
 
   useEffect(() => {
     if (!openControl) return;
@@ -152,7 +152,7 @@ export default function CatalogView({ mediaType }: Props) {
   };
 
   if (legacyQuery) {
-    return <Navigate to={`/cari?q=${encodeURIComponent(legacyQuery)}`} replace />;
+    return <Navigate to={`/search?q=${encodeURIComponent(legacyQuery)}`} replace />;
   }
 
   const sortOptions: { value: SortOption; label: string }[] = [
@@ -173,7 +173,7 @@ export default function CatalogView({ mediaType }: Props) {
   };
   const selectSort = (value: SortOption) => {
     setBrowseRequested(true);
-    update("urut", value === "popularity.desc" ? null : value);
+    update("sort", value === "popularity.desc" ? null : value);
     setOpenControl(null);
   };
   const resetFilters = () => {

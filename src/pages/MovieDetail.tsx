@@ -46,7 +46,7 @@ function uniquePeople(people: CrewMember[]): CrewMember[] {
 
 function PersonLink({ person, children }: { person: { id: number; name: string }; children?: ReactNode }) {
   return (
-    <Link to={`/orang/${person.id}`} className="text-clixText transition hover:text-paper">
+    <Link to={`/person/${person.id}`} className="text-clixText transition hover:text-paper">
       {children ?? person.name}
     </Link>
   );
@@ -117,7 +117,7 @@ export default function MovieDetail() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {notFound ? (
             <Link
-              to="/katalog"
+              to="/catalog"
               className="btn-primary"
             >
               {copy.movie.browseCatalog}
@@ -290,7 +290,7 @@ export default function MovieDetail() {
                 {movie.genres.map((g) => (
                   <li key={g.id}>
                     <Link
-                      to={`/katalog?genre=${g.id}`}
+                      to={`/catalog?genre=${g.id}`}
                       className="inline-flex min-h-11 items-center rounded-full border border-line bg-night/70 px-3 py-1 text-xs font-medium text-paper transition hover:border-clix/50 hover:bg-clix/15"
                     >
                       {g.name}
