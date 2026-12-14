@@ -75,9 +75,6 @@ export function saveWatchProgress(progress: WatchProgress): void {
   write([...items, progress]);
 }
 
-export function removeWatchProgress(type: WatchProgress["type"], contentId: number, episodeId?: number): void {
-  write(read().filter((item) =>
-    !(item.type === type && item.contentId === contentId &&
-      (type === "movie" || item.episodeId === episodeId)),
-  ));
+export function removeWatchProgressTitle(type: WatchProgress["type"], contentId: number): void {
+  write(read().filter((item) => !(item.type === type && item.contentId === contentId)));
 }

@@ -2,8 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { backdropUrl, logoUrl, posterUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
-import { removeWatchProgress, type WatchProgress } from "../utils/watchProgress";
+import { removeWatchProgressTitle, type WatchProgress } from "../utils/watchProgress";
 import TmdbImage from "./TmdbImage";
+
+function groupByTitle(items: WatchProgress[]): WatchProgress[] {
+  const latest = new Map<string, WatchProgress>();
+  for (const item of items) {
+    const key = `${item.type}:${item.contentId}`;
+    const current = latest.get(key);
+    if (!current || item.updatedAt > current.updatedAt) latest.set(key, item);
+  }
+  return [...latest.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+}
 
 export default function ContinueWatchingRow({ items }: { items: WatchProgress[] }) {
   const { copy } = useLanguage();
@@ -11,6 +21,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const entries = groupByTitle(items);
 
   useEffect(() => {
     const element = scroller.current;
@@ -26,7 +37,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
       element.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, [items.length]);
+  }, [entries.length]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -37,7 +48,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [openMenu]);
 
-  if (!items.length) return null;
+  if (!entries.length) return null;
   const scrollBy = (direction: -1 | 1) =>
     scroller.current?.scrollBy({ left: direction * scroller.current.clientWidth * 0.8, behavior: "smooth" });
 
@@ -70,8 +81,8 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
           </div>
         </div>
         <ul ref={scroller} className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
-          {items.map((item) => {
-            const itemKey = `${item.type}:${item.contentId}:${item.episodeId ?? ""}`;
+          {entries.map((item) => {
+            const itemKey = `${item.type}:${item.contentId}`;
             const percent = item.duration > 0
               ? Math.min(100, Math.floor((item.currentTime / item.duration) * 100))
               : 0;
@@ -143,7 +154,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                       <button
                         type="button"
                         onClick={() => {
-                          removeWatchProgress(item.type, item.contentId, item.episodeId);
+                          removeWatchProgressTitle(item.type, item.contentId);
                           setOpenMenu(null);
                         }}
                         className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm text-red-400 transition hover:bg-red-500/10 hover:text-red-300 active:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-clix"
