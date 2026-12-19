@@ -8,6 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE_OUT } from "../utils/motion";
 
 interface ToastValue {
   notify: (message: string) => void;
@@ -47,11 +49,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         role="status"
         className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
       >
-        {message && (
-          <p className="rounded-full border border-line bg-panel px-5 py-3 text-sm font-medium text-paper shadow-raise">
-            {message}
-          </p>
-        )}
+        <AnimatePresence>
+          {message && (
+            <motion.p
+              key="toast"
+              initial={{ opacity: 0, y: 14, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+              className="rounded-full border border-line bg-panel px-5 py-3 text-sm font-medium text-paper shadow-raise"
+            >
+              {message}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

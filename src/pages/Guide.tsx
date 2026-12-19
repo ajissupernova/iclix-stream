@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { backdropUrl, logoUrl } from "../api/images";
@@ -7,6 +8,7 @@ import SectionNav from "../components/SectionNav";
 import TmdbImage from "../components/TmdbImage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { pickTitleLogo } from "../utils/artwork";
+import { EASE_OUT, listContainer, listItem } from "../utils/motion";
 
 interface GuideEntry {
   term: string;
@@ -352,11 +354,22 @@ function GuideCards({ entries, headingLevel = 3 }: { entries: GuideEntry[]; head
   const EntryHeading = headingLevel === 4 ? "h4" : "h3";
 
   return (
-    <div className="mt-3 grid min-w-0 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-      {entries.map(({ term, definition, characteristics, subgenres, subgenreLabel, example }) => {
+    <motion.div
+      variants={listContainer}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, amount: "some" }}
+      className="mt-3 grid min-w-0 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {entries.map(({ term, definition, characteristics, subgenres, subgenreLabel, example }, index) => {
         const media = guideMediaByTerm[term];
         return (
-          <article key={term} className="panel min-w-0 p-3 sm:p-4">
+          <motion.article
+            key={term}
+            variants={listItem}
+            custom={index}
+            className="panel min-w-0 p-3 sm:p-4"
+          >
             <EntryHeading className="font-display text-lg font-bold text-paper">{term}</EntryHeading>
             <p className="mt-2 text-sm leading-relaxed text-mist">{definition}</p>
             {characteristics && (
@@ -375,10 +388,10 @@ function GuideCards({ entries, headingLevel = 3 }: { entries: GuideEntry[]; head
               </p>
             )}
             {media && <GuideTitleCard media={media} />}
-          </article>
+          </motion.article>
         );
       })}
-    </div>
+    </motion.div>
   );
 }
 
@@ -401,6 +414,12 @@ export default function Guide() {
 
       <SectionNav items={guideSections} label="Guide categories" currentId={selectedSection} flushOnMobile />
 
+      <motion.div
+        key={selectedSection}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
+      >
       {selectedSection === "subtitle" && (
         <section aria-labelledby="subtitles-title" className="py-6 sm:py-8">
           <h2 id="subtitles-title" className="font-display text-xl font-bold sm:text-2xl">Indonesian subtitles</h2>
@@ -517,6 +536,7 @@ export default function Guide() {
         </p>
         <GuideCards entries={experienceTerms} />
       </section>}
+      </motion.div>
     </main>
   );
 }

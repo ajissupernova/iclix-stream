@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
+import { motion } from "motion/react";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { EASE_OUT } from "./utils/motion";
 import { preloadConfiguration } from "./api/images";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
@@ -66,6 +68,7 @@ function Shell() {
   const { copy } = useLanguage();
   const { pathname } = useLocation();
   const routePath = pathname.replace(/\/+$/, "") || "/";
+  const pageKey = pathname.startsWith("/guide") ? "/guide" : pathname;
   const isNotFoundPage =
     !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use"].includes(routePath) &&
     !/^\/guide\/[^/]+$/.test(routePath) &&
@@ -105,24 +108,31 @@ function Shell() {
       </a>
       <Navbar />
       <main id="konten">
-        <Suspense fallback={<DetailSkeleton />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/catalog" element={<Catalog />} />
-            <Route path="/movie/:id" element={<MovieDetail />} />
-            <Route path="/series" element={<TvCatalog />} />
-            <Route path="/series/:id" element={<TvDetail />} />
-            <Route path="/search" element={<Search />} />
-            <Route path="/person/:id" element={<PersonDetail />} />
-            <Route path="/my-list" element={<MyList />} />
-            <Route path="/collection/:slug" element={<CollectionPage />} />
-            <Route path="/guide" element={<Guide />} />
-            <Route path="/guide/:section" element={<Guide />} />
-            <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
-            <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        <motion.div
+          key={pageKey}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.22, ease: EASE_OUT }}
+        >
+          <Suspense fallback={<DetailSkeleton />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/catalog" element={<Catalog />} />
+              <Route path="/movie/:id" element={<MovieDetail />} />
+              <Route path="/series" element={<TvCatalog />} />
+              <Route path="/series/:id" element={<TvDetail />} />
+              <Route path="/search" element={<Search />} />
+              <Route path="/person/:id" element={<PersonDetail />} />
+              <Route path="/my-list" element={<MyList />} />
+              <Route path="/collection/:slug" element={<CollectionPage />} />
+              <Route path="/guide" element={<Guide />} />
+              <Route path="/guide/:section" element={<Guide />} />
+              <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
+              <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </motion.div>
       </main>
       {!isNotFoundPage && <Footer />}
       <ScrollTopButton />

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { MediaItem } from "../api/transform";
 import { useLanguage } from "../context/Language";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { listContainer, listItem } from "../utils/motion";
 import ErrorState from "./ErrorState";
 import MediaCard from "./MediaCard";
 import { MediaRowSkeleton } from "./Skeleton";
@@ -36,6 +39,7 @@ export default function MediaRow({
   showType = false,
 }: Props) {
   const { copy } = useLanguage();
+  const reducedMotion = usePrefersReducedMotion();
   const scroller = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -62,7 +66,7 @@ export default function MediaRow({
   const scrollBy = (dir: 1 | -1) => {
     const el = scroller.current;
     if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reducedMotion ? "auto" : "smooth" });
   };
 
   const frame = inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6";
@@ -115,18 +119,27 @@ export default function MediaRow({
 
       {!loading && !error && items && items.length > 0 && (
         <div className="relative mt-4">
-          <ul
+          <motion.ul
             ref={scroller}
+            variants={listContainer}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: "some" }}
             className={`no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4 ${
               inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6"
             }`}
           >
             {items.map((item, index) => (
-              <li key={`${item.mediaType}-${item.id}`} className={`${ranked ? "w-48 sm:w-64 lg:w-80" : "w-32 sm:w-72 lg:w-80"} shrink-0 snap-start`}>
+              <motion.li
+                key={`${item.mediaType}-${item.id}`}
+                variants={listItem}
+                custom={index}
+                className={`${ranked ? "w-48 sm:w-64 lg:w-80" : "w-32 sm:w-72 lg:w-80"} shrink-0 snap-start`}
+              >
                 <MediaCard item={item} rank={ranked ? index + 1 : undefined} showType={showType} landscape={!ranked} />
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
           {!atEnd && (
             <div
               aria-hidden="true"

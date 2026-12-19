@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/endpoints";
 import type { SiteContent, CuratedTitle } from "../api/siteConfig";
@@ -7,6 +8,7 @@ import { toMediaItem, type MediaItem } from "../api/transform";
 import MediaCard from "../components/MediaCard";
 import { CollectionSkeleton } from "../components/Skeleton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { EASE_OUT, listContainer, listItem } from "../utils/motion";
 
 interface CollectionState {
   content: SiteContent;
@@ -85,24 +87,35 @@ export default function CollectionPage() {
         {pageBackdropUrl && <img src={pageBackdropUrl} alt="" width="1600" height="600" className="absolute inset-0 -z-10 h-full w-full object-cover" style={{ objectPosition: `${collection.pageCrop.x}% ${collection.pageCrop.y}%` }} />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night/80 via-night/35 to-night/10" />
         <div className="absolute inset-y-0 left-0 -z-10 w-full bg-gradient-to-r from-night/25 via-transparent to-transparent" />
-        <div className="mx-auto w-full max-w-7xl px-4 pb-7 pt-24 sm:px-6 sm:pb-14 sm:pt-20">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: EASE_OUT }}
+          className="mx-auto w-full max-w-7xl px-4 pb-7 pt-24 sm:px-6 sm:pb-14 sm:pt-20"
+        >
           {collection.logoUrl ? <h1 className="mt-3 sm:mt-5"><img src={collection.logoUrl} alt={collection.title} width="500" height="160" className="max-h-[clamp(4.5rem,16vw,14rem)] max-w-[min(100%,38rem)] object-contain object-left" /></h1> : <h1 className="mt-3 max-w-4xl font-display text-3xl font-extrabold sm:mt-5 sm:text-6xl lg:text-7xl">{collection.title}</h1>}
           {collection.description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-paper/90 sm:mt-4 sm:text-base">{collection.description}</p>}
           <p className="mt-3 text-sm text-paper/90 sm:mt-4">{curatedTitles.length} curated titles</p>
-        </div>
+        </motion.div>
       </header>
 
       {collection.titleIds.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
           <h2 className="font-display text-xl font-bold sm:text-2xl">Featured titles</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">
-            {collection.titleIds.map((item) => {
+          <motion.ul
+            variants={listContainer}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: "some" }}
+            className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+          >
+            {collection.titleIds.map((item, index) => {
               const media = state.titles.get(keyFor(item));
-              return <li key={keyFor(item)}>
+              return <motion.li key={keyFor(item)} variants={listItem} custom={index}>
                 {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
-              </li>;
+              </motion.li>;
             })}
-          </ul>
+          </motion.ul>
         </section>
       )}
 
@@ -111,22 +124,34 @@ export default function CollectionPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <h2 className="max-w-4xl font-display text-xl font-bold leading-snug sm:text-2xl">{section.title}</h2>
             {section.description && <p className="mt-3 max-w-3xl leading-relaxed text-mist">{section.description}</p>}
-            {section.kind === "titles" && (section.titleIds?.length ?? 0) > 0 && <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">{displayTitles(section.titleIds ?? []).map(({ media, item }) => <li key={keyFor(item)}><MediaCard item={media} showType /></li>)}</ul>}
+            {section.kind === "titles" && (section.titleIds?.length ?? 0) > 0 && <motion.ul
+              variants={listContainer}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, amount: "some" }}
+              className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+            >{displayTitles(section.titleIds ?? []).map(({ media, item }, index) => <motion.li key={keyFor(item)} variants={listItem} custom={index}><MediaCard item={media} showType /></motion.li>)}</motion.ul>}
             {section.kind === "watch-order" && (section.titleIds?.length ?? 0) > 0 && (
-              <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">
+              <motion.ol
+                variants={listContainer}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, amount: "some" }}
+                className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+              >
                 {(section.titleIds ?? []).map((item, index) => {
                   const media = state.titles.get(keyFor(item));
                   return (
-                    <li key={keyFor(item)} className="relative pt-7 sm:pt-8">
+                    <motion.li key={keyFor(item)} variants={listItem} custom={index} className="relative pt-7 sm:pt-8">
                       <span aria-hidden="true" className="absolute left-0 top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-clix/50 bg-night font-serif text-xs font-bold italic tabular-nums text-clixText sm:h-7 sm:w-7 sm:text-sm">
                         {String(index + 1).padStart(2, "0")}
                       </span>
                 {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
                       {item.watchOrder && <p className="mt-2 text-sm leading-snug text-mist">{item.watchOrder}</p>}
-                    </li>
+                    </motion.li>
                   );
                 })}
-              </ol>
+              </motion.ol>
             )}
           </div>
         </section>

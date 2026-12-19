@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { backdropUrl } from "../api/images";
 import { api } from "../api/endpoints";
@@ -27,6 +28,7 @@ import {
   formatYear,
 } from "../utils/format";
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
+import { EASE_OUT, SPRING_PILL } from "../utils/motion";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
 import { pickTitleLogo } from "../utils/artwork";
@@ -209,22 +211,31 @@ export default function MovieDetail() {
               type="button"
               aria-pressed={activeSection === item.id}
               onClick={() => setActiveSection(item.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night ${
-                activeSection === item.id
-                  ? "bg-[#0d0b1b] text-[#fbdb88]"
-                  : "text-[#fbdb88] hover:bg-night/10"
+              className={`relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-bold text-[#fbdb88] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night ${
+                activeSection === item.id ? "" : "hover:bg-night/10"
               }`}
             >
-              {item.label}
+              {activeSection === item.id && (
+                <motion.span
+                  layoutId="movie-tab-pill"
+                  className="absolute inset-0 rounded-full bg-[#0d0b1b]"
+                  transition={SPRING_PILL}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
             </button>
           ))}
         </div>
       </nav>
 
-      {activeSection === "sinopsis" && <section
+      {activeSection === "sinopsis" && <motion.section
         id="panel-sinopsis"
         aria-labelledby="tab-sinopsis"
         tabIndex={0}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="relative isolate overflow-hidden"
       >
         {movie.backdrop_path && (
@@ -353,14 +364,17 @@ export default function MovieDetail() {
             )}
           </div>
         </div>
-      </section>}
+      </motion.section>}
 
       {visibleCastCount > 0 && activeSection === "pemeran" && (
-        <section
+        <motion.section
           id="panel-pemeran"
           aria-labelledby="tab-pemeran"
           tabIndex={0}
           aria-label={copy.movie.castSection}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: EASE_OUT }}
           className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -380,17 +394,20 @@ export default function MovieDetail() {
           </div>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {visibleCast.map((person, index) => (
-              <CastCard key={`${person.id}-${index}`} person={person} />
+              <CastCard key={`${person.id}-${index}`} person={person} index={index} />
             ))}
           </ul>
-        </section>
+        </motion.section>
       )}
 
-      {activeSection === "produksi" && <section
+      {activeSection === "produksi" && <motion.section
         id="panel-produksi"
         aria-labelledby="tab-produksi"
         tabIndex={0}
         aria-label={copy.movie.productionInfo}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="mx-auto mt-12 max-w-7xl scroll-mt-36 px-4 sm:px-6"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.movie.productionInfo}</h2>
@@ -438,12 +455,15 @@ export default function MovieDetail() {
             </dd>
           </div>
         </dl>
-      </section>}
+      </motion.section>}
 
-      {activeSection === "serupa" && <div
+      {activeSection === "serupa" && <motion.div
         id="panel-serupa"
         aria-labelledby="tab-serupa"
         tabIndex={0}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="mt-8"
       >
         <MediaRow
@@ -458,7 +478,7 @@ export default function MovieDetail() {
           loading={state.loading}
           error={null}
         />
-      </div>}
+      </motion.div>}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Link, useSearchParams } from "react-router-dom";
 import { profileUrl } from "../api/images";
 import { api } from "../api/endpoints";
@@ -7,13 +8,16 @@ import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDebounced } from "../hooks/useDebounced";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { formatDepartment, formatNumber } from "../utils/format";
+import { EASE_OUT, listContainer, listItem } from "../utils/motion";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import MediaCard from "../components/MediaCard";
 import { GridSkeleton } from "../components/Skeleton";
 import TmdbImage from "../components/TmdbImage";
 
+const MotionLink = motion.create(Link);
 const RECENT_KEY = "iclix:pencarian-terakhir";
 const RECENT_MAX = 5;
 
@@ -43,6 +47,7 @@ function saveRecent(query: string): string[] {
 export default function Search() {
   const [params, setParams] = useSearchParams();
   const { lang, copy } = useLanguage();
+  const reducedMotion = usePrefersReducedMotion();
   useDocumentTitle(copy.search.docTitle);
 
   const queryParam = params.get("q") ?? "";
@@ -146,7 +151,7 @@ export default function Search() {
     if (nextPage > 1) next.set("page", String(nextPage));
     else next.delete("page");
     setParams(next, { replace: true });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   };
 
   const applyQuery = (value: string) => {
@@ -252,32 +257,41 @@ export default function Search() {
         )}
       </header>
 
-      {!hasQuery && recent.length > 0 && (
-        <div className="mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-paper">{copy.search.recent}</h2>
-            <button
-              type="button"
-              onClick={clearRecent}
-              className="min-h-11 text-sm font-medium text-mist transition hover:text-paper"
-            >
-              {copy.search.clearRecent}
-            </button>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {recent.map((query) => (
+      <AnimatePresence initial={false}>
+        {!hasQuery && recent.length > 0 && (
+          <motion.div
+            key="recent-searches"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            className="mt-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-paper">{copy.search.recent}</h2>
               <button
-                key={query}
                 type="button"
-                onClick={() => applyQuery(query)}
-                className="chip chip-idle"
+                onClick={clearRecent}
+                className="min-h-11 text-sm font-medium text-mist transition hover:text-paper"
               >
-                {query}
+                {copy.search.clearRecent}
               </button>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {recent.map((query) => (
+                <button
+                  key={query}
+                  type="button"
+                  onClick={() => applyQuery(query)}
+                  className="chip chip-idle"
+                >
+                  {query}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {hasQuery && results.loading && <GridSkeleton />}
 
@@ -312,13 +326,18 @@ export default function Search() {
           )}
           {randomPicks.length > 0 && (
             <section aria-label={copy.search.heading} className="mt-8">
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
-                {randomPicks.map((item) => (
-                  <li key={`${item.mediaType}-${item.id}`}>
+              <motion.ul
+                variants={listContainer}
+                initial="hidden"
+                animate="show"
+                className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+              >
+                {randomPicks.map((item, index) => (
+                  <motion.li key={`${item.mediaType}-${item.id}`} variants={listItem} custom={index}>
                     <MediaCard item={item} showType />
-                  </li>
+                  </motion.li>
                 ))}
-              </ul>
+              </motion.ul>
             </section>
           )}
           {!randomMoviesState.error && !randomTvState.error && randomPicks.length === 0 && (
@@ -332,28 +351,46 @@ export default function Search() {
 
       {!results.loading && !results.error && titles && titles.length > 0 && (
         <section aria-label={copy.search.heading} className="mt-8">
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
-            {titles.map((item) => (
-              <li key={`${item.mediaType}-${item.id}`}>
+          <motion.ul
+            key={`${queryParam}-${page}`}
+            variants={listContainer}
+            initial="hidden"
+            animate="show"
+            className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+          >
+            {titles.map((item, index) => (
+              <motion.li key={`${item.mediaType}-${item.id}`} variants={listItem} custom={index}>
                 <MediaCard item={item} showType />
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
         </section>
       )}
 
       {!results.loading && !results.error && people.length > 0 && (
         <section aria-label={copy.search.peopleSection} className="mt-10">
           <h2 className="font-display text-xl font-bold sm:text-2xl">{copy.search.peopleHeading}</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {people.map((person) => (
-              <li key={person.id}>
-                <Link to={`/person/${person.id}`} className="group block rounded-card">
+          <motion.ul
+            key={`people-${queryParam}-${page}`}
+            variants={listContainer}
+            initial="hidden"
+            animate="show"
+            className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+          >
+            {people.map((person, index) => (
+              <motion.li key={person.id} variants={listItem} custom={index}>
+                <MotionLink
+                  to={`/person/${person.id}`}
+                  whileHover={{ y: -4 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                  className="group block rounded-card"
+                >
                   <TmdbImage
                     kind="profile"
                     src={profileUrl(person.profile_path ?? null)}
                     alt={copy.common.photoAlt(person.name ?? "")}
-                    className="rounded-card ring-1 ring-paper/10 transition-transform duration-200 focus-visible:-translate-y-1 group-hover:-translate-y-1 group-hover:ring-paper/30"
+                    className="rounded-card ring-1 ring-paper/10 transition duration-200 group-hover:ring-paper/30"
                   />
                   <p className="mt-2 text-sm font-semibold text-paper">{person.name}</p>
                   {person.known_for_department && (
@@ -361,10 +398,10 @@ export default function Search() {
                       {formatDepartment(person.known_for_department)}
                     </p>
                   )}
-                </Link>
-              </li>
+                </MotionLink>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
         </section>
       )}
 

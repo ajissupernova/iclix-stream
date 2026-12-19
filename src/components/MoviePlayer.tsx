@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
+import { motion } from "motion/react";
 import { useLanguage } from "../context/Language";
 import TmdbImage from "./TmdbImage";
 import { saveWatchProgress } from "../utils/watchProgress";
+import { EASE_OUT } from "../utils/motion";
 
 interface Props {
   title: string;
@@ -175,7 +177,13 @@ export default function MoviePlayer({
         </div>
       )}
       <div className="flex justify-center sm:px-6">
-        <div className="aspect-video w-full max-w-[calc((100svh_-_7rem)*16/9)] overflow-hidden bg-black sm:rounded-panel sm:border sm:border-line">
+        <motion.div
+          key={iframeUrl?.toString() ?? src ?? "empty"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.28, ease: EASE_OUT }}
+          className="aspect-video w-full max-w-[calc((100svh_-_7rem)*16/9)] overflow-hidden bg-black sm:rounded-panel sm:border sm:border-line"
+        >
           {embedUrl ? (
             <iframe
               ref={iframe}
@@ -219,7 +227,7 @@ export default function MoviePlayer({
               </p>
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
     </section>
   );

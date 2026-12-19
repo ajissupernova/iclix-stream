@@ -190,6 +190,12 @@ const en = {
   search: {
     docTitle: "Search",
     heading: "Search",
+    label: "Search",
+    navPlaceholder: "Movies or series...",
+    close: "Close search",
+    resultsLabel: "Search results",
+    bestMatches: "Best matches",
+    resultCount: (count: number) => `${count} ${count === 1 ? "title" : "titles"} found`,
     inputLabel: "Search movies, TV series, people..",
     placeholder: "Search Movies, TV series, people...",
     clear: "Clear search",

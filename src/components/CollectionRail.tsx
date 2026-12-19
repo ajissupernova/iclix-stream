@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { CuratedCollection } from "../api/siteConfig";
+import { listContainer, listItem } from "../utils/motion";
+
+const MotionLink = motion.create(Link);
 
 export default function CollectionRail({ collections, title = "Featured collections" }: { collections: CuratedCollection[]; title?: string }) {
   const track = useRef<HTMLUListElement>(null);
@@ -47,19 +51,40 @@ export default function CollectionRail({ collections, title = "Featured collecti
           </button>
         </div>
       </div>
-      <ul ref={track} tabIndex={0} aria-label="Featured collections, scroll horizontally to see all" className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 focus-visible:rounded-panel sm:gap-4 sm:px-6">
-        {collections.map((collection) => (
-          <li key={collection.id} className="w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80">
-            <Link to={`/collection/${collection.slug}`} aria-label={`Lihat koleksi ${collection.title}`} className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-3 transition hover:border-lineStrong sm:p-4">
+      <motion.ul
+        ref={track}
+        tabIndex={0}
+        aria-label="Featured collections, scroll horizontally to see all"
+        variants={listContainer}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, amount: "some" }}
+        className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 focus-visible:rounded-panel sm:gap-4 sm:px-6"
+      >
+        {collections.map((collection, index) => (
+          <motion.li
+            key={collection.id}
+            variants={listItem}
+            custom={index}
+            className="w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80"
+          >
+            <MotionLink
+              to={`/collection/${collection.slug}`}
+              aria-label={`Lihat koleksi ${collection.title}`}
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ type: "spring", stiffness: 420, damping: 30 }}
+              className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-3 transition-colors hover:border-lineStrong sm:p-4"
+            >
               {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1280" height="720" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />}
               <span className="absolute inset-0 bg-night/55 transition group-hover:bg-night/40" aria-hidden="true" />
               {collection.logoUrl
                  ? <img src={collection.logoUrl} alt="" width="500" height="160" loading="lazy" decoding="async" className="relative max-h-full max-w-full object-contain" />
                 : <span className="relative text-center font-display text-lg font-bold sm:text-xl">{collection.title}</span>}
-            </Link>
-          </li>
+            </MotionLink>
+          </motion.li>
         ))}
-      </ul>
+      </motion.ul>
     </section>
   );
 }

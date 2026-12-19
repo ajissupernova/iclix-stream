@@ -1,5 +1,7 @@
+import { motion } from "motion/react";
 import { useLanguage } from "../context/Language";
 import { errorMessage } from "../utils/errors";
+import { EASE_OUT } from "../utils/motion";
 
 interface Props {
   message: string;
@@ -14,8 +16,11 @@ export default function ErrorState({ message, code, onRetry, compact = false }: 
   const isConfig = code === "NO_KEY" || text.includes("TMDB_API_KEY");
 
   return (
-    <div
+    <motion.div
       role="alert"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: EASE_OUT }}
       className={`rounded-panel border border-line bg-dusk text-center ${compact ? "px-4 py-5" : "px-6 py-10"}`}
     >
       <p className={`font-display font-bold text-paper ${compact ? "text-base" : "text-xl"}`}>
@@ -32,6 +37,6 @@ export default function ErrorState({ message, code, onRetry, compact = false }: 
           {copy.common.retry}
         </button>
       )}
-    </div>
+    </motion.div>
   );
 }

@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
+import { SPRING_PILL } from "../utils/motion";
 
 interface Item {
   id: string;
@@ -17,11 +19,19 @@ export default function SectionNav({ items, label, currentId, flushOnMobile = fa
             <Link
               to={`/guide/${item.id}`}
               aria-current={currentId === item.id ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition active:scale-[0.98] ${
-                currentId === item.id ? "bg-haze text-paper" : "text-mist hover:bg-panel hover:text-paper"
+              className={`relative inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors active:scale-[0.98] ${
+                currentId === item.id ? "text-paper" : "text-mist hover:bg-panel hover:text-paper"
               }`}
             >
-              {item.label}
+              {currentId === item.id && (
+                <motion.span
+                  layoutId="guide-section-pill"
+                  className="absolute inset-0 rounded-full bg-haze"
+                  transition={SPRING_PILL}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
             </Link>
           </li>
         ))}

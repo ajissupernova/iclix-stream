@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { heroBackdropUrl, logoUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
@@ -6,6 +7,7 @@ import type { HeroTitle } from "../hooks/useHeroDetails";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { pickTitleLogo } from "../utils/artwork";
 import { formatDuration, formatLanguage, formatYear } from "../utils/format";
+import { EASE_OUT } from "../utils/motion";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
 import TmdbImage from "./TmdbImage";
@@ -52,6 +54,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   const itemsKey = items.map((item) => `${item.mediaType}:${item.id}`).join(",");
 
   const active = items[Math.min(index, items.length - 1)];
+  const activeKey = `${active.mediaType}-${active.id}`;
   const title = titleFor(active);
 
   useEffect(() => {
@@ -144,10 +147,16 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
           const movieMobileBackdrop = movie.mobileBackdropPath
             ?? (isActive ? mobileBackdrop : pickBackdrop(movie.images?.backdrops, 0.82, movieDesktopBackdrop) ?? movieDesktopBackdrop);
           return (
-            <div
+            <motion.div
               key={`${movie.mediaType}-${movie.id}`}
               aria-hidden={i !== index}
-              className={`absolute inset-0 transition-opacity duration-200 ${i === index ? "opacity-100" : "opacity-0"}`}
+              initial={false}
+              animate={{
+                opacity: i === index ? 1 : 0,
+                scale: reducedMotion ? 1 : i === index ? 1 : 1.03,
+              }}
+              transition={{ duration: reducedMotion ? 0 : 0.65, ease: EASE_OUT }}
+              className="absolute inset-0"
             >
               <TmdbImage
                 kind="backdrop"
@@ -159,7 +168,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
                 objectPosition={`${movie.desktopBackdropCrop?.x ?? 50}% ${movie.desktopBackdropCrop?.y ?? 50}%`}
                 mobileObjectPosition={`${movie.mobileBackdropCrop?.x ?? 50}% ${movie.mobileBackdropCrop?.y ?? 50}%`}
               />
-            </div>
+            </motion.div>
           );
         })}
         <div className="absolute inset-0 bg-gradient-to-r from-night/65 via-night/20 to-transparent max-sm:bg-gradient-to-b max-sm:from-night/0 max-sm:via-night/10 max-sm:to-night/65" />
@@ -167,6 +176,12 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
       </div>
 
       <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
+        <motion.div
+          key={activeKey}
+          initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.32, ease: EASE_OUT }}
+        >
         <p className="hero-tagline hidden max-w-xl text-sm italic text-paper/85 sm:block sm:text-base">
           {active.tagline || "\u00a0"}
         </p>
@@ -247,6 +262,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
             className="hidden sm:inline-flex"
           />
         </div>
+        </motion.div>
 
         <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
           <ul className="hidden items-center gap-2 sm:flex">
@@ -259,8 +275,10 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
                   aria-current={i === index}
                   className="flex h-11 w-11 items-center justify-center"
                 >
-                  <span
-                    className={`h-2.5 rounded-full transition-all ${i === index ? "w-7 bg-clix" : "w-2.5 bg-mist/50 hover:bg-mist"}`}
+                  <motion.span
+                    animate={{ width: i === index ? 28 : 10 }}
+                    transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 32 }}
+                    className={`h-2.5 rounded-full ${i === index ? "bg-clix" : "bg-mist/50 hover:bg-mist"}`}
                   />
                 </button>
               </li>
@@ -277,7 +295,11 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
                     aria-current={i === index}
                     className="flex h-11 w-6 items-center justify-center"
                   >
-                    <span className={`h-2 rounded-full transition-all duration-300 ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/55"}`} />
+                    <motion.span
+                      animate={{ width: i === index ? 16 : 8 }}
+                      transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 32 }}
+                      className={`h-2 rounded-full ${i === index ? "bg-clix" : "bg-paper/55"}`}
+                    />
                   </button>
                 </li>
               ))}

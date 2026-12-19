@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { MediaItem } from "../api/transform";
 import { backdropUrl, logoUrl, posterSrcSet, posterUrl } from "../api/images";
@@ -6,6 +7,8 @@ import { formatYear } from "../utils/format";
 import WatchlistButton from "./WatchlistButton";
 import TmdbImage from "./TmdbImage";
 import { useMediaArtwork } from "../hooks/useMediaArtwork";
+
+const MotionLink = motion.create(Link);
 
 export function mediaHref(item: MediaItem): string {
   return item.mediaType === "tv" ? `/series/${item.id}` : `/movie/${item.id}`;
@@ -45,9 +48,12 @@ export default function MediaCard({ item, rank, showType = false, landscape }: P
 
   return (
     <article ref={targetRef} className="group relative">
-      <Link
+      <MotionLink
         to={mediaHref(item)}
-        className="block rounded-card transition-transform duration-200 ease-out focus-visible:-translate-y-1 group-hover:-translate-y-1"
+        whileHover={{ y: -4 }}
+        whileTap={{ scale: 0.985 }}
+        transition={{ type: "spring", stiffness: 420, damping: 30 }}
+        className="block rounded-card"
       >
         <div className={`relative ${useLandscape ? "aspect-[2/3] overflow-hidden rounded-card bg-dusk sm:aspect-video" : ""}`}>
           {rank !== undefined && (
@@ -128,7 +134,7 @@ export default function MediaCard({ item, rank, showType = false, landscape }: P
           </h3>
           {metadata}
         </div>
-      </Link>
+      </MotionLink>
       <WatchlistButton
         item={{ id: item.id, mediaType: item.mediaType }}
         title={item.title}

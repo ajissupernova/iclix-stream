@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { useLanguage } from "../context/Language";
 import { trailerUrl } from "../utils/trailer";
+import { EASE_OUT } from "../utils/motion";
 
 interface Props {
   trailerKey: string;
@@ -36,14 +38,15 @@ export default function TrailerButton({ trailerKey, title, className = "", onOpe
 
   return (
     <>
-      <button
+      <motion.button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-night/70 px-5 py-2.5 text-sm font-semibold text-paper transition hover:border-lineStrong hover:bg-panel ${className}`}
+        whileTap={{ scale: 0.97 }}
+        className={`inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-night/70 px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:border-lineStrong hover:bg-panel ${className}`}
       >
         {copy.common.trailer}
         <span className="sr-only"> {copy.common.trailerDialogNote}</span>
-      </button>
+      </motion.button>
 
       <dialog
         ref={dialogRef}
@@ -54,7 +57,11 @@ export default function TrailerButton({ trailerKey, title, className = "", onOpe
         className="w-[min(56rem,calc(100vw-2rem))] rounded-panel border border-line bg-night p-4 text-paper shadow-raise"
       >
         {open && (
-          <div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
+          >
             <div className="flex items-center justify-between gap-3 pb-3">
               <p className="min-w-0 truncate font-display text-base font-bold">{title}</p>
               <button
@@ -83,12 +90,12 @@ export default function TrailerButton({ trailerKey, title, className = "", onOpe
               href={trailerUrl(trailerKey)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-mist transition hover:text-paper"
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-mist transition-colors hover:text-paper"
             >
               {copy.common.openYouTube}
               <span className="sr-only"> {copy.common.trailerNewTab}</span>
             </a>
-          </div>
+          </motion.div>
         )}
       </dialog>
     </>

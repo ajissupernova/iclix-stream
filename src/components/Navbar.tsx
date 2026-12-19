@@ -1,15 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { useLanguage } from "../context/Language";
 import { useWatchlist } from "../context/Watchlist";
+import { SPRING_PILL } from "../utils/motion";
+import { DesktopNavSearch, MobileNavSearch } from "./NavSearch";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition ${
-    isActive ? "bg-haze text-paper" : "text-mist hover:bg-panel hover:text-paper"
+  `relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? "text-paper" : "text-mist hover:bg-panel hover:text-paper"
   }`;
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `relative flex h-12 flex-1 items-center justify-center rounded-full transition ${
-    isActive ? "bg-haze text-paper" : "text-mist active:bg-panel"
+  `relative flex h-12 flex-1 items-center justify-center rounded-full transition-colors ${
+    isActive ? "text-paper" : "text-mist active:bg-panel"
   }`;
 
 type IconName = "home" | "movies" | "series" | "search" | "list";
@@ -58,13 +62,15 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Home", icon: "home", end: true },
   { to: "/catalog", label: "Movies", icon: "movies" },
   { to: "/series", label: "TV Series", icon: "series" },
-  { to: "/search", label: "Search", icon: "search" },
 ];
 
 export default function Navbar() {
   const { items } = useWatchlist();
+  const { copy } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [pastSpotlight, setPastSpotlight] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const isHome = location.pathname === "/";
   const isSpotlightPage = location.pathname === "/catalog" || location.pathname === "/series";
@@ -86,10 +92,10 @@ export default function Navbar() {
   const isNotFoundPage = !knownRoute;
   const isMediaDetailPage = /^\/(movie|series)\/[^/]+\/?$/.test(location.pathname);
   const isPersonPage = /^\/person\/[^/]+\/?$/.test(location.pathname);
+  const isGuidePage = location.pathname === "/guide" || /^\/guide\/[^/]+\/?$/.test(location.pathname);
   const isSpotlightCarouselPage = isHome || isSpotlightPage;
   const solidHeader = isSpotlightCarouselPage ? pastSpotlight : scrolled;
-  const hideMobileHeader =
-    isMediaDetailPage || location.pathname === "/search" || location.pathname === "/guide" || /^\/guide\/[^/]+\/?$/.test(location.pathname);
+  const hideMobileHeader = isMediaDetailPage || location.pathname === "/search" || isGuidePage;
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
     hasOverlayHeader ||
@@ -97,6 +103,17 @@ export default function Navbar() {
     isPersonPage ||
     isSearchOrListPage ||
     isNotFoundPage;
+
+  const closeDesktopSearch = useCallback((restoreFocus = false) => {
+    setSearchOpen(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => searchButtonRef.current?.focus());
+    }
+  }, []);
+
+  useEffect(() => {
+    setSearchOpen(false);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -109,14 +126,49 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (searchOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (!window.matchMedia("(min-width: 1024px)").matches) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
+
   const listLink = (
     <NavLink to="/my-list" className={linkClass}>
-      <NavIcon name="list" />
-      My List
-      {items.length > 0 && (
-        <span className="ml-1.5 rounded-full bg-clix px-1.5 py-0.5 text-xs font-semibold text-paper">
-          {items.length}
-        </span>
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span
+              layoutId="desktop-nav-pill"
+              className="absolute inset-0 rounded-full bg-haze"
+              transition={SPRING_PILL}
+              aria-hidden="true"
+            />
+          )}
+          <span className="relative z-10 inline-flex items-center gap-1.5">
+            <NavIcon name="list" />
+            My List
+            {items.length > 0 && (
+              <motion.span
+                key={items.length}
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 24 }}
+                className="ml-1.5 rounded-full bg-clix px-1.5 py-0.5 text-xs font-semibold text-paper"
+              >
+                {items.length}
+              </motion.span>
+            )}
+          </span>
+        </>
       )}
     </NavLink>
   );
@@ -125,13 +177,11 @@ export default function Navbar() {
     <>
     <header
       className={`holiday-header ${
-        isPersonPage
-          ? "hidden sm:block sticky top-0 z-30 pt-6"
-          : hasOverlayHeader
-            ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6"
-            : isMediaDetailPage
-              ? "max-sm:static sm:sticky sm:top-0 sm:z-30 pt-5 sm:pt-6"
-              : "sticky top-0 z-30 pt-5 sm:pt-6"
+        hasOverlayHeader
+          ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6"
+          : isMediaDetailPage || isGuidePage
+            ? "relative z-30 sm:sticky sm:top-0 pt-5 sm:pt-6"
+            : "sticky top-0 z-30 pt-5 sm:pt-6"
       } ${hideMobileHeader ? "max-sm:hidden" : ""} border-b transition-colors duration-200 ${
         solidHeader || !transparentAtTop
           ? "border-line bg-night/95 backdrop-blur"
@@ -166,21 +216,74 @@ export default function Navbar() {
           </svg>
         </Link>
 
-        <div
-          className={`absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1 transition-all duration-200 lg:flex ${
-            pastSpotlight
-              ? "rounded-none border border-transparent bg-transparent p-0 shadow-none backdrop-blur-none"
-              : "rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md"
-          }`}
-        >
-          {LINKS.map((link) => (
-            <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
-              <NavIcon name={link.icon} />
-              {link.label}
-            </NavLink>
-          ))}
-          {listLink}
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 hidden -translate-y-1/2 justify-center lg:flex">
+          <motion.div
+            layout
+            transition={{ layout: { type: "spring", bounce: 0.12, duration: 0.42 } }}
+            className={`pointer-events-auto relative flex items-center gap-1 ${
+              searchOpen ? "w-[34rem]" : ""
+            } ${
+              pastSpotlight && !searchOpen
+                ? "rounded-none border border-transparent bg-transparent p-0 shadow-none backdrop-blur-none"
+                : `rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md ${
+                    searchOpen ? "focus-within:border-mist/60 focus-within:ring-2 focus-within:ring-mist/20" : ""
+                  }`
+            }`}
+          >
+            {searchOpen ? (
+              <motion.div
+                key="search"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.16 }}
+                className="w-full"
+              >
+                <DesktopNavSearch onClose={closeDesktopSearch} />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="links"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.16 }}
+                className="flex items-center gap-1"
+              >
+                {LINKS.map((link) => (
+                  <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="desktop-nav-pill"
+                            className="absolute inset-0 rounded-full bg-haze"
+                            transition={SPRING_PILL}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-10 inline-flex items-center gap-1.5">
+                          <NavIcon name={link.icon} />
+                          {link.label}
+                        </span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+                <button
+                  ref={searchButtonRef}
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-mist transition-colors hover:bg-panel hover:text-paper active:bg-panel active:text-paper"
+                >
+                  <NavIcon name="search" />
+                  {copy.search.label}
+                </button>
+                {listLink}
+              </motion.div>
+            )}
+          </motion.div>
         </div>
+
+        <MobileNavSearch />
 
       </nav>
     </header>
@@ -197,16 +300,48 @@ export default function Navbar() {
           aria-label={link.label}
           className={mobileLinkClass}
         >
-          <NavIcon name={link.icon} className="h-6 w-6" />
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  className="absolute inset-0 rounded-full bg-haze"
+                  transition={SPRING_PILL}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10 inline-flex">
+                <NavIcon name={link.icon} className="h-6 w-6" />
+              </span>
+            </>
+          )}
         </NavLink>
       ))}
       <NavLink to="/my-list" aria-label="My List" className={mobileLinkClass}>
-        <NavIcon name="list" className="h-6 w-6" />
-        {items.length > 0 && (
-          <span
-            className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-clix"
-            aria-hidden="true"
-          />
+        {({ isActive }) => (
+          <>
+            {isActive && (
+              <motion.span
+                layoutId="mobile-nav-pill"
+                className="absolute inset-0 rounded-full bg-haze"
+                transition={SPRING_PILL}
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10 inline-flex">
+              <NavIcon name="list" className="h-6 w-6" />
+            </span>
+            {items.length > 0 && (
+              <motion.span
+                key={items.length}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                className="absolute right-2 top-1.5 z-10 h-2 w-2 rounded-full bg-clix"
+                aria-hidden="true"
+              />
+            )}
+          </>
         )}
       </NavLink>
     </nav>

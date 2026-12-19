@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { backdropUrl, stillUrl } from "../api/images";
 import { api } from "../api/endpoints";
@@ -8,6 +9,7 @@ import { useLanguage } from "../context/Language";
 import type { SeasonDetail, TvDetail } from "../api/tmdbTypes";
 import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import CastCard from "../components/CastCard";
 import MediaRow from "../components/MediaRow";
 import MoviePlayer from "../components/MoviePlayer";
@@ -28,6 +30,7 @@ import {
   formatYear,
 } from "../utils/format";
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
+import { EASE_OUT, listContainer, listItem, SPRING_PILL } from "../utils/motion";
 import { preferredTitle } from "../utils/title";
 import { pickTrailerKey } from "../utils/trailer";
 import { pickTitleLogo } from "../utils/artwork";
@@ -42,6 +45,7 @@ type SeasonView = {
 export default function TvDetail() {
   const { id } = useParams<{ id: string }>();
   const { lang, isEn, copy } = useLanguage();
+  const reducedMotion = usePrefersReducedMotion();
   const [searchParams] = useSearchParams();
   const initialSeason = searchParams.get("season");
   const initialEpisode = searchParams.get("episode");
@@ -312,23 +316,32 @@ export default function TvDetail() {
               type="button"
               aria-pressed={activeSection === item.id}
               onClick={() => setActiveSection(item.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night ${
-                activeSection === item.id
-                  ? "bg-[#0d0b1b] text-[#fbdb88]"
-                  : "text-[#fbdb88] hover:bg-night/10"
+              className={`relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-bold text-[#fbdb88] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night ${
+                activeSection === item.id ? "" : "hover:bg-night/10"
               }`}
             >
-              {item.label}
+              {activeSection === item.id && (
+                <motion.span
+                  layoutId="tv-tab-pill"
+                  className="absolute inset-0 rounded-full bg-[#0d0b1b]"
+                  transition={SPRING_PILL}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
             </button>
           ))}
         </div>
       </nav>
 
-      {activeSection === "musim" && <section
+      {activeSection === "musim" && <motion.section
         id="panel-musim"
         aria-labelledby="tab-musim"
         tabIndex={0}
         aria-label={copy.tv.seasonsSection}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-3 sm:px-6"
       >
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
@@ -392,16 +405,24 @@ export default function TvDetail() {
 
         {!seasonState.loading && !seasonState.error && seasonState.data && (
           <>
-            <ul className="mt-4 space-y-3 sm:mt-6 sm:space-y-5">
-              {seasonState.data.detail.episodes.map((episode) => (
-                <li key={episode.id}>
+            <motion.ul
+              key={`${show.id}-${seasonNumber}`}
+              variants={listContainer}
+              initial="hidden"
+              animate="show"
+              className="mt-4 space-y-3 sm:mt-6 sm:space-y-5"
+            >
+              {seasonState.data.detail.episodes.map((episode, index) => (
+                <motion.li key={episode.id} variants={listItem} custom={index}>
                   <button
                     type="button"
                     aria-pressed={activePlaybackSeason === seasonNumber && playbackEpisode === episode.episode_number}
                     onClick={() => {
                       if (seasonNumber !== null) setPlaybackSeason(seasonNumber);
                       setPlaybackEpisode(episode.episode_number);
-                      document.getElementById("movie-player")?.scrollIntoView({ behavior: "smooth" });
+                      document.getElementById("movie-player")?.scrollIntoView({
+                        behavior: reducedMotion ? "auto" : "smooth",
+                      });
                     }}
                     className={`grid w-full min-w-0 grid-cols-[minmax(100px,34%)_minmax(0,1fr)] items-start gap-3 rounded-card border p-2.5 text-left transition sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4 ${
                       activePlaybackSeason === seasonNumber && playbackEpisode === episode.episode_number
@@ -432,17 +453,20 @@ export default function TvDetail() {
                       )}
                     </span>
                   </button>
-                </li>
+                </motion.li>
               ))}
-            </ul>
+            </motion.ul>
           </>
         )}
-      </section>}
+      </motion.section>}
 
-      {activeSection === "sinopsis" && <section
+      {activeSection === "sinopsis" && <motion.section
         id="panel-sinopsis"
         aria-labelledby="tab-sinopsis"
         tabIndex={0}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="relative isolate overflow-hidden"
       >
         <div className="absolute inset-0 -z-10">
@@ -546,30 +570,36 @@ export default function TvDetail() {
             )}
           </div>
         </div>
-      </section>}
+      </motion.section>}
 
       {cast.length > 0 && activeSection === "pemeran" && (
-        <section
+        <motion.section
           id="panel-pemeran"
           aria-labelledby="tab-pemeran"
           tabIndex={0}
           aria-label={copy.tv.castSection}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: EASE_OUT }}
           className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
         >
           <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.mainCast}</h2>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {cast.slice(0, 12).map((person, index) => (
-              <CastCard key={`${person.id}-${index}`} person={person} />
+              <CastCard key={`${person.id}-${index}`} person={person} index={index} />
             ))}
           </ul>
-        </section>
+        </motion.section>
       )}
 
-      {activeSection === "produksi" && <section
+      {activeSection === "produksi" && <motion.section
         id="panel-produksi"
         aria-labelledby="tab-produksi"
         tabIndex={0}
         aria-label={copy.tv.productionInfo}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.productionInfo}</h2>
@@ -609,17 +639,20 @@ export default function TvDetail() {
             </div>
           )}
         </dl>
-      </section>}
+      </motion.section>}
 
-      {activeSection === "serupa" && <div
+      {activeSection === "serupa" && <motion.div
         id="panel-serupa"
         aria-labelledby="tab-serupa"
         tabIndex={0}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
         className="mt-8 scroll-mt-36"
       >
         <MediaRow title={copy.tv.similar} items={similarItems} loading={state.loading} error={null} />
         <MediaRow title={copy.tv.recommended} items={recommendedItems} loading={state.loading} error={null} />
-      </div>}
+      </motion.div>}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { toMediaItem } from "../api/transform";
@@ -11,6 +12,7 @@ import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import MediaCard from "../components/MediaCard";
 import { GridSkeleton } from "../components/Skeleton";
+import { listContainer, listItem } from "../utils/motion";
 
 interface ResolvedEntry {
   watch: WatchItem;
@@ -102,9 +104,14 @@ export default function MyList() {
           <p className="mt-2 text-sm text-mist">
             {items.length} {items.length === 1 ? "title" : "titles"} saved on this device.
           </p>
-          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4">
-            {entries.map(({ watch, media }) => (
-              <li key={`${watch.mediaType}-${watch.id}`}>
+          <motion.ul
+            variants={listContainer}
+            initial="hidden"
+            animate="show"
+            className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4"
+          >
+            {entries.map(({ watch, media }, index) => (
+              <motion.li key={`${watch.mediaType}-${watch.id}`} variants={listItem} custom={index}>
                 {media ? (
                   <MediaCard item={media} />
                 ) : (
@@ -124,9 +131,9 @@ export default function MyList() {
                     </button>
                   </div>
                 )}
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
         </>
       )}
     </div>

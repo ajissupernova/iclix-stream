@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { motion } from "motion/react";
+import { EASE_OUT } from "../utils/motion";
 
 interface Props {
   title: string;
@@ -8,7 +10,12 @@ interface Props {
 
 export default function EmptyState({ title, description, action }: Props) {
   return (
-    <div className="panel mt-8 px-6 py-10 text-center">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: EASE_OUT }}
+      className="panel mt-8 px-6 py-10 text-center"
+    >
       <svg
         viewBox="0 0 48 48"
         className="mx-auto h-10 w-10 text-haze"
@@ -23,6 +30,6 @@ export default function EmptyState({ title, description, action }: Props) {
       <h2 className="mt-4 text-balance font-display text-xl font-bold text-paper">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-mist">{description}</p>
       {action && <div className="mt-5">{action}</div>}
-    </div>
+    </motion.div>
   );
 }

@@ -1,8 +1,11 @@
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
+import { listContainer, listItem } from "../utils/motion";
 
+const MotionLink = motion.create(Link);
 const MAX_GENRES = 12;
 
 /**
@@ -50,15 +53,25 @@ export default function GenreStrip() {
           {copy.common.seeAll}
         </Link>
       </div>
-      <ul className="no-scrollbar mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0">
-        {genres.map((genre) => (
-          <li key={genre.id}>
-            <Link to={`/catalog?genre=${genre.id}`} className="chip chip-idle">
+      <motion.ul
+        variants={listContainer}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, amount: "some" }}
+        className="no-scrollbar mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-4 sm:flex-wrap sm:overflow-visible sm:pb-0"
+      >
+        {genres.map((genre, index) => (
+          <motion.li key={genre.id} variants={listItem} custom={index}>
+            <MotionLink
+              to={`/catalog?genre=${genre.id}`}
+              whileTap={{ scale: 0.96 }}
+              className="chip chip-idle"
+            >
               {genre.name}
-            </Link>
-          </li>
+            </MotionLink>
+          </motion.li>
         ))}
-      </ul>
+      </motion.ul>
     </section>
   );
 }

@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { backdropUrl, logoUrl, posterUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { EASE_OUT, listContainer, listItem } from "../utils/motion";
 import { removeWatchProgressTitle, type WatchProgress } from "../utils/watchProgress";
 import TmdbImage from "./TmdbImage";
+
+const MotionLink = motion.create(Link);
 
 function groupByTitle(items: WatchProgress[]): WatchProgress[] {
   const latest = new Map<string, WatchProgress>();
@@ -17,6 +22,7 @@ function groupByTitle(items: WatchProgress[]): WatchProgress[] {
 
 export default function ContinueWatchingRow({ items }: { items: WatchProgress[] }) {
   const { copy } = useLanguage();
+  const reducedMotion = usePrefersReducedMotion();
   const scroller = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -50,7 +56,10 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
 
   if (!entries.length) return null;
   const scrollBy = (direction: -1 | 1) =>
-    scroller.current?.scrollBy({ left: direction * scroller.current.clientWidth * 0.8, behavior: "smooth" });
+    scroller.current?.scrollBy({
+      left: direction * scroller.current.clientWidth * 0.8,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
 
   return (
     <section aria-label={copy.home.continueWatching} className="py-5 sm:py-8">
@@ -80,8 +89,15 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
             </button>
           </div>
         </div>
-        <ul ref={scroller} className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4">
-          {entries.map((item) => {
+        <motion.ul
+          ref={scroller}
+          variants={listContainer}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: "some" }}
+          className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4"
+        >
+          {entries.map((item, index) => {
             const itemKey = `${item.type}:${item.contentId}`;
             const percent = item.duration > 0
               ? Math.min(100, Math.floor((item.currentTime / item.duration) * 100))
@@ -90,11 +106,19 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
               ? `/movie/${item.contentId}?t=${Math.floor(item.currentTime)}&autoplay=1`
               : `/series/${item.contentId}?season=${item.seasonNumber}&episode=${item.episodeNumber}&t=${Math.floor(item.currentTime)}&autoplay=1`;
             return (
-              <li key={itemKey} className="relative w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80">
-                <Link
+              <motion.li
+                key={itemKey}
+                variants={listItem}
+                custom={index}
+                className="relative w-[min(78vw,18rem)] shrink-0 snap-start sm:w-72 lg:w-80"
+              >
+                <MotionLink
                   to={href}
                   aria-label={`${item.title}${item.type === "series" ? `, ${copy.home.episodeLabel(item.seasonNumber ?? 0, item.episodeNumber ?? 0)}` : ""}, ${percent}%`}
-                  className="group block rounded-card transition-transform duration-200 ease-out hover:-translate-y-1 focus-visible:-translate-y-1"
+                  whileHover={{ y: -4 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                  className="group block rounded-card"
                 >
                   <div className="relative aspect-video overflow-hidden rounded-card bg-dusk ring-1 ring-paper/10 transition group-hover:shadow-raise group-hover:ring-paper/30">
                     <div className="absolute inset-0 transition-transform duration-200 group-hover:scale-[1.03]">
@@ -133,9 +157,15 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                     </span>
                   </div>
                   <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label={copy.home.watchProgress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                    <span className="block h-full rounded-full bg-clix" style={{ width: `${percent}%` }} />
+                    <motion.span
+                      className="block h-full origin-left rounded-full bg-clix"
+                      style={{ width: `${percent}%` }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.45, ease: EASE_OUT }}
+                    />
                   </span>
-                </Link>
+                </MotionLink>
                 <div className="absolute right-2 top-2">
                   <button
                     type="button"
@@ -149,29 +179,37 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                       <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
                     </svg>
                   </button>
-                  {openMenu === itemKey && (
-                    <div className="absolute right-0 top-12 z-10 min-w-52 rounded-lg border border-line bg-dusk p-1 shadow-raise">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          removeWatchProgressTitle(item.type, item.contentId);
-                          setOpenMenu(null);
-                        }}
-                        className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm text-red-400 transition hover:bg-red-500/10 hover:text-red-300 active:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-clix"
+                  <AnimatePresence>
+                    {openMenu === itemKey && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                        transition={{ duration: 0.16, ease: EASE_OUT }}
+                        className="absolute right-0 top-12 z-10 min-w-52 origin-top-right rounded-lg border border-line bg-dusk p-1 shadow-raise"
                       >
-                        <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                          <circle cx="10" cy="10" r="8" />
-                          <path d="m7.5 7.5 5 5m0-5-5 5" strokeLinecap="round" />
-                        </svg>
-                        {copy.home.removeFromContinueWatching}
-                      </button>
-                    </div>
-                  )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeWatchProgressTitle(item.type, item.contentId);
+                            setOpenMenu(null);
+                          }}
+                          className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm text-red-400 transition hover:bg-red-500/10 hover:text-red-300 active:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-clix"
+                        >
+                          <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                            <circle cx="10" cy="10" r="8" />
+                            <path d="m7.5 7.5 5 5m0-5-5 5" strokeLinecap="round" />
+                          </svg>
+                          {copy.home.removeFromContinueWatching}
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-              </li>
+              </motion.li>
             );
           })}
-        </ul>
+        </motion.ul>
       </div>
     </section>
   );

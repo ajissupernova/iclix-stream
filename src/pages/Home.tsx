@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { pageToItems } from "../api/transform";
@@ -17,6 +18,7 @@ import { HeroSkeleton } from "../components/Skeleton";
 import ContinueWatchingRow, { ContinueWatchingSkeleton } from "../components/ContinueWatchingRow";
 import { getWatchProgress, saveWatchProgress, type WatchProgress } from "../utils/watchProgress";
 import { pickTitleLogo } from "../utils/artwork";
+import { EASE_OUT } from "../utils/motion";
 
 function itemsOf<T extends { id: number }>(state: UseApiState<TmdbPage<T>>, mediaType: "movie" | "tv", limit = 15) {
   return pageToItems(state.data, mediaType, limit);
@@ -197,9 +199,15 @@ export default function Home() {
   return (
     <>
       {siteContentLoaded && siteContent.announcement.enabled && siteContent.announcement.text && (
-        <aside className="border-b border-line bg-dusk px-4 py-3 text-center text-sm text-paper" role="status">
+        <motion.aside
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: EASE_OUT }}
+          className="border-b border-line bg-dusk px-4 py-3 text-center text-sm text-paper"
+          role="status"
+        >
           {siteContent.announcement.text}
-        </aside>
+        </motion.aside>
       )}
       {siteContentLoaded && showHero && <HeroCarousel items={hero.items} />}
       {homeContentReady && (watchProgressLoading ? (
@@ -245,7 +253,14 @@ export default function Home() {
               return <CollectionRail key={`collection-rail-${section.id}`} collections={tileCollections} />;
             }
             return (
-              <section key={section.id} className="collection-banner-bleed">
+              <motion.section
+                key={section.id}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.35, ease: EASE_OUT }}
+                className="collection-banner-bleed"
+              >
                 <Link to={`/collection/${collection.slug}`} className="collection-banner group relative isolate flex items-center bg-dusk">
                   {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1600" height="600" loading="lazy" decoding="async" className="collection-banner__backdrop absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />}
                   <span className="collection-banner__shade absolute inset-0" aria-hidden="true" />
@@ -255,7 +270,7 @@ export default function Home() {
                     <span className="collection-banner__cta mt-5 inline-flex min-h-11 items-center rounded-lg bg-clix px-5 text-sm font-semibold text-paper transition hover:brightness-110 active:scale-[0.98]">Lihat koleksi</span>
                   </span>
                 </Link>
-              </section>
+              </motion.section>
             );
           }
           const key = section.key;

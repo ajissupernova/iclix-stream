@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import { posterUrl, profileUrl } from "../api/images";
 import { api } from "../api/endpoints";
@@ -6,11 +7,13 @@ import type { PersonCreditItem } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import Breadcrumbs from "../components/Breadcrumbs";
 import TmdbImage from "../components/TmdbImage";
 import { DetailSkeleton } from "../components/Skeleton";
 import { errorMessage } from "../utils/errors";
 import { formatDate, formatDepartment, formatJob, formatYear } from "../utils/format";
+import { EASE_OUT, listContainer, listItem } from "../utils/motion";
 import { preferredTitle } from "../utils/title";
 
 interface CreditEntry {
@@ -161,7 +164,12 @@ export default function PersonDetail() {
           </svg>
         </Link>
 
-        <div className="relative z-10 px-5 pb-8 text-center sm:col-start-2 sm:row-start-1 sm:px-0 sm:py-4 sm:text-left">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.32, ease: EASE_OUT }}
+          className="relative z-10 px-5 pb-8 text-center sm:col-start-2 sm:row-start-1 sm:px-0 sm:py-4 sm:text-left"
+        >
           <div className="hidden sm:block">
             <Breadcrumbs
               items={[
@@ -195,7 +203,7 @@ export default function PersonDetail() {
               <dt className="mt-1 text-xs text-paper/75 sm:text-sm">{copy.person.knownFor}</dt>
             </div>
           </dl>
-        </div>
+        </motion.div>
       </section>
 
       <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)] md:gap-12">
@@ -249,7 +257,7 @@ function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
         <p className="mt-3 text-sm text-mist">{copy.person.noMovieCredits}</p>
       ) : (
         <CreditRail label={copy.person.knownFor}>
-          {entries.map((item) => {
+          {entries.map((item, index) => {
             const title = preferredTitle(
               item.title || item.name || "",
               item.original_title || item.original_name || "",
@@ -257,7 +265,14 @@ function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
             );
             const isTv = Boolean(item.first_air_date);
             return (
-              <li key={`${isTv ? "tv" : "movie"}-${item.id}`} className="w-24 shrink-0 snap-start sm:w-32">
+              <motion.li
+                key={`${isTv ? "tv" : "movie"}-${item.id}-${index}`}
+                variants={listItem}
+                custom={index}
+                whileHover={{ y: -3 }}
+                transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                className="w-24 shrink-0 snap-start sm:w-32"
+              >
                 <Link
                   to={isTv ? `/series/${item.id}` : `/movie/${item.id}`}
                   className="group block rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -272,7 +287,7 @@ function KnownForRow({ entries }: { entries: PersonCreditItem[] }) {
                     {title}
                   </span>
                 </Link>
-              </li>
+              </motion.li>
             );
           })}
         </CreditRail>
@@ -310,8 +325,15 @@ function CreditPosterRow({
             <section key={groupName} aria-label={groupName} className="mt-7">
               <h3 className="font-display text-lg font-semibold tracking-tight">{groupName}</h3>
               <CreditRail label={groupName}>
-                {groupEntries.map((entry) => (
-                  <li key={`${entry.item.id}-${entry.role}-${entry.date}`} className="w-36 shrink-0 snap-start sm:w-44">
+                {groupEntries.map((entry, index) => (
+                  <motion.li
+                    key={`${entry.item.id}-${entry.role}-${entry.date}-${index}`}
+                    variants={listItem}
+                    custom={index}
+                    whileHover={{ y: -3 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                    className="w-36 shrink-0 snap-start sm:w-44"
+                  >
                     <Link
                       to={entry.item.first_air_date ? `/series/${entry.item.id}` : `/movie/${entry.item.id}`}
                       className="group block min-h-11 rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -339,7 +361,7 @@ function CreditPosterRow({
                           .join(" · ")}
                       </span>
                     </Link>
-                  </li>
+                  </motion.li>
                 ))}
               </CreditRail>
             </section>
@@ -352,6 +374,7 @@ function CreditPosterRow({
 
 function CreditRail({ label, children }: { label: string; children: ReactNode }) {
   const { copy } = useLanguage();
+  const reducedMotion = usePrefersReducedMotion();
   const scroller = useRef<HTMLUListElement>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
   const [atStart, setAtStart] = useState(true);
@@ -376,14 +399,26 @@ function CreditRail({ label, children }: { label: string; children: ReactNode })
 
   const scrollBy = (direction: -1 | 1) => {
     const element = scroller.current;
-    if (element) element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: "smooth" });
+    if (element) {
+      element.scrollBy({
+        left: direction * element.clientWidth * 0.8,
+        behavior: reducedMotion ? "auto" : "smooth",
+      });
+    }
   };
 
   return (
     <div className="relative mt-3">
-      <ul ref={scroller} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:gap-4">
+      <motion.ul
+        ref={scroller}
+        variants={listContainer}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, amount: "some" }}
+        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:gap-4"
+      >
         {children}
-      </ul>
+      </motion.ul>
       {hasOverflow && (
         <div className="absolute -top-12 right-0 hidden gap-2 sm:flex">
           <button
