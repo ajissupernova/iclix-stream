@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -366,6 +367,7 @@ export function MobileNavSearch() {
   const location = useLocation();
   const [query, setQuery] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -375,9 +377,14 @@ export function MobileNavSearch() {
   const hasQuery = search.trimmed.length > 0;
   const showPanel = panelOpen && hasQuery;
 
+  useLayoutEffect(() => {
+    if (expanded) inputRef.current?.focus();
+  }, [expanded]);
+
   useEffect(() => {
     setQuery("");
     setPanelOpen(false);
+    setExpanded(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -387,19 +394,25 @@ export function MobileNavSearch() {
         setPanelOpen(false);
         return;
       }
+      if (event.key === "Escape" && expanded) {
+        event.preventDefault();
+        setExpanded(false);
+        setQuery("");
+        return;
+      }
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       if (window.matchMedia("(min-width: 1024px)").matches) return;
-      if (!inputRef.current || inputRef.current.offsetParent === null) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       event.preventDefault();
-      inputRef.current?.focus();
+      if (inputRef.current) inputRef.current.focus();
+      else setExpanded(true);
       setPanelOpen(true);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [panelOpen]);
+  }, [panelOpen, expanded]);
 
   useEffect(() => {
     if (!panelOpen) return;
@@ -407,10 +420,11 @@ export function MobileNavSearch() {
       const target = event.target as Node | null;
       if (target && rootRef.current?.contains(target)) return;
       setPanelOpen(false);
+      if (!query.trim()) setExpanded(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [panelOpen]);
+  }, [panelOpen, query]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -425,14 +439,15 @@ export function MobileNavSearch() {
         const next = event.relatedTarget as Node | null;
         if (next && rootRef.current && !rootRef.current.contains(next)) setPanelOpen(false);
       }}
-      className="relative z-20 ml-auto min-w-0 flex-1 sm:w-64 sm:flex-none lg:hidden"
+      className="relative z-20 ml-auto flex min-w-0 flex-1 justify-end sm:w-64 sm:flex-none lg:hidden"
     >
-      <form
-        role="search"
-        aria-label={copy.search.label}
-        onSubmit={submit}
-        className="flex min-h-11 items-center rounded-full border border-line bg-dusk pl-3 pr-0.5 transition focus-within:border-mist/60 focus-within:ring-2 focus-within:ring-mist/20"
-      >
+      {expanded ? (
+        <form
+          role="search"
+          aria-label={copy.search.label}
+          onSubmit={submit}
+          className="flex w-full min-h-11 items-center rounded-full border border-line bg-dusk pl-3 pr-0.5 transition focus-within:border-mist/60 focus-within:ring-2 focus-within:ring-mist/20"
+        >
         <label
           htmlFor={inputId}
           className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-mist"
@@ -474,7 +489,7 @@ export function MobileNavSearch() {
           autoComplete="off"
           spellCheck={false}
           aria-controls={showPanel ? panelId : undefined}
-          className="ml-2 min-w-0 flex-1 bg-transparent py-2 pr-1 text-sm text-paper placeholder:text-mist focus-visible:outline-none"
+          className="ml-2 min-w-0 flex-1 bg-transparent py-2 pr-1 text-base text-paper placeholder:text-mist focus-visible:outline-none"
         />
         {query && (
           <button
@@ -499,7 +514,29 @@ export function MobileNavSearch() {
             </svg>
           </button>
         )}
-      </form>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          aria-label={copy.search.label}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-dusk text-mist transition hover:border-lineStrong hover:text-paper active:scale-95"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+        </button>
+      )}
       <AnimatePresence initial={false}>
         {showPanel && (
           <SearchResultsPanel
