@@ -5,7 +5,7 @@ import EmptyState from "../components/EmptyState";
 import SportsSpotlight from "../components/SportsSpotlight";
 import { HeroSkeleton, MediaRowSkeleton } from "../components/Skeleton";
 import { getSportsEvents } from "../services/sports/sportsApi";
-import { DEFAULT_SITE_CONTENT, type SportsLeagueSection, type SportsSpotlightConfig } from "../api/siteConfig";
+import { DEFAULT_SITE_CONTENT, type SportsLeague, type SportsLeagueSection, type SportsSpotlightConfig } from "../api/siteConfig";
 import { SPORTS, type SportsEvent, type Sport } from "../services/sports/sportsTypes";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
@@ -193,7 +193,7 @@ export function SportsPage() {
 
 export function SportsLeaguePage() {
   const { slug = "" } = useParams();
-  const [league, setLeague] = useState<{ title: string; competition: string; logoUrl: string; backdropUrl: string } | null>(null);
+  const [league, setLeague] = useState<SportsLeague | null>(null);
   const [events, setEvents] = useState<SportsEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -225,15 +225,17 @@ export function SportsLeaguePage() {
   }, [slug]);
 
   return <main className="sports-page min-h-screen">
-    <Link to="/sports" className="mx-auto block max-w-7xl px-4 pt-24 text-sm text-mist underline-offset-4 hover:text-paper hover:underline sm:px-6 sm:pt-28">Sports</Link>
     {loading ? <div role="status" aria-busy="true" className="mx-auto max-w-7xl px-4 py-10"><SectionHeading title="Loading league" /><MediaRowSkeleton count={4} landscape /></div>
       : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
-        <header className="relative isolate mt-5 flex min-h-[18rem] items-end overflow-hidden bg-dusk sm:min-h-[26rem]">
-          {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1600" height="700" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />}
-          <span className="absolute inset-0 -z-10 bg-gradient-to-t from-night/90 via-night/40 to-night/10" aria-hidden="true" />
-          <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-12">
-            {league.logoUrl ? <h1><img src={league.logoUrl} alt={league.title} width="500" height="160" className="max-h-32 max-w-[min(100%,32rem)] object-contain object-left" /></h1> : <h1 className="font-display text-4xl font-bold sm:text-6xl">{league.title}</h1>}
+        <header className="relative isolate flex min-h-[24rem] items-end overflow-hidden border-b border-line bg-dusk sm:aspect-[1.6/1] sm:min-h-0 lg:aspect-[2.4/1]">
+          {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1600" height="600" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />}
+          <span className="absolute inset-0 -z-10 bg-gradient-to-t from-night/80 via-night/35 to-night/10" aria-hidden="true" />
+          <span className="absolute inset-y-0 left-0 -z-10 w-full bg-gradient-to-r from-night/25 via-transparent to-transparent" aria-hidden="true" />
+          <div className="mx-auto w-full max-w-7xl px-4 pb-7 pt-24 sm:px-6 sm:pb-14 sm:pt-20">
+            {league.logoUrl ? <h1 className="mt-3 sm:mt-5"><img src={league.logoUrl} alt={league.title} width="500" height="160" className="max-h-[clamp(4.5rem,16vw,14rem)] max-w-[min(100%,38rem)] object-contain object-left" /></h1> : <h1 className="mt-3 max-w-4xl font-display text-3xl font-extrabold sm:mt-5 sm:text-6xl lg:text-7xl">{league.title}</h1>}
+            {league.description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-paper/90 sm:mt-4 sm:text-base">{league.description}</p>}
+            <p className="mt-3 text-sm text-paper/90 sm:mt-4">{events.length} live or upcoming matches</p>
           </div>
         </header>
         <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">

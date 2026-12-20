@@ -83,6 +83,7 @@ export interface SportsSpotlightConfig {
   id: string;
   type: "league" | "live-event";
   title: string;
+  description: string;
   leagueId: string;
   leagueUrl: string;
   eventId: string;
@@ -94,6 +95,7 @@ export interface SportsLeague {
   slug: string;
   title: string;
   competition: string;
+  description: string;
   backdropUrl: string;
   logoUrl: string;
 }

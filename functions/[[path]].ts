@@ -147,6 +147,7 @@ function normalize(content: Content): Content {
       id: typeof slide.id === "string" ? slide.id : crypto.randomUUID(),
       type: slide.type === "live-event" ? "live-event" : "league",
       title: typeof slide.title === "string" ? slide.title : "",
+      description: typeof slide.description === "string" ? slide.description : "",
       leagueId: typeof slide.leagueId === "string" ? slide.leagueId : "",
       leagueUrl: typeof slide.leagueUrl === "string" ? slide.leagueUrl : "",
       eventId: typeof slide.eventId === "string" ? slide.eventId : "",
@@ -154,7 +155,10 @@ function normalize(content: Content): Content {
     })) : [],
     sportsLeagueSections: Array.isArray(content.sportsLeagueSections) ? content.sportsLeagueSections.map((section: any) => ({
       ...section,
-      leagues: Array.isArray(section.leagues) ? section.leagues : [],
+      leagues: Array.isArray(section.leagues) ? section.leagues.map((league: any) => ({
+        ...league,
+        description: typeof league.description === "string" ? league.description : "",
+      })) : [],
     })) : [],
     catalogSpotlight: content.catalogSpotlight ?? [],
     seriesSpotlight: content.seriesSpotlight ?? [],
@@ -366,6 +370,7 @@ function validContent(value: unknown): value is Content {
       slide && typeof slide.id === "string" && slide.id.length <= 100 &&
       ["league", "live-event"].includes(slide.type) &&
       typeof slide.title === "string" && slide.title.length <= 160 &&
+      typeof slide.description === "string" && slide.description.length <= 1000 &&
       typeof slide.leagueId === "string" && slide.leagueId.length <= 100 &&
       typeof slide.leagueUrl === "string" && slide.leagueUrl.length <= 2048 &&
       validDestination(slide.leagueUrl) &&
@@ -379,6 +384,7 @@ function validContent(value: unknown): value is Content {
         typeof league.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(league.slug) &&
         typeof league.title === "string" && league.title.trim() && league.title.length <= 120 &&
         typeof league.competition === "string" && league.competition.length <= 160 &&
+        typeof league.description === "string" && league.description.length <= 1000 &&
         validUrl(league.logoUrl) && validUrl(league.backdropUrl))) &&
     validTitles(content.spotlight.titleIds, 10) && validTitles(content.catalogSpotlight ?? [], 10) &&
     validTitles(content.seriesSpotlight ?? [], 10) && Array.isArray(content.homeSections) && content.homeSections.length <= 40 &&

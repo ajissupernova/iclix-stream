@@ -1396,6 +1396,9 @@ export default function Admin() {
                       {item.type === "league" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">League collection URL
                         <input type="text" required value={item.leagueUrl} onChange={(event) => update({ leagueUrl: event.target.value })} placeholder="/sports/league/premier-league" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                       </label>}
+                      {item.type === "league" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">League description
+                        <textarea value={item.description} maxLength={1000} onChange={(event) => update({ description: event.target.value })} rows={3} placeholder="Short description shown in the spotlight" className="rounded-lg border border-lineStrong bg-night px-3 py-2 font-normal" />
+                      </label>}
                       {item.type === "live-event" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">Event ID
                         <input value={item.eventId} onChange={(event) => update({ eventId: event.target.value })} placeholder="ID pertandingan dari provider" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                       </label>}
@@ -1403,7 +1406,7 @@ export default function Admin() {
                     </div>
                   </section>;
                 })}
-                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", leagueId: "", leagueUrl: "", eventId: "", backdropUrl: "" }] })}>Add spotlight</button>}
+                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", description: "", leagueId: "", leagueUrl: "", eventId: "", backdropUrl: "" }] })}>Add spotlight</button>}
                 {content.sportsSpotlight.length === 0 && <p className="text-sm text-mist">Belum ada slide spotlight.</p>}
               </div>
             </Panel>
@@ -1437,6 +1440,9 @@ export default function Admin() {
                           <label className="grid gap-1.5 text-sm font-semibold">Competition name in event data
                             <input value={league.competition} onChange={(event) => updateLeague({ competition: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
+                          <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">League description
+                            <textarea value={league.description} maxLength={1000} onChange={(event) => updateLeague({ description: event.target.value })} rows={3} className="rounded-lg border border-lineStrong bg-night px-3 py-2 font-normal" />
+                          </label>
                           <label className="grid gap-1.5 text-sm font-semibold">Page URL
                             <input value={league.slug} onChange={(event) => updateLeague({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
@@ -1445,7 +1451,7 @@ export default function Admin() {
                         </div>
                       </div>;
                     })}
-                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", backdropUrl: "", logoUrl: "" }] })}>Add league card</button>
+                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", description: "", backdropUrl: "", logoUrl: "" }] })}>Add league card</button>
                   </div>
                 </Panel>;
               })}
