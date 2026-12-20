@@ -76,7 +76,7 @@ function withCollectionGroups(content: SiteContent): SiteContent {
     collectionGroups: content.collectionGroups ?? [],
     catalogSpotlight: content.catalogSpotlight ?? [],
     seriesSpotlight: content.seriesSpotlight ?? [],
-    sportsSpotlight: content.sportsSpotlight ?? DEFAULT_SITE_CONTENT.sportsSpotlight,
+    sportsSpotlight: Array.isArray(content.sportsSpotlight) ? content.sportsSpotlight : [],
   };
 }
 
@@ -1363,36 +1363,37 @@ export default function Admin() {
           {activeTab === "spotlight-sports" && (
             <Panel>
               <h2 className="font-display text-xl font-bold">Sports spotlight</h2>
-              <p className="mt-1 text-sm text-mist">A blank title keeps the event title. A blank backdrop uses the event thumbnail when available. Upload a JPG, PNG, or WebP image for a custom backdrop.</p>
-              <div className="mt-5 grid gap-4 lg:grid-cols-2">
-                <label className="block text-sm font-semibold">Spotlight title
-                  <input
-                    value={content.sportsSpotlight.title}
-                    maxLength={160}
-                    onChange={(event) => updateContent({ ...content, sportsSpotlight: { ...content.sportsSpotlight, title: event.target.value } })}
-                    placeholder="Use event title"
-                    className="mt-2 min-h-11 w-full rounded-lg border border-lineStrong bg-night px-3 font-normal"
-                  />
-                </label>
-                <div>
-                  <ImageUploadField
-                    label="Backdrop image"
-                    value={content.sportsSpotlight.backdropUrl}
-                    hint="JPG, PNG, or WebP. 3 MB maximum."
-                    onChange={(backdropUrl) => updateContent({
-                      ...content,
-                      sportsSpotlight: { ...content.sportsSpotlight, backdropUrl },
-                    })}
-                  />
-                </div>
-                <label className="block text-sm font-semibold lg:col-span-2">Watch button destination
-                  <input
-                    value={content.sportsSpotlight.destinationUrl}
-                    onChange={(event) => updateContent({ ...content, sportsSpotlight: { ...content.sportsSpotlight, destinationUrl: event.target.value } })}
-                    placeholder="/sports/watch/event-id or https://example.com/watch"
-                    className="mt-2 min-h-11 w-full rounded-lg border border-lineStrong bg-night px-3 font-normal"
-                  />
-                </label>
+              <p className="mt-1 text-sm text-mist">Tambahkan sampai 5 slide. League menampilkan kompetisi, Live Events menampilkan pertandingan tertentu.</p>
+              <div className="mt-5 space-y-5">
+                {content.sportsSpotlight.map((item, index) => {
+                  const update = (changes: Partial<typeof item>) => updateContent({
+                    ...content,
+                    sportsSpotlight: content.sportsSpotlight.map((slide) => slide.id === item.id ? { ...slide, ...changes } : slide),
+                  });
+                  return <section key={item.id} className="rounded-panel border border-line p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h3 className="font-semibold">Slide {index + 1}</h3>
+                      <button type="button" className="btn-quiet text-red-200" onClick={() => updateContent({ ...content, sportsSpotlight: content.sportsSpotlight.filter((slide) => slide.id !== item.id) })}>Remove</button>
+                    </div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <label className="grid gap-1.5 text-sm font-semibold">Kategori
+                        <select value={item.type} onChange={(event) => update({ type: event.target.value as typeof item.type })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal">
+                          <option value="league">League</option><option value="live-event">Live Events</option>
+                        </select>
+                      </label>
+                      <label className="grid gap-1.5 text-sm font-semibold">{item.type === "league" ? "Nama kompetisi" : "Judul event"}
+                        <input value={item.type === "league" ? item.competition : item.title} maxLength={160} onChange={(event) => update(item.type === "league" ? { competition: event.target.value } : { title: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                      </label>
+                      {item.type === "live-event" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">Event ID
+                        <input value={item.eventId} onChange={(event) => update({ eventId: event.target.value })} placeholder="ID pertandingan dari provider" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                      </label>}
+                      <ImageUploadField label="Backdrop image" value={item.backdropUrl} hint="JPG, PNG, or WebP. 3 MB maximum." onChange={(backdropUrl) => update({ backdropUrl })} />
+                      {item.type === "league" && <ImageUploadField label="League logo" value={item.logoUrl} hint="JPG, PNG, or WebP. 3 MB maximum." onChange={(logoUrl) => update({ logoUrl })} />}
+                    </div>
+                  </section>;
+                })}
+                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", competition: "", eventId: "", backdropUrl: "", logoUrl: "" }] })}>Add spotlight</button>}
+                {content.sportsSpotlight.length === 0 && <p className="text-sm text-mist">Belum ada slide spotlight.</p>}
               </div>
             </Panel>
           )}

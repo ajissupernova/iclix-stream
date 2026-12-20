@@ -60,7 +60,7 @@ export function SportsPage() {
   const [query, setQuery] = useState("");
   const [sport, setSport] = useState<Sport | "all">("all");
   const [status, setStatus] = useState<"all" | "live" | "upcoming">("all");
-  const [spotlightConfig, setSpotlightConfig] = useState<SportsSpotlightConfig>(DEFAULT_SITE_CONTENT.sportsSpotlight);
+  const [spotlightConfig, setSpotlightConfig] = useState<SportsSpotlightConfig[]>(DEFAULT_SITE_CONTENT.sportsSpotlight);
   useDocumentTitle("Sports");
 
   const load = useCallback(async (refresh = false) => {
@@ -83,7 +83,7 @@ export function SportsPage() {
       .then((response) => response.ok ? response.json() : null)
       .then((result) => {
         const config = result?.content?.sportsSpotlight;
-        if (config && typeof config.title === "string" && typeof config.backdropUrl === "string" && typeof config.destinationUrl === "string") {
+        if (Array.isArray(config)) {
           setSpotlightConfig(config);
         }
       })
@@ -99,10 +99,6 @@ export function SportsPage() {
       return textMatch && (sport === "all" || event.sport === sport) && (status === "all" || event.status === status);
     });
   }, [events, query, sport, status]);
-  const spotlight = useMemo(() => [...filtered].sort((a, b) => {
-    const order = { live: 0, upcoming: 1, ended: 2 };
-    return order[a.status] - order[b.status] || (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER);
-  }).filter((event) => event.status !== "ended").slice(0, 5), [filtered]);
   const live = filtered.filter((event) => event.status === "live");
   const upcoming = filtered.filter((event) => event.status === "upcoming").sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER));
   const competitions = [...new Set(filtered.map((event) => event.competition || event.league).filter(Boolean))];
@@ -112,7 +108,7 @@ export function SportsPage() {
       {loading ? (
         <div role="status" aria-label="Loading sports spotlight" aria-busy="true"><HeroSkeleton /></div>
       ) : (
-        <SportsSpotlight events={spotlight} config={spotlightConfig} />
+        <SportsSpotlight events={events} config={spotlightConfig} />
       )}
       <div className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         {loading && (
@@ -127,6 +123,26 @@ export function SportsPage() {
             <button type="button" className="btn-secondary mt-3" onClick={() => void load(true)}>Retry</button>
           </div>
         )}
+
+        {!loading && !error && spotlightConfig.some((slide) => slide.type === "league") && <section aria-labelledby="football-leagues-title" className="py-5 sm:py-8">
+          <div className="mb-4"><SectionHeading id="football-leagues-title" title="Football League" /></div>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {spotlightConfig.filter((slide) => slide.type === "league").map((league) => {
+              const matches = events.filter((event) => event.sport === "Football" && (event.competition || event.league).toLocaleLowerCase() === league.competition.trim().toLocaleLowerCase());
+              return <article key={league.id} className="overflow-hidden rounded-panel border border-line bg-dusk">
+                <button type="button" onClick={() => setQuery(league.competition)} aria-label={`Show ${league.competition} matches`} className="group relative flex aspect-video w-full items-center justify-center overflow-hidden bg-night p-5 text-left">
+                  {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform group-hover:scale-[1.03]" />}
+                  <span className="absolute inset-0 bg-night/55" aria-hidden="true" />
+                  {league.logoUrl ? <img src={league.logoUrl} alt={league.competition} width="500" height="160" loading="lazy" className="relative max-h-full max-w-full object-contain" /> : <span className="relative font-display text-xl font-bold">{league.competition}</span>}
+                </button>
+                <div className="p-4"><h3 className="font-display text-lg font-bold">{league.competition}</h3><p className="mt-1 text-sm text-mist">{matches.length} matches</p>
+                  {matches.length > 0 && <div className="mt-4 grid gap-5 sm:grid-cols-2">{matches.map((event) => <EventCard key={event.id} event={event} />)}</div>}
+                  {matches.length === 0 && <p className="mt-3 text-sm text-mist">Belum ada pertandingan untuk kompetisi ini.</p>}
+                </div>
+              </article>;
+            })}
+          </div>
+        </section>}
 
         <section aria-labelledby="sports-categories-title" className="py-5 sm:py-8">
           <div className="mb-4 flex items-end justify-between gap-3">
