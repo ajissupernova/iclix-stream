@@ -100,6 +100,7 @@ export interface SportsLeague {
   competition: string;
   description: string;
   backdropUrl: string;
+  mobileBackdropUrl: string;
   logoUrl: string;
 }
 

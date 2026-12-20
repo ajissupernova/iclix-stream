@@ -1455,10 +1455,11 @@ export default function Admin() {
                             <input value={league.slug} onChange={(event) => updateLeague({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
                           <ImageUploadField label="League backdrop (2.85:1)" hint="Used on the league page at 2.85:1 desktop and 16:9 mobile; cards stay 16:9." previewWide value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
+                          <ImageUploadField label="Mobile league backdrop (16:9)" hint="Optional. Used on mobile league pages and cards." value={league.mobileBackdropUrl} onChange={(mobileBackdropUrl) => updateLeague({ mobileBackdropUrl })} />
                         </div>
                       </div>;
                     })}
-                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", description: "", backdropUrl: "", logoUrl: "" }] })}>Add league card</button>
+                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", description: "", backdropUrl: "", mobileBackdropUrl: "", logoUrl: "" }] })}>Add league card</button>
                   </div>
                 </Panel>;
               })}

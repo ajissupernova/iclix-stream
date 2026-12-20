@@ -97,7 +97,10 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
     </div>
     <div ref={track} tabIndex={0} aria-label={`${section.title}, scroll horizontally to see leagues`} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 focus-visible:rounded-panel sm:gap-4">
       {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
-        {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
+        {league.backdropUrl && <picture className="absolute inset-0">
+          {league.mobileBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
+          <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+        </picture>}
       </Link>)}
     </div>
   </section>;
@@ -270,7 +273,10 @@ export function SportsLeaguePage() {
       : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
         <header aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk sm:aspect-[2.85/1]">
-          {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
+          {league.backdropUrl && <picture className="absolute inset-0">
+            {league.mobileBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
+            <img src={league.backdropUrl} alt="" width="1600" height="561" fetchPriority="high" className="h-full w-full object-cover" />
+          </picture>}
           <h1 className="sr-only">{league.title}</h1>
         </header>
         <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
