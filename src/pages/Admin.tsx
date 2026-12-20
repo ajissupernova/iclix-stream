@@ -1399,14 +1399,21 @@ export default function Admin() {
                       {item.type === "league" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">League description
                         <textarea value={item.description} maxLength={1000} onChange={(event) => update({ description: event.target.value })} rows={3} placeholder="Short description shown in the spotlight" className="rounded-lg border border-lineStrong bg-night px-3 py-2 font-normal" />
                       </label>}
+                      <label className="grid gap-1.5 text-sm font-semibold">Text above logo
+                        <input value={item.eyebrow} maxLength={120} onChange={(event) => update({ eyebrow: event.target.value })} placeholder="Optional heading" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                      </label>
+                      <label className="grid gap-1.5 text-sm font-semibold">Text below logo
+                        <input value={item.subtitle} maxLength={240} onChange={(event) => update({ subtitle: event.target.value })} placeholder="Optional subtitle" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                      </label>
                       {item.type === "live-event" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">Event ID
                         <input value={item.eventId} onChange={(event) => update({ eventId: event.target.value })} placeholder="ID pertandingan dari provider" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                       </label>}
-                      {item.type === "live-event" && <ImageUploadField label="Backdrop image" value={item.backdropUrl} hint="JPG, PNG, or WebP. 3 MB maximum." onChange={(backdropUrl) => update({ backdropUrl })} />}
+                      <ImageUploadField label="Desktop backdrop" value={item.desktopBackdropUrl} hint="Recommended: 1920 × 1080 px (16:9). JPG, PNG, or WebP, max 3 MB." onChange={(desktopBackdropUrl) => update({ desktopBackdropUrl })} />
+                      <ImageUploadField label="Mobile backdrop" value={item.mobileBackdropUrl} hint="Recommended: 1080 × 1600 px (portrait 2:3). JPG, PNG, or WebP, max 3 MB." onChange={(mobileBackdropUrl) => update({ mobileBackdropUrl })} />
                     </div>
                   </section>;
                 })}
-                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", description: "", leagueId: "", leagueUrl: "", eventId: "", backdropUrl: "" }] })}>Add spotlight</button>}
+                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", description: "", eyebrow: "", subtitle: "", leagueId: "", leagueUrl: "", eventId: "", desktopBackdropUrl: "", mobileBackdropUrl: "" }] })}>Add spotlight</button>}
                 {content.sportsSpotlight.length === 0 && <p className="text-sm text-mist">Belum ada slide spotlight.</p>}
               </div>
             </Panel>

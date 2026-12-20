@@ -7,11 +7,6 @@ import type { SportsEvent } from "../services/sports/sportsTypes";
 
 type RenderedSlide = { item: SportsSpotlightConfig; league?: SportsLeagueSection["leagues"][number]; event?: SportsEvent };
 
-function eventTime(event: SportsEvent) {
-  if (!event.startTime) return "Schedule not provided";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", ...(event.timezone ? { timeZone: event.timezone } : {}) }).format(new Date(event.startTime));
-}
-
 export default function SportsSpotlight({ events, config, leagueSections }: { events: SportsEvent[]; config: SportsSpotlightConfig[]; leagueSections: SportsLeagueSection[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -42,7 +37,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
   const destination = leagueCard ? item.leagueUrl : `/sports/watch/${encodeURIComponent(event!.id)}`;
   return (
     <section
-      aria-label="Sports spotlight"
+      aria-label={`Sports spotlight: ${isLeague ? "League" : "Live Events"}`}
       aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -51,19 +46,25 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
       style={{ touchAction: "pan-y" }}
       className="spotlight-hero relative isolate flex items-end overflow-hidden"
     >
-      {slides.map(({ item: slide, event: slideEvent }, i) => (
-        <div key={slide.id} aria-hidden={i !== index} className={`absolute inset-0 -z-10 transition-opacity duration-700 ${i === index ? "opacity-100" : "opacity-0"}`}>
-          {(slide.type === "league" ? leagues.find((league) => league.id === slide.leagueId)?.backdropUrl : slide.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail) && <img src={slide.type === "league" ? leagues.find((league) => league.id === slide.leagueId)?.backdropUrl : slide.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />}
-        </div>
-      ))}
+      {slides.map(({ item: slide, league, event: slideEvent }, i) => {
+        const fallback = league?.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail;
+        const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
+        const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
+        return <div key={slide.id} aria-hidden={i !== index} className={`absolute inset-0 -z-10 transition-opacity duration-700 ${i === index ? "opacity-100" : "opacity-0"}`}>
+          {desktopBackdrop && <picture className="block h-full w-full">
+            <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
+            <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
+          </picture>}
+        </div>;
+      })}
       <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
         <div key={item.id}>
-          <p className="hidden max-w-xl text-sm italic text-paper/90 sm:block sm:text-base">{isLeague ? "Football League" : "Live Events"}</p>
-          <h1 className="mt-1 flex min-h-[3.5rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">
-            {logo ? <img src={logo} alt={title} width="500" height="200" className="h-auto max-h-[3.5rem] w-auto max-w-full object-contain object-left drop-shadow-[0_2px_14px_rgba(9,8,26,0.9)] sm:max-h-28 lg:max-h-32" /> : <span className="line-clamp-2 block max-w-3xl break-words font-display text-[clamp(2rem,9vw,2.5rem)] font-extrabold leading-[0.95] tracking-tight sm:line-clamp-none sm:text-6xl lg:text-7xl">{title}</span>}
+          {item.eyebrow && <p className="hidden max-w-xl text-sm italic text-paper/90 sm:block sm:text-base">{item.eyebrow}</p>}
+          <h1 className="mt-1 flex min-h-[6rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">
+            {logo ? <img src={logo} alt={title} width="500" height="200" className="h-auto max-h-[6rem] w-auto max-w-[min(88vw,38rem)] object-contain object-left drop-shadow-[0_2px_14px_rgba(9,8,26,0.9)] sm:max-h-28 lg:max-h-32" /> : <span className="line-clamp-2 block max-w-3xl break-words font-display text-[clamp(2rem,9vw,2.5rem)] font-extrabold leading-[0.95] tracking-tight sm:line-clamp-none sm:text-6xl lg:text-7xl">{title}</span>}
           </h1>
           <div className="mt-1 flex min-w-0 items-center justify-center gap-x-2 text-xs sm:mt-4 sm:justify-start sm:flex-wrap sm:gap-x-4 sm:gap-y-1.5 sm:text-sm">
-            <p className="text-paper/90">{isLeague ? `Football · ${leagueCard?.competition}` : `${event?.sport} · ${event?.competition || event?.league} · ${event?.status === "live" ? "Live now" : eventTime(event!)}`}</p>
+            {item.subtitle && <p className="text-paper/90">{item.subtitle}</p>}
           </div>
           {isLeague && item.description && <p className="mt-2 max-w-xl text-sm leading-relaxed text-paper sm:mt-4 sm:text-base">{item.description}</p>}
           {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</a>)}

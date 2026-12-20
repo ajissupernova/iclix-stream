@@ -84,10 +84,13 @@ export interface SportsSpotlightConfig {
   type: "league" | "live-event";
   title: string;
   description: string;
+  eyebrow: string;
+  subtitle: string;
   leagueId: string;
   leagueUrl: string;
   eventId: string;
-  backdropUrl: string;
+  desktopBackdropUrl: string;
+  mobileBackdropUrl: string;
 }
 
 export interface SportsLeague {

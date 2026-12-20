@@ -196,7 +196,7 @@ export default function Navbar() {
         aria-label="Main navigation"
         className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2"
       >
-        <Link to="/" className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
+        <Link to={isSportsRoute ? "/sports" : "/"} className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
           {isSportsRoute ? (
             <img src="/brand/iClix_Sports_logo.png" alt="iClix Sports" width="1302" height="352" className="block h-8 w-auto max-w-[min(34vw,150px)] shrink-0 object-contain sm:h-9" />
           ) : (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import EmptyState from "../components/EmptyState";
@@ -51,6 +51,56 @@ function EventCard({ event }: { event: SportsEvent }) {
 
 function SectionHeading({ id, title }: { id?: string; title: string }) {
   return <h2 id={id} className="text-balance font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">{title}</h2>;
+}
+
+function LeagueSection({ section }: { section: SportsLeagueSection }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  useEffect(() => {
+    const element = track.current;
+    if (!element) return;
+    const update = () => {
+      setAtStart(element.scrollLeft <= 4);
+      setAtEnd(element.scrollLeft + element.clientWidth >= element.scrollWidth - 4);
+    };
+    update();
+    element.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      element.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [section.leagues]);
+
+  const move = (direction: -1 | 1) => {
+    if (!track.current) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    track.current.scrollBy({ left: direction * track.current.clientWidth * 0.8, behavior });
+  };
+
+  if (!section.leagues.length) return null;
+  return <section aria-label={section.title} className="py-5 sm:py-8">
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <SectionHeading title={section.title} />
+      <div className="flex gap-2">
+        <button type="button" onClick={() => move(-1)} disabled={atStart} aria-label={`Scroll ${section.title} left`} className="icon-btn h-11 w-11 disabled:cursor-not-allowed disabled:opacity-40">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button type="button" onClick={() => move(1)} disabled={atEnd} aria-label={`Scroll ${section.title} right`} className="icon-btn h-11 w-11 disabled:cursor-not-allowed disabled:opacity-40">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </div>
+    </div>
+    <div ref={track} tabIndex={0} aria-label={`${section.title}, scroll horizontally to see leagues`} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 focus-visible:rounded-panel sm:gap-4">
+      {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative flex aspect-video w-[min(68vw,15rem)] shrink-0 snap-start items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-3 transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
+        {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
+        <span className="absolute inset-0 bg-night/55" aria-hidden="true" />
+        {league.logoUrl ? <img src={league.logoUrl} alt={league.title} width="500" height="160" loading="lazy" className="relative max-h-full max-w-full object-contain" /> : <span className="relative text-center font-display text-lg font-bold">{league.title}</span>}
+      </Link>)}
+    </div>
+  </section>;
 }
 
 export function SportsPage() {
@@ -126,16 +176,7 @@ export function SportsPage() {
           </div>
         )}
 
-        {!loading && !error && leagueSections.map((section) => <section key={section.id} aria-label={section.title} className="py-5 sm:py-8">
-          <div className="mb-4"><SectionHeading title={section.title} /></div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-4 transition-colors hover:border-lineStrong">
-              {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
-              <span className="absolute inset-0 bg-night/55" aria-hidden="true" />
-              {league.logoUrl ? <img src={league.logoUrl} alt={league.title} width="500" height="160" loading="lazy" className="relative max-h-full max-w-full object-contain" /> : <span className="relative font-display text-xl font-bold">{league.title}</span>}
-            </Link>)}
-          </div>
-        </section>)}
+        {!loading && !error && leagueSections.map((section) => <LeagueSection key={section.id} section={section} />)}
 
         <section aria-labelledby="sports-categories-title" className="py-5 sm:py-8">
           <div className="mb-4 flex items-end justify-between gap-3">

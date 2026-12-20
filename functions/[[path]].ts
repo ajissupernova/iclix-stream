@@ -148,10 +148,13 @@ function normalize(content: Content): Content {
       type: slide.type === "live-event" ? "live-event" : "league",
       title: typeof slide.title === "string" ? slide.title : "",
       description: typeof slide.description === "string" ? slide.description : "",
+      eyebrow: typeof slide.eyebrow === "string" ? slide.eyebrow : "",
+      subtitle: typeof slide.subtitle === "string" ? slide.subtitle : "",
       leagueId: typeof slide.leagueId === "string" ? slide.leagueId : "",
       leagueUrl: typeof slide.leagueUrl === "string" ? slide.leagueUrl : "",
       eventId: typeof slide.eventId === "string" ? slide.eventId : "",
-      backdropUrl: typeof slide.backdropUrl === "string" ? slide.backdropUrl : "",
+      desktopBackdropUrl: typeof slide.desktopBackdropUrl === "string" ? slide.desktopBackdropUrl : typeof slide.backdropUrl === "string" ? slide.backdropUrl : "",
+      mobileBackdropUrl: typeof slide.mobileBackdropUrl === "string" ? slide.mobileBackdropUrl : "",
     })) : [],
     sportsLeagueSections: Array.isArray(content.sportsLeagueSections) ? content.sportsLeagueSections.map((section: any) => ({
       ...section,
@@ -371,11 +374,13 @@ function validContent(value: unknown): value is Content {
       ["league", "live-event"].includes(slide.type) &&
       typeof slide.title === "string" && slide.title.length <= 160 &&
       typeof slide.description === "string" && slide.description.length <= 1000 &&
+      typeof slide.eyebrow === "string" && slide.eyebrow.length <= 120 &&
+      typeof slide.subtitle === "string" && slide.subtitle.length <= 240 &&
       typeof slide.leagueId === "string" && slide.leagueId.length <= 100 &&
       typeof slide.leagueUrl === "string" && slide.leagueUrl.length <= 2048 &&
       validDestination(slide.leagueUrl) &&
       typeof slide.eventId === "string" && slide.eventId.length <= 200 &&
-      validUrl(slide.backdropUrl)) &&
+      validUrl(slide.desktopBackdropUrl) && validUrl(slide.mobileBackdropUrl)) &&
     Array.isArray(content.sportsLeagueSections) && content.sportsLeagueSections.length <= 30 &&
     content.sportsLeagueSections.every((section: any) => section && typeof section.id === "string" && section.id.length <= 100 &&
       typeof section.title === "string" && section.title.trim() && section.title.length <= 120 &&
