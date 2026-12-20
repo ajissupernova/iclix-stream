@@ -19,6 +19,7 @@ type Store = { published: Content; draft: Content; history: Array<{ savedAt: str
 const DEFAULT_CONTENT = {
   spotlight: { mode: "trending", titleIds: [] },
   sportsSpotlight: [],
+  sportsLeagueSections: [],
   catalogSpotlight: [],
   seriesSpotlight: [],
   homeSections: [
@@ -146,10 +147,14 @@ function normalize(content: Content): Content {
       id: typeof slide.id === "string" ? slide.id : crypto.randomUUID(),
       type: slide.type === "live-event" ? "live-event" : "league",
       title: typeof slide.title === "string" ? slide.title : "",
-      competition: typeof slide.competition === "string" ? slide.competition : "",
+      leagueId: typeof slide.leagueId === "string" ? slide.leagueId : "",
+      leagueUrl: typeof slide.leagueUrl === "string" ? slide.leagueUrl : "",
       eventId: typeof slide.eventId === "string" ? slide.eventId : "",
       backdropUrl: typeof slide.backdropUrl === "string" ? slide.backdropUrl : "",
-      logoUrl: typeof slide.logoUrl === "string" ? slide.logoUrl : "",
+    })) : [],
+    sportsLeagueSections: Array.isArray(content.sportsLeagueSections) ? content.sportsLeagueSections.map((section: any) => ({
+      ...section,
+      leagues: Array.isArray(section.leagues) ? section.leagues : [],
     })) : [],
     catalogSpotlight: content.catalogSpotlight ?? [],
     seriesSpotlight: content.seriesSpotlight ?? [],
@@ -319,6 +324,11 @@ function validContent(value: unknown): value is Content {
     if (/^\/media\/[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(candidate)) return true;
     try { return new URL(candidate).protocol === "https:"; } catch { return false; }
   };
+  const validDestination = (candidate: string) => {
+    if (candidate === "" || /[\u0000-\u001f]/.test(candidate)) return candidate === "";
+    if (candidate.startsWith("/") && !candidate.startsWith("//")) return true;
+    try { return new URL(candidate).protocol === "https:"; } catch { return false; }
+  };
   const catalogKeys = new Set(["trending", "popular-movies", "top-rated", "now-playing", "upcoming", "popular-tv", "trending-tv", "top-rated-tv"]);
   const collectionIds = new Set<string>();
   const slugs = new Set<string>();
@@ -356,9 +366,20 @@ function validContent(value: unknown): value is Content {
       slide && typeof slide.id === "string" && slide.id.length <= 100 &&
       ["league", "live-event"].includes(slide.type) &&
       typeof slide.title === "string" && slide.title.length <= 160 &&
-      typeof slide.competition === "string" && slide.competition.length <= 160 &&
+      typeof slide.leagueId === "string" && slide.leagueId.length <= 100 &&
+      typeof slide.leagueUrl === "string" && slide.leagueUrl.length <= 2048 &&
+      validDestination(slide.leagueUrl) &&
       typeof slide.eventId === "string" && slide.eventId.length <= 200 &&
-      validUrl(slide.backdropUrl) && validUrl(slide.logoUrl)) &&
+      validUrl(slide.backdropUrl)) &&
+    Array.isArray(content.sportsLeagueSections) && content.sportsLeagueSections.length <= 30 &&
+    content.sportsLeagueSections.every((section: any) => section && typeof section.id === "string" && section.id.length <= 100 &&
+      typeof section.title === "string" && section.title.trim() && section.title.length <= 120 &&
+      Array.isArray(section.leagues) && section.leagues.length <= 100 &&
+      section.leagues.every((league: any) => league && typeof league.id === "string" && league.id.length <= 100 &&
+        typeof league.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(league.slug) &&
+        typeof league.title === "string" && league.title.trim() && league.title.length <= 120 &&
+        typeof league.competition === "string" && league.competition.length <= 160 &&
+        validUrl(league.logoUrl) && validUrl(league.backdropUrl))) &&
     validTitles(content.spotlight.titleIds, 10) && validTitles(content.catalogSpotlight ?? [], 10) &&
     validTitles(content.seriesSpotlight ?? [], 10) && Array.isArray(content.homeSections) && content.homeSections.length <= 40 &&
     content.homeSections.every((section: any) => section && typeof section.id === "string" && section.id.length <= 100 &&

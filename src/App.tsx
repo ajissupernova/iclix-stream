@@ -25,6 +25,7 @@ const MyList = lazy(() => import("./pages/MyList"));
 const PersonDetail = lazy(() => import("./pages/PersonDetail"));
 const TvDetail = lazy(() => import("./pages/TvDetail"));
 const Sports = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsPage })));
+const SportsLeague = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsLeaguePage })));
 const SportsWatch = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsWatchPage })));
 
 preloadConfiguration();
@@ -76,6 +77,7 @@ function Shell() {
     !/^\/guide\/[^/]+$/.test(routePath) &&
     !/^\/(movie|series|person)\/[^/]+$/.test(routePath) &&
     !/^\/sports\/watch\/[^/]+$/.test(routePath) &&
+    !/^\/sports\/league\/[^/]+$/.test(routePath) &&
     !/^\/collection\/[^/]+$/.test(routePath);
 
   useEffect(() => {
@@ -133,6 +135,7 @@ function Shell() {
               <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
               <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
               <Route path="/sports" element={<Sports />} />
+              <Route path="/sports/league/:slug" element={<SportsLeague />} />
               <Route path="/sports/watch/:eventId" element={<SportsWatch />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

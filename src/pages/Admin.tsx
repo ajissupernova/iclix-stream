@@ -26,10 +26,11 @@ import {
   type HomeSectionKey,
   type SiteContent,
   type SiteContentEnvelope,
+  type SportsLeagueSection,
   type SpotlightMode,
 } from "../api/siteConfig";
 
-type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "spotlight-sports" | "collections" | "announcement" | "history";
+type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "spotlight-sports" | "sports-leagues" | "collections" | "announcement" | "history";
 
 const CATALOG_SECTIONS: Array<{ key: HomeSectionKey; title: string }> = [
   { key: "trending", title: "Trending" },
@@ -49,6 +50,7 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string }> = [
   { id: "spotlight-movies", label: "Movie spotlight" },
   { id: "spotlight-series", label: "TV spotlight" },
   { id: "spotlight-sports", label: "Sports spotlight" },
+  { id: "sports-leagues", label: "Sports leagues" },
   { id: "collections", label: "Collections" },
   { id: "announcement", label: "Announcement" },
   { id: "history", label: "History" },
@@ -77,6 +79,7 @@ function withCollectionGroups(content: SiteContent): SiteContent {
     catalogSpotlight: content.catalogSpotlight ?? [],
     seriesSpotlight: content.seriesSpotlight ?? [],
     sportsSpotlight: Array.isArray(content.sportsSpotlight) ? content.sportsSpotlight : [],
+    sportsLeagueSections: content.sportsLeagueSections ?? [],
   };
 }
 
@@ -1169,6 +1172,7 @@ export default function Admin() {
     "spotlight-movies": { title: "Movie spotlight", detail: "Choose titles for the movie catalog carousel." },
     "spotlight-series": { title: "TV spotlight", detail: "Choose titles for the TV series carousel." },
     "spotlight-sports": { title: "Sports spotlight", detail: "Set the Sports carousel headline, backdrop image, and button destination." },
+    "sports-leagues": { title: "Sports leagues", detail: "Manage competition sections and their league cards." },
     collections: { title: "Themed collections", detail: "Build pages for franchises such as the MCU or Star Wars." },
     announcement: { title: "Site announcement", detail: "Show a short, relevant message at the top of the home page." },
     history: { title: "Change history", detail: "View saved drafts and restore a version as a draft." },
@@ -1381,21 +1385,73 @@ export default function Admin() {
                           <option value="league">League</option><option value="live-event">Live Events</option>
                         </select>
                       </label>
-                      <label className="grid gap-1.5 text-sm font-semibold">{item.type === "league" ? "Nama kompetisi" : "Judul event"}
-                        <input value={item.type === "league" ? item.competition : item.title} maxLength={160} onChange={(event) => update(item.type === "league" ? { competition: event.target.value } : { title: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
-                      </label>
+                      {item.type === "league" ? <label className="grid gap-1.5 text-sm font-semibold">League
+                        <select value={item.leagueId} onChange={(event) => update({ leagueId: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal">
+                          <option value="">Choose a league card</option>
+                          {content.sportsLeagueSections.flatMap((group) => group.leagues).map((league) => <option key={league.id} value={league.id}>{league.title}</option>)}
+                        </select>
+                      </label> : <label className="grid gap-1.5 text-sm font-semibold">Judul event
+                        <input value={item.title} maxLength={160} onChange={(event) => update({ title: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                      </label>}
+                      {item.type === "league" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">League collection URL
+                        <input type="text" required value={item.leagueUrl} onChange={(event) => update({ leagueUrl: event.target.value })} placeholder="/sports/league/premier-league" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                      </label>}
                       {item.type === "live-event" && <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">Event ID
                         <input value={item.eventId} onChange={(event) => update({ eventId: event.target.value })} placeholder="ID pertandingan dari provider" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                       </label>}
-                      <ImageUploadField label="Backdrop image" value={item.backdropUrl} hint="JPG, PNG, or WebP. 3 MB maximum." onChange={(backdropUrl) => update({ backdropUrl })} />
-                      {item.type === "league" && <ImageUploadField label="League logo" value={item.logoUrl} hint="JPG, PNG, or WebP. 3 MB maximum." onChange={(logoUrl) => update({ logoUrl })} />}
+                      {item.type === "live-event" && <ImageUploadField label="Backdrop image" value={item.backdropUrl} hint="JPG, PNG, or WebP. 3 MB maximum." onChange={(backdropUrl) => update({ backdropUrl })} />}
                     </div>
                   </section>;
                 })}
-                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", competition: "", eventId: "", backdropUrl: "", logoUrl: "" }] })}>Add spotlight</button>}
+                {content.sportsSpotlight.length < 5 && <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsSpotlight: [...content.sportsSpotlight, { id: newId(), type: "league", title: "", leagueId: "", leagueUrl: "", eventId: "", backdropUrl: "" }] })}>Add spotlight</button>}
                 {content.sportsSpotlight.length === 0 && <p className="text-sm text-mist">Belum ada slide spotlight.</p>}
               </div>
             </Panel>
+          )}
+          {activeTab === "sports-leagues" && (
+            <div className="space-y-4">
+              {content.sportsLeagueSections.map((group) => {
+                const updateGroup = (changes: Partial<SportsLeagueSection>) => updateContent({
+                  ...content,
+                  sportsLeagueSections: content.sportsLeagueSections.map((item) => item.id === group.id ? { ...item, ...changes } : item),
+                });
+                return <Panel key={group.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <label className="grid flex-1 gap-1.5 text-sm font-semibold">Section name
+                      <input value={group.title} onChange={(event) => updateGroup({ title: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                    </label>
+                    <button type="button" className="btn-quiet text-red-200" onClick={() => updateContent({ ...content, sportsLeagueSections: content.sportsLeagueSections.filter((item) => item.id !== group.id), sportsSpotlight: content.sportsSpotlight.filter((slide) => !group.leagues.some((league) => league.id === slide.leagueId)) })}>Remove section</button>
+                  </div>
+                  <div className="mt-4 space-y-4">
+                    {group.leagues.map((league) => {
+                      const updateLeague = (changes: Partial<typeof league>) => updateGroup({ leagues: group.leagues.map((item) => item.id === league.id ? { ...item, ...changes } : item) });
+                      return <div key={league.id} className="rounded-lg border border-line p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-semibold">{league.title || "League card"}</h3>
+                          <button type="button" className="btn-quiet text-red-200" onClick={() => updateContent({ ...content, sportsLeagueSections: content.sportsLeagueSections.map((item) => item.id === group.id ? { ...item, leagues: item.leagues.filter((entry) => entry.id !== league.id) } : item), sportsSpotlight: content.sportsSpotlight.filter((slide) => slide.leagueId !== league.id) })}>Remove league</button>
+                        </div>
+                        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                          <label className="grid gap-1.5 text-sm font-semibold">Card title
+                            <input value={league.title} onChange={(event) => updateLeague({ title: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                          </label>
+                          <label className="grid gap-1.5 text-sm font-semibold">Competition name in event data
+                            <input value={league.competition} onChange={(event) => updateLeague({ competition: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                          </label>
+                          <label className="grid gap-1.5 text-sm font-semibold">Page URL
+                            <input value={league.slug} onChange={(event) => updateLeague({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                          </label>
+                          <ImageUploadField label="League logo" value={league.logoUrl} onChange={(logoUrl) => updateLeague({ logoUrl })} />
+                          <ImageUploadField label="Card backdrop" value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
+                        </div>
+                      </div>;
+                    })}
+                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", backdropUrl: "", logoUrl: "" }] })}>Add league card</button>
+                  </div>
+                </Panel>;
+              })}
+              <button type="button" className="btn-secondary" onClick={() => updateContent({ ...content, sportsLeagueSections: [...content.sportsLeagueSections, { id: newId(), title: "Football League", leagues: [] }] })}>Add sports section</button>
+              {content.sportsLeagueSections.length === 0 && <p className="text-sm text-mist">Belum ada section liga. Tambahkan section, lalu isi kartu liganya.</p>}
+            </div>
           )}
           {(activeTab === "spotlight-movies" || activeTab === "spotlight-series") && (() => {
             const isMovieSpotlight = activeTab === "spotlight-movies";

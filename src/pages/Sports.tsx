@@ -5,7 +5,7 @@ import EmptyState from "../components/EmptyState";
 import SportsSpotlight from "../components/SportsSpotlight";
 import { HeroSkeleton, MediaRowSkeleton } from "../components/Skeleton";
 import { getSportsEvents } from "../services/sports/sportsApi";
-import { DEFAULT_SITE_CONTENT, type SportsSpotlightConfig } from "../api/siteConfig";
+import { DEFAULT_SITE_CONTENT, type SportsLeagueSection, type SportsSpotlightConfig } from "../api/siteConfig";
 import { SPORTS, type SportsEvent, type Sport } from "../services/sports/sportsTypes";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
@@ -61,6 +61,7 @@ export function SportsPage() {
   const [sport, setSport] = useState<Sport | "all">("all");
   const [status, setStatus] = useState<"all" | "live" | "upcoming">("all");
   const [spotlightConfig, setSpotlightConfig] = useState<SportsSpotlightConfig[]>(DEFAULT_SITE_CONTENT.sportsSpotlight);
+  const [leagueSections, setLeagueSections] = useState<SportsLeagueSection[]>([]);
   useDocumentTitle("Sports");
 
   const load = useCallback(async (refresh = false) => {
@@ -86,6 +87,7 @@ export function SportsPage() {
         if (Array.isArray(config)) {
           setSpotlightConfig(config);
         }
+        if (Array.isArray(result?.content?.sportsLeagueSections)) setLeagueSections(result.content.sportsLeagueSections);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -108,7 +110,7 @@ export function SportsPage() {
       {loading ? (
         <div role="status" aria-label="Loading sports spotlight" aria-busy="true"><HeroSkeleton /></div>
       ) : (
-        <SportsSpotlight events={events} config={spotlightConfig} />
+        <SportsSpotlight events={events} config={spotlightConfig} leagueSections={leagueSections} />
       )}
       <div className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         {loading && (
@@ -124,25 +126,16 @@ export function SportsPage() {
           </div>
         )}
 
-        {!loading && !error && spotlightConfig.some((slide) => slide.type === "league") && <section aria-labelledby="football-leagues-title" className="py-5 sm:py-8">
-          <div className="mb-4"><SectionHeading id="football-leagues-title" title="Football League" /></div>
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {spotlightConfig.filter((slide) => slide.type === "league").map((league) => {
-              const matches = events.filter((event) => event.sport === "Football" && (event.competition || event.league).toLocaleLowerCase() === league.competition.trim().toLocaleLowerCase());
-              return <article key={league.id} className="overflow-hidden rounded-panel border border-line bg-dusk">
-                <button type="button" onClick={() => setQuery(league.competition)} aria-label={`Show ${league.competition} matches`} className="group relative flex aspect-video w-full items-center justify-center overflow-hidden bg-night p-5 text-left">
-                  {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform group-hover:scale-[1.03]" />}
-                  <span className="absolute inset-0 bg-night/55" aria-hidden="true" />
-                  {league.logoUrl ? <img src={league.logoUrl} alt={league.competition} width="500" height="160" loading="lazy" className="relative max-h-full max-w-full object-contain" /> : <span className="relative font-display text-xl font-bold">{league.competition}</span>}
-                </button>
-                <div className="p-4"><h3 className="font-display text-lg font-bold">{league.competition}</h3><p className="mt-1 text-sm text-mist">{matches.length} matches</p>
-                  {matches.length > 0 && <div className="mt-4 grid gap-5 sm:grid-cols-2">{matches.map((event) => <EventCard key={event.id} event={event} />)}</div>}
-                  {matches.length === 0 && <p className="mt-3 text-sm text-mist">Belum ada pertandingan untuk kompetisi ini.</p>}
-                </div>
-              </article>;
-            })}
+        {!loading && !error && leagueSections.map((section) => <section key={section.id} aria-label={section.title} className="py-5 sm:py-8">
+          <div className="mb-4"><SectionHeading title={section.title} /></div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-4 transition-colors hover:border-lineStrong">
+              {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
+              <span className="absolute inset-0 bg-night/55" aria-hidden="true" />
+              {league.logoUrl ? <img src={league.logoUrl} alt={league.title} width="500" height="160" loading="lazy" className="relative max-h-full max-w-full object-contain" /> : <span className="relative font-display text-xl font-bold">{league.title}</span>}
+            </Link>)}
           </div>
-        </section>}
+        </section>)}
 
         <section aria-labelledby="sports-categories-title" className="py-5 sm:py-8">
           <div className="mb-4 flex items-end justify-between gap-3">
@@ -196,6 +189,60 @@ export function SportsPage() {
       </div>
     </div>
   );
+}
+
+export function SportsLeaguePage() {
+  const { slug = "" } = useParams();
+  const [league, setLeague] = useState<{ title: string; competition: string; logoUrl: string; backdropUrl: string } | null>(null);
+  const [events, setEvents] = useState<SportsEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useDocumentTitle(league?.title || "Football League");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch("/api/site-content").then((response) => {
+        if (!response.ok) throw new Error("League details could not be loaded.");
+        return response.json();
+      }),
+      getSportsEvents(),
+    ]).then(([contentResult, sportsResult]) => {
+      if (!active) return;
+      const sections: SportsLeagueSection[] = contentResult.content?.sportsLeagueSections ?? [];
+      const selected = sections.flatMap((section) => section.leagues).find((item) => item.slug === slug);
+      if (!selected) throw new Error("League not found.");
+      setLeague(selected);
+      setEvents(selected.competition.trim() ? sportsResult.events.filter((event) =>
+        event.sport === "Football" &&
+        (event.competition || event.league).toLocaleLowerCase() === selected.competition.trim().toLocaleLowerCase() &&
+        event.status !== "ended",
+      ).sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER)) : []);
+    }).catch((reason) => {
+      if (active) setError(reason instanceof Error ? reason.message : "League could not be loaded.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [slug]);
+
+  return <main className="sports-page min-h-screen">
+    <Link to="/sports" className="mx-auto block max-w-7xl px-4 pt-24 text-sm text-mist underline-offset-4 hover:text-paper hover:underline sm:px-6 sm:pt-28">Sports</Link>
+    {loading ? <div role="status" aria-busy="true" className="mx-auto max-w-7xl px-4 py-10"><SectionHeading title="Loading league" /><MediaRowSkeleton count={4} landscape /></div>
+      : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
+      : <>
+        <header className="relative isolate mt-5 flex min-h-[18rem] items-end overflow-hidden bg-dusk sm:min-h-[26rem]">
+          {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1600" height="700" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />}
+          <span className="absolute inset-0 -z-10 bg-gradient-to-t from-night/90 via-night/40 to-night/10" aria-hidden="true" />
+          <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-12">
+            {league.logoUrl ? <h1><img src={league.logoUrl} alt={league.title} width="500" height="160" className="max-h-32 max-w-[min(100%,32rem)] object-contain object-left" /></h1> : <h1 className="font-display text-4xl font-bold sm:text-6xl">{league.title}</h1>}
+          </div>
+        </header>
+        <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
+          <SectionHeading title="Live and upcoming matches" />
+          {events.length ? <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4">{events.map((event) => <EventCard key={event.id} event={event} />)}</div>
+            : <p className="panel mt-5 p-4 text-sm text-mist">Belum ada pertandingan live atau mendatang di kompetisi ini.</p>}
+        </section>
+      </>}
+  </main>;
 }
 
 export function SportsWatchPage() {
