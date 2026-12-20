@@ -1,9 +1,21 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import "./Admin.css";
 import { api } from "../api/endpoints";
 import { backdropUrl, logoUrl, posterUrl } from "../api/images";
 import type { ImageAsset, MultiSearchItem } from "../api/tmdbTypes";
 import { GridSkeleton, SkeletonBox } from "../components/Skeleton";
+import { useViewportSize } from "../hooks/useViewportSize";
+import { pickBackdropPath } from "../utils/artwork";
+import {
+  clampCrop,
+  collectionBannerAspect,
+  collectionPageAspect,
+  cropAfterDrag,
+  formatAspectRatio,
+  spotlightDesktopAspect,
+  spotlightMobileAspect,
+  type CropPosition,
+} from "../utils/cropGeometry";
 import {
   DEFAULT_SITE_CONTENT,
   curatedCollectionTitles,
@@ -17,7 +29,7 @@ import {
   type SpotlightMode,
 } from "../api/siteConfig";
 
-type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "collections" | "announcement" | "history";
+type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "spotlight-sports" | "collections" | "announcement" | "history";
 
 const CATALOG_SECTIONS: Array<{ key: HomeSectionKey; title: string }> = [
   { key: "trending", title: "Trending" },
@@ -36,6 +48,7 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string }> = [
   { id: "spotlight-home", label: "Home spotlight" },
   { id: "spotlight-movies", label: "Movie spotlight" },
   { id: "spotlight-series", label: "TV spotlight" },
+  { id: "spotlight-sports", label: "Sports spotlight" },
   { id: "collections", label: "Collections" },
   { id: "announcement", label: "Announcement" },
   { id: "history", label: "History" },
@@ -63,6 +76,7 @@ function withCollectionGroups(content: SiteContent): SiteContent {
     collectionGroups: content.collectionGroups ?? [],
     catalogSpotlight: content.catalogSpotlight ?? [],
     seriesSpotlight: content.seriesSpotlight ?? [],
+    sportsSpotlight: content.sportsSpotlight ?? DEFAULT_SITE_CONTENT.sportsSpotlight,
   };
 }
 
@@ -232,6 +246,181 @@ function SpotlightTitleList({
   );
 }
 
+function CropCanvas({
+  imageUrl,
+  position,
+  ratio,
+  label,
+  onChange,
+  maxHeight = 220,
+  badge,
+  placeholder = "No image to preview.",
+  className = "",
+}: {
+  imageUrl?: string;
+  position: CropPosition;
+  ratio: number;
+  label: string;
+  onChange: (position: CropPosition) => void;
+  maxHeight?: number;
+  badge?: string;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [measuredRatio, setMeasuredRatio] = useState<{ url?: string; ratio: number }>({ ratio: 16 / 9 });
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    start: CropPosition;
+    width: number;
+    height: number;
+  } | null>(null);
+  const interactive = Boolean(imageUrl);
+  const imageRatio = imageUrl && measuredRatio.url === imageUrl ? measuredRatio.ratio : 16 / 9;
+
+  const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current || drag.current.pointerId !== event.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  return (
+    <div
+      role="group"
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive ? `${label}. Drag to reposition, or use the arrow keys.` : label}
+      aria-disabled={interactive ? undefined : true}
+      title={interactive ? "Drag to reposition crop" : undefined}
+      onPointerDown={(event) => {
+        if (!interactive || event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.focus({ preventScroll: true });
+        drag.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          start: position,
+          width: event.currentTarget.clientWidth,
+          height: event.currentTarget.clientHeight,
+        };
+        setDragging(true);
+      }}
+      onPointerMove={(event) => {
+        const active = drag.current;
+        if (!active || active.pointerId !== event.pointerId) return;
+        onChange(cropAfterDrag(
+          active.start,
+          event.clientX - active.startX,
+          event.clientY - active.startY,
+          active.width,
+          active.height,
+          imageRatio,
+        ));
+      }}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={() => {
+        drag.current = null;
+        setDragging(false);
+      }}
+      onKeyDown={(event) => {
+        if (!interactive) return;
+        const step = event.shiftKey ? 10 : 2;
+        let x = position.x;
+        let y = position.y;
+        if (event.key === "ArrowLeft") x -= step;
+        else if (event.key === "ArrowRight") x += step;
+        else if (event.key === "ArrowUp") y -= step;
+        else if (event.key === "ArrowDown") y += step;
+        else return;
+        event.preventDefault();
+        onChange({ x: clampCrop(x), y: clampCrop(y) });
+      }}
+      style={{ aspectRatio: String(ratio), maxWidth: Math.round(ratio * maxHeight) }}
+      className={`relative mx-auto w-full select-none overflow-hidden rounded-lg border border-lineStrong bg-dusk ${
+        interactive
+          ? `touch-none ${dragging ? "cursor-grabbing" : "cursor-grab"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix`
+          : ""
+      } ${className}`}
+    >
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt=""
+          width="1280"
+          height="720"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (imageUrl && naturalWidth > 0 && naturalHeight > 0) {
+              setMeasuredRatio({ url: imageUrl, ratio: naturalWidth / naturalHeight });
+            }
+          }}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ objectPosition: `${position.x}% ${position.y}%` }}
+        />
+      ) : (
+        <p className="absolute inset-0 grid place-items-center px-3 text-center text-xs text-mist">{placeholder}</p>
+      )}
+      {imageUrl && (
+        <>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/3 w-px bg-white/55 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2/3 w-px bg-white/55 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/3 h-px bg-white/55 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-2/3 h-px bg-white/55 shadow-[0_0_0_1px_rgba(0,0,0,0.18)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 border border-white/35" />
+          {badge && <span className="pointer-events-none absolute left-1.5 top-1.5 rounded bg-night/80 px-1.5 py-0.5 text-[10px] font-semibold text-paper">{badge}</span>}
+          <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded bg-night/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-paper">{Math.round(position.x)}% · {Math.round(position.y)}%</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CropRangeInputs({
+  label,
+  position,
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  position: CropPosition;
+  disabled?: boolean;
+  onChange: (position: CropPosition) => void;
+}) {
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2">
+      {(["x", "y"] as const).map((axis) => (
+        <label key={axis} className="min-w-0 text-[11px] font-semibold text-mist">
+          <span className="flex items-baseline justify-between gap-2">
+            <span>{axis === "x" ? "Horizontal" : "Vertical"}</span>
+            <span className="font-normal tabular-nums text-paper">{Math.round(position[axis])}%</span>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={Math.round(position[axis])}
+            disabled={disabled}
+            aria-label={`${label} ${axis === "x" ? "horizontal" : "vertical"} crop position`}
+            onChange={(event) => onChange({ ...position, [axis]: Number(event.target.value) })}
+            className="mt-1 block min-h-11 w-full rounded-sm accent-clix disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix"
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
 function SpotlightBackdropPicker({
   title,
   onChange,
@@ -239,7 +428,9 @@ function SpotlightBackdropPicker({
   title: CuratedTitle;
   onChange: (patch: Partial<CuratedTitle>) => void;
 }) {
+  const viewport = useViewportSize();
   const [backdrops, setBackdrops] = useState<ImageAsset[]>([]);
+  const [fallbackBackdrop, setFallbackBackdrop] = useState<string | undefined>(undefined);
   const [logos, setLogos] = useState<ImageAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -258,6 +449,7 @@ function SpotlightBackdropPicker({
         return;
       }
       setBackdrops(result.data.images?.backdrops ?? []);
+      setFallbackBackdrop(result.data.backdrop_path ?? undefined);
       setLogos(result.data.images?.logos ?? []);
     }).catch(() => {
       if (!controller.signal.aborted) setError("Could not load TMDb backdrops. Try again.");
@@ -267,29 +459,17 @@ function SpotlightBackdropPicker({
     return () => controller.abort();
   }, [title.id, title.type]);
 
-  const preview = (path: string | undefined, crop: { x: number; y: number } | undefined, ratio: string, label: string) => (
-    <div className="mt-3">
-      <p className="mb-2 text-xs font-semibold text-paper">{label}</p>
-      <div className="relative max-w-sm overflow-hidden border-2 border-clix bg-dusk shadow-[inset_0_0_0_1px_rgba(255,255,255,.35)]" style={{ aspectRatio: ratio }}>
-        {path ? <img src={backdropUrl(path) ?? undefined} alt={`Backdrop preview ${label}`} width="1280" height="720" className="h-full w-full object-cover" style={{ objectPosition: `${crop?.x ?? 50}% ${crop?.y ?? 50}%` }} /> : <p className="grid h-full place-items-center text-xs text-mist">Default TMDb backdrop</p>}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 border border-white/60" />
-        <span aria-hidden="true" className="absolute bottom-2 left-2 rounded-sm bg-black/75 px-2 py-1 text-[10px] font-semibold text-white">Visible area · {label}</span>
-      </div>
-      {path && <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        {(["x", "y"] as const).map((axis) => (
-          <label key={axis} className="text-xs text-mist">{axis === "x" ? "Horizontal position" : "Vertical position"}
-            <input type="range" min="0" max="100" value={crop?.[axis] ?? 50} onChange={(event) => onChange({ [label === "Desktop" ? "desktopBackdropCrop" : "mobileBackdropCrop"]: { x: label === "Desktop" ? title.desktopBackdropCrop?.x ?? 50 : title.mobileBackdropCrop?.x ?? 50, y: label === "Desktop" ? title.desktopBackdropCrop?.y ?? 50 : title.mobileBackdropCrop?.y ?? 50, [axis]: Number(event.target.value) } })} className="mt-1 block min-h-11 w-full accent-clix" />
-          </label>
-        ))}
-      </div>}
-    </div>
-  );
+  const desktopRatio = spotlightDesktopAspect(viewport);
+  const mobileRatio = spotlightMobileAspect(viewport);
+  const automaticDesktop = pickBackdropPath(backdrops, 1.78) ?? fallbackBackdrop;
+  const desktopPath = title.desktopBackdropPath ?? automaticDesktop;
+  const automaticMobile = pickBackdropPath(backdrops, 0.82, desktopPath) ?? desktopPath;
 
   return (
     <div className="col-span-full w-full border-t border-line pt-3">
       <h4 className="text-sm font-semibold">Spotlight backdrop</h4>
-      <p className="mt-1 text-xs text-mist">Choose separate images for desktop and mobile. Adjust the crop position with the sliders.</p>
-      {loading ? <div className="mt-3 grid gap-4 lg:grid-cols-2" role="status" aria-label="Loading backdrops" aria-busy="true">{[0, 1].map((index) => <SkeletonBox key={index} className="aspect-video w-full rounded-md" />)}</div>
+      <p className="mt-1 text-xs text-mist">Choose separate images for desktop and mobile. Drag a preview to set the crop, use the arrow keys, or refine with the sliders.</p>
+      {loading ? <div className="mt-3 grid gap-3 lg:grid-cols-2" role="status" aria-label="Loading backdrops" aria-busy="true">{[0, 1].map((index) => <SkeletonBox key={index} className="aspect-video w-full rounded-md" />)}</div>
         : error ? <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>
           : <>
             <fieldset className="mt-4">
@@ -305,19 +485,42 @@ function SpotlightBackdropPicker({
                 </div>}
             </fieldset>
           {backdrops.length === 0 ? <p className="mt-4 text-sm text-mist">TMDb has no backdrops for this title.</p>
-            : <div className="mt-3 grid gap-4 lg:grid-cols-2">
+            : <div className="mt-3 grid gap-3 lg:grid-cols-2">
               {(["desktopBackdropPath", "mobileBackdropPath"] as const).map((key) => {
-                const label = key.startsWith("desktop") ? "Desktop" : "Mobile";
+                const isDesktop = key === "desktopBackdropPath";
+                const label = isDesktop ? "Desktop" : "Mobile";
+                const cropKey = isDesktop ? "desktopBackdropCrop" : "mobileBackdropCrop";
                 const selected = title[key];
-                const crop = title[key === "desktopBackdropPath" ? "desktopBackdropCrop" : "mobileBackdropCrop"];
-                return <fieldset key={key} className="min-w-0">
-                  <legend className="text-sm font-semibold">{label}</legend>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {backdrops.map((image) => <button key={image.file_path} type="button" aria-label={`Choose backdrop ${label.toLowerCase()} ${image.file_path}`} aria-pressed={selected === image.file_path} onClick={() => onChange({ [key]: image.file_path, [key === "desktopBackdropPath" ? "desktopBackdropCrop" : "mobileBackdropCrop"]: { x: 50, y: 50 } })} className={`overflow-hidden rounded-md border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${selected === image.file_path ? "border-clix" : "border-line hover:border-lineStrong"}`}>
-                      <img src={backdropUrl(image.file_path, false) ?? undefined} alt="" width={image.width} height={image.height} loading="lazy" className="aspect-video w-full object-cover" />
-                    </button>)}
+                const crop = title[cropKey] ?? { x: 50, y: 50 };
+                const ratio = isDesktop ? desktopRatio : mobileRatio;
+                const previewPath = isDesktop ? desktopPath : title.mobileBackdropPath ?? automaticMobile;
+                const updateCrop = (next: CropPosition) => onChange({ [cropKey]: next });
+                return <fieldset key={key} className="min-w-0 rounded-lg border border-line bg-night p-3">
+                  <legend className="px-1 text-sm font-semibold">{label}</legend>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] text-mist">
+                    <span>Preview {formatAspectRatio(ratio)} · {isDesktop ? "desktop" : "mobile"}</span>
+                    <span>{selected ? "Manual backdrop" : "Automatic TMDb backdrop"}</span>
                   </div>
-                  {preview(selected, crop, label === "Desktop" ? "16 / 9" : "4 / 5", label)}
+                  <div className="mt-2">
+                    <CropCanvas
+                      imageUrl={backdropUrl(previewPath) ?? undefined}
+                      position={crop}
+                      ratio={ratio}
+                      label={`${label} spotlight backdrop for ${title.label || (title.type === "movie" ? "movie" : "TV series")}`}
+                      badge={label}
+                      maxHeight={220}
+                      placeholder="Choose a backdrop to adjust this crop."
+                      onChange={updateCrop}
+                    />
+                  </div>
+                  <CropRangeInputs label={`${label} spotlight`} position={crop} disabled={!previewPath} onChange={updateCrop} />
+                  <div className="mt-3 max-h-48 overflow-y-auto pr-1">
+                    <div className="grid grid-cols-3 gap-2">
+                      {backdrops.map((image) => <button key={image.file_path} type="button" aria-label={`Choose backdrop ${label.toLowerCase()} ${image.file_path}`} aria-pressed={selected === image.file_path} onClick={() => onChange({ [key]: image.file_path, [cropKey]: { x: 50, y: 50 } })} className={`overflow-hidden rounded-md border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix ${selected === image.file_path ? "border-clix" : "border-line hover:border-lineStrong"}`}>
+                        <img src={backdropUrl(image.file_path, false) ?? undefined} alt="" width={image.width} height={image.height} loading="lazy" className="aspect-video w-full object-cover" />
+                      </button>)}
+                    </div>
+                  </div>
                 </fieldset>;
               })}
             </div>}
@@ -400,33 +603,36 @@ function CropPositionEditor({
   label,
   imageUrl,
   position,
-  aspectClass,
+  ratio,
+  maxHeight = 200,
   onChange,
 }: {
   label: string;
   imageUrl: string;
-  position: { x: number; y: number };
-  aspectClass: string;
-  onChange: (position: { x: number; y: number }) => void;
+  position: CropPosition;
+  ratio: number;
+  maxHeight?: number;
+  onChange: (position: CropPosition) => void;
 }) {
-  const id = useId();
   return (
-    <fieldset className="rounded-lg border border-line bg-night p-4">
+    <fieldset className="min-w-0 rounded-lg border border-line bg-night p-3">
       <legend className="px-1 text-sm font-semibold">{label}</legend>
-      <div className={`relative mt-2 overflow-hidden rounded-lg border border-lineStrong bg-dusk ${aspectClass}`}>
-        {imageUrl
-          ? <img src={imageUrl} alt={`Preview crop ${label.toLowerCase()}`} width="1200" height="500" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${position.x}% ${position.y}%` }} />
-          : <p className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-mist">Upload a background image to adjust its crop.</p>}
-        <span className="absolute inset-0 border border-white/20" aria-hidden="true" />
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] text-mist">
+        <span>Preview {formatAspectRatio(ratio)}</span>
+        {imageUrl && <span>Drag preview or use arrow keys</span>}
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label htmlFor={`${id}-x`} className="text-xs font-semibold text-mist">Horizontal focus: {position.x}%
-          <input id={`${id}-x`} type="range" min="0" max="100" value={position.x} disabled={!imageUrl} onChange={(event) => onChange({ ...position, x: Number(event.target.value) })} className="mt-2 block min-h-11 w-full accent-clix disabled:cursor-not-allowed disabled:opacity-50" />
-        </label>
-        <label htmlFor={`${id}-y`} className="text-xs font-semibold text-mist">Vertical focus: {position.y}%
-          <input id={`${id}-y`} type="range" min="0" max="100" value={position.y} disabled={!imageUrl} onChange={(event) => onChange({ ...position, y: Number(event.target.value) })} className="mt-2 block min-h-11 w-full accent-clix disabled:cursor-not-allowed disabled:opacity-50" />
-        </label>
+      <div className="mt-2">
+        <CropCanvas
+          imageUrl={imageUrl || undefined}
+          position={position}
+          ratio={ratio}
+          label={label}
+          maxHeight={maxHeight}
+          placeholder="Upload a background image to adjust its crop."
+          onChange={onChange}
+        />
       </div>
+      <CropRangeInputs label={label} position={position} disabled={!imageUrl} onChange={onChange} />
     </fieldset>
   );
 }
@@ -525,13 +731,24 @@ function CollectionEditor({
   onChange: (collection: CuratedCollection) => void;
   onDelete: () => void;
 }) {
+  const viewport = useViewportSize();
   const update = (patch: Partial<CuratedCollection>) => onChange({ ...collection, ...patch });
   const usesThumbnailCrop = isInThumbnailGroup || collection.homeStyle === "tile";
+  const homeBannerRatio = usesThumbnailCrop ? 16 / 9 : collectionBannerAspect(viewport);
+  const pageBannerRatio = collectionPageAspect(viewport);
+  const pageBackdropUrl = collection.pageBackdropUrl ?? collection.backdropUrl;
   const [sectionPreset, setSectionPreset] = useState<CollectionSectionKind | "">("");
   const activePreset = SECTION_PRESETS.find((item) => item.kind === sectionPreset);
   const addSection = () => {
     if (!activePreset) return;
     update({ sections: [...collection.sections, { id: newId(), title: activePreset.label, kind: activePreset.kind, description: "" }] });
+  };
+  const moveSection = (index: number, direction: -1 | 1) => {
+    const destination = index + direction;
+    if (destination < 0 || destination >= collection.sections.length) return;
+    const sections = [...collection.sections];
+    [sections[index], sections[destination]] = [sections[destination], sections[index]];
+    update({ sections });
   };
   return (
     <div className="space-y-5">
@@ -570,43 +787,52 @@ function CollectionEditor({
         </select>
         {isInThumbnailGroup && <span className="mt-1 block text-xs font-normal text-mist">This collection currently appears as a 16:9 card in its home row group. This setting applies when it appears on its own.</span>}
       </label>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <CropPositionEditor
           label={usesThumbnailCrop ? "Collection row thumbnail crop" : "Home page banner crop"}
           imageUrl={collection.backdropUrl}
           position={collection.homeCrop}
-          aspectClass={usesThumbnailCrop ? "aspect-video" : "aspect-[1.4/1] sm:aspect-[2/1] md:aspect-[2.4/1] lg:aspect-[2.7/1] xl:aspect-[3.2/1] 2xl:aspect-[3.5/1]"}
+          ratio={homeBannerRatio}
           onChange={(homeCrop) => update({ homeCrop })}
         />
         <CropPositionEditor
           label="Collection page banner crop"
-          imageUrl={collection.pageBackdropUrl ?? collection.backdropUrl}
+          imageUrl={pageBackdropUrl}
           position={collection.pageCrop}
-          aspectClass="aspect-square sm:aspect-[1.6/1] lg:aspect-[2.4/1]"
+          ratio={pageBannerRatio}
           onChange={(pageCrop) => update({ pageCrop })}
         />
       </div>
       <section aria-label="Collection page preview" className="overflow-hidden rounded-panel border border-line bg-night">
-        <div className="relative flex aspect-square min-h-[320px] items-end overflow-hidden p-5 sm:aspect-[1.6/1] sm:p-7 lg:aspect-[2.4/1]">
-          {(collection.pageBackdropUrl ?? collection.backdropUrl) && (
+        <div
+          className="relative isolate mx-auto flex w-full items-end overflow-hidden bg-dusk"
+          style={{
+            aspectRatio: String(pageBannerRatio),
+            maxWidth: pageBannerRatio >= 1.2 ? Math.round(pageBannerRatio * 260) : "100%",
+          }}
+        >
+          {pageBackdropUrl && (
             <img
-              src={collection.pageBackdropUrl ?? collection.backdropUrl}
+              src={pageBackdropUrl}
               alt=""
               width="1200"
               height="500"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 h-full w-full object-cover"
               style={{ objectPosition: `${collection.pageCrop.x}% ${collection.pageCrop.y}%` }}
             />
           )}
-          <span className="absolute inset-0 bg-gradient-to-t from-night via-night/70 to-night/20" aria-hidden="true" />
-          <div className="relative max-w-2xl">
-            <p className="mb-2 text-xs font-semibold text-paper/80">Public page preview</p>
-            <h3 className="font-display text-2xl font-bold sm:text-3xl">{collection.title || "Collection name"}</h3>
-            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-paper/90">
-              {collection.description || "Collection description will appear here."}
-            </p>
-            <p className="mt-3 text-xs text-paper/80">
-               {collection.sections.length} sections · {curatedCollectionTitles(collection).length} title picks
+          <span className="absolute inset-0 bg-gradient-to-t from-night/80 via-night/35 to-night/10" aria-hidden="true" />
+          <span className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-night/25 via-transparent to-transparent" aria-hidden="true" />
+          <div className="relative mx-auto w-full max-w-7xl px-4 pb-5 pt-10 sm:px-6 sm:pb-8 sm:pt-14">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-paper/75">Public page preview</p>
+            {collection.logoUrl
+              ? <img src={collection.logoUrl} alt={collection.title || "Collection logo"} width="500" height="160" loading="lazy" className="max-h-16 w-auto max-w-[min(100%,20rem)] object-contain object-left sm:max-h-24" />
+              : <h3 className="font-display text-2xl font-bold sm:text-3xl lg:text-4xl">{collection.title || "Collection name"}</h3>}
+            {collection.description && <p className="mt-1.5 line-clamp-2 max-w-xl text-xs leading-relaxed text-paper/90 sm:text-sm">{collection.description}</p>}
+            <p className="mt-2 text-[11px] text-paper/80 sm:text-xs">
+              {collection.sections.length} sections · {curatedCollectionTitles(collection).length} title picks
             </p>
           </div>
         </div>
@@ -633,35 +859,44 @@ function CollectionEditor({
           </label>
           <button type="button" onClick={addSection} disabled={!activePreset} className="btn-secondary mt-3 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-0">Add section</button>
         </div>
-        {collection.sections.map((section, index) => (
-          <div key={section.id} className="grid gap-3 rounded-lg border border-line bg-night p-3 sm:grid-cols-[1fr_1fr_auto]">
-            <label className="text-sm font-semibold">Section title<input value={section.title} onChange={(event) => update({ sections: collection.sections.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} className="mt-1 w-full rounded border border-lineStrong bg-dusk px-3 py-2 font-normal" /></label>
-            <label className="text-sm font-semibold">Type
-              <select value={section.kind} onChange={(event) => {
-                const kind = event.target.value as CollectionSectionKind;
-                const preset = SECTION_PRESETS.find((item) => item.kind === kind);
-                update({ sections: collection.sections.map((item, i) => i === index ? {
-                  ...item,
-                  kind,
-                  title: SECTION_PRESETS.some((entry) => entry.label === item.title) ? preset?.label ?? item.title : item.title,
-                } : item) });
-              }} className="mt-1 min-h-11 w-full rounded border border-lineStrong bg-dusk px-3 font-normal">
-                {SECTION_PRESETS.map((preset) => <option key={preset.kind} value={preset.kind}>{preset.label}</option>)}
-              </select>
-            </label>
-            <button type="button" onClick={() => update({ sections: collection.sections.filter((_, i) => i !== index) })} className="btn-quiet text-red-200">Remove</button>
-            <label className="text-sm font-semibold sm:col-span-3">Section content<textarea value={section.description || ""} onChange={(event) => update({ sections: collection.sections.map((item, i) => i === index ? { ...item, description: event.target.value } : item) })} rows={2} className="mt-1 w-full rounded border border-lineStrong bg-dusk px-3 py-2 font-normal" /></label>
-            {section.kind !== "text" && <div className="space-y-3 sm:col-span-3">
-              <p className="text-sm text-mist">Titles in section</p>
-              <CuratedTitleList
-                items={section.titleIds ?? []}
-                showWatchOrder={section.kind === "watch-order"}
-                onChange={(titleIds) => update({ sections: collection.sections.map((entry, i) => i === index ? { ...entry, titleIds } : entry) })}
-              />
-              <SearchTitles exclude={(section.titleIds ?? []).map((item) => item.id)} onAdd={(title) => update({ sections: collection.sections.map((entry, i) => i === index ? { ...entry, titleIds: [...(entry.titleIds ?? []), title] } : entry) })} />
-            </div>}
-          </div>
-        ))}
+        {collection.sections.map((section, index) => {
+          const sectionName = section.title.trim() || `section ${index + 1}`;
+          return (
+            <div key={section.id} className="grid gap-3 rounded-lg border border-line bg-night p-3">
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                <label className="text-sm font-semibold">Section title<input value={section.title} onChange={(event) => update({ sections: collection.sections.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} className="mt-1 w-full rounded border border-lineStrong bg-dusk px-3 py-2 font-normal" /></label>
+                <label className="text-sm font-semibold">Type
+                  <select value={section.kind} onChange={(event) => {
+                    const kind = event.target.value as CollectionSectionKind;
+                    const preset = SECTION_PRESETS.find((item) => item.kind === kind);
+                    update({ sections: collection.sections.map((item, i) => i === index ? {
+                      ...item,
+                      kind,
+                      title: SECTION_PRESETS.some((entry) => entry.label === item.title) ? preset?.label ?? item.title : item.title,
+                    } : item) });
+                  }} className="mt-1 min-h-11 w-full rounded border border-lineStrong bg-dusk px-3 font-normal">
+                    {SECTION_PRESETS.map((preset) => <option key={preset.kind} value={preset.kind}>{preset.label}</option>)}
+                  </select>
+                </label>
+                <span className="flex flex-wrap items-center gap-1 sm:justify-end">
+                  <button type="button" aria-label={`Move section ${sectionName} up`} onClick={() => moveSection(index, -1)} disabled={index === 0} className="icon-btn rounded-lg disabled:cursor-not-allowed disabled:opacity-40">↑</button>
+                  <button type="button" aria-label={`Move section ${sectionName} down`} onClick={() => moveSection(index, 1)} disabled={index === collection.sections.length - 1} className="icon-btn rounded-lg disabled:cursor-not-allowed disabled:opacity-40">↓</button>
+                  <button type="button" onClick={() => update({ sections: collection.sections.filter((_, i) => i !== index) })} className="btn-quiet text-red-200">Remove</button>
+                </span>
+              </div>
+              <label className="text-sm font-semibold">Section content<textarea value={section.description || ""} onChange={(event) => update({ sections: collection.sections.map((item, i) => i === index ? { ...item, description: event.target.value } : item) })} rows={2} className="mt-1 w-full rounded border border-lineStrong bg-dusk px-3 py-2 font-normal" /></label>
+              {section.kind !== "text" && <div className="space-y-3">
+                <p className="text-sm text-mist">Titles in section</p>
+                <CuratedTitleList
+                  items={section.titleIds ?? []}
+                  showWatchOrder={section.kind === "watch-order"}
+                  onChange={(titleIds) => update({ sections: collection.sections.map((entry, i) => i === index ? { ...entry, titleIds } : entry) })}
+                />
+                <SearchTitles exclude={(section.titleIds ?? []).map((item) => item.id)} onAdd={(title) => update({ sections: collection.sections.map((entry, i) => i === index ? { ...entry, titleIds: [...(entry.titleIds ?? []), title] } : entry) })} />
+              </div>}
+            </div>
+          );
+        })}
       </div>
       <div className="border-t border-line pt-4">
         <button type="button" onClick={onDelete} className="btn-quiet text-red-200">Delete this collection</button>
@@ -933,6 +1168,7 @@ export default function Admin() {
     "spotlight-home": { title: "Home spotlight", detail: "Choose the source and titles for the home carousel." },
     "spotlight-movies": { title: "Movie spotlight", detail: "Choose titles for the movie catalog carousel." },
     "spotlight-series": { title: "TV spotlight", detail: "Choose titles for the TV series carousel." },
+    "spotlight-sports": { title: "Sports spotlight", detail: "Set the Sports carousel headline, backdrop image, and button destination." },
     collections: { title: "Themed collections", detail: "Build pages for franchises such as the MCU or Star Wars." },
     announcement: { title: "Site announcement", detail: "Show a short, relevant message at the top of the home page." },
     history: { title: "Change history", detail: "View saved drafts and restore a version as a draft." },
@@ -1123,6 +1359,42 @@ export default function Admin() {
                 )}
               </Panel>
             </div>
+          )}
+          {activeTab === "spotlight-sports" && (
+            <Panel>
+              <h2 className="font-display text-xl font-bold">Sports spotlight</h2>
+              <p className="mt-1 text-sm text-mist">A blank title keeps the event title. A blank backdrop uses the event thumbnail when available. Upload a JPG, PNG, or WebP image for a custom backdrop.</p>
+              <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                <label className="block text-sm font-semibold">Spotlight title
+                  <input
+                    value={content.sportsSpotlight.title}
+                    maxLength={160}
+                    onChange={(event) => updateContent({ ...content, sportsSpotlight: { ...content.sportsSpotlight, title: event.target.value } })}
+                    placeholder="Use event title"
+                    className="mt-2 min-h-11 w-full rounded-lg border border-lineStrong bg-night px-3 font-normal"
+                  />
+                </label>
+                <div>
+                  <ImageUploadField
+                    label="Backdrop image"
+                    value={content.sportsSpotlight.backdropUrl}
+                    hint="JPG, PNG, or WebP. 3 MB maximum."
+                    onChange={(backdropUrl) => updateContent({
+                      ...content,
+                      sportsSpotlight: { ...content.sportsSpotlight, backdropUrl },
+                    })}
+                  />
+                </div>
+                <label className="block text-sm font-semibold lg:col-span-2">Watch button destination
+                  <input
+                    value={content.sportsSpotlight.destinationUrl}
+                    onChange={(event) => updateContent({ ...content, sportsSpotlight: { ...content.sportsSpotlight, destinationUrl: event.target.value } })}
+                    placeholder="/sports/watch/event-id or https://example.com/watch"
+                    className="mt-2 min-h-11 w-full rounded-lg border border-lineStrong bg-night px-3 font-normal"
+                  />
+                </label>
+              </div>
+            </Panel>
           )}
           {(activeTab === "spotlight-movies" || activeTab === "spotlight-series") && (() => {
             const isMovieSpotlight = activeTab === "spotlight-movies";

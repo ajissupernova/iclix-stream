@@ -16,7 +16,7 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? "text-paper" : "text-mist active:bg-panel"
   }`;
 
-type IconName = "home" | "movies" | "series" | "search" | "list";
+type IconName = "home" | "movies" | "series" | "search" | "list" | "sports";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z" />,
@@ -39,6 +39,7 @@ const ICONS: Record<IconName, ReactNode> = {
     </>
   ),
   list: <path d="M6 4h12v16l-6-4-6 4z" />,
+  sports: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-6.4 2.7 4.1 2.4v4.8l-4.1 2.4M18.4 5.7l-4.1 2.4v4.8l4.1 2.4M9.7 20.6l2.3-4 2.3 4M3.2 10h4.7m9.8 0h4.1" />,
 };
 
 function NavIcon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
@@ -72,8 +73,9 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const isSportsRoute = location.pathname.startsWith("/sports");
   const isHome = location.pathname === "/";
-  const isSpotlightPage = location.pathname === "/catalog" || location.pathname === "/series";
+  const isSpotlightPage = location.pathname === "/catalog" || location.pathname === "/series" || location.pathname === "/sports";
   const isCollectionPage = location.pathname.startsWith("/collection/");
   const hasSpotlightHero = isHome || isSpotlightPage || isCollectionPage;
   const isSearchOrListPage = location.pathname === "/search" || location.pathname === "/my-list";
@@ -86,7 +88,9 @@ export default function Navbar() {
     location.pathname === "/guide" ||
     location.pathname === "/privacy-policy" ||
     location.pathname === "/terms-of-use" ||
+    location.pathname === "/sports" ||
     /^\/(movie|series|person)\/[^/]+\/?$/.test(location.pathname) ||
+    /^\/sports\/watch\/[^/]+\/?$/.test(location.pathname) ||
     /^\/collection\/[^/]+\/?$/.test(location.pathname) ||
     /^\/guide\/[^/]+\/?$/.test(location.pathname);
   const isNotFoundPage = !knownRoute;
@@ -193,27 +197,33 @@ export default function Navbar() {
         className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2"
       >
         <Link to="/" className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
-          <span className="relative inline-flex shrink-0 items-center">
-            <img src="/brand/logoiclix.webp" alt="iClix" className="block h-8 w-auto shrink-0 sm:h-9" />
-            <img
-              src="/brand/winter-hat-santa-claus-svgrepo-com.svg"
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute left-[8%] top-[-3px] z-10 h-5 w-5 -scale-x-100 object-contain"
-            />
-            <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-[38%] top-[-4px] z-10 h-2 w-2 text-paper/75" aria-hidden="true">
-              <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-            <svg viewBox="0 0 16 16" className="pointer-events-none absolute right-[5%] top-[2px] z-10 h-1.5 w-1.5 text-paper/60" aria-hidden="true">
-              <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </span>
-          <svg viewBox="0 0 24 30" className="hidden h-6 w-5 shrink-0 sm:block" aria-hidden="true">
-            <path fill="#24563e" d="m12 1 6 8h-3l6 8h-4l6 8H1l6-8H3l6-8H6z" />
-            <path stroke="#d6b76c" strokeWidth="1.2" d="M12 8v14m-4-8h8m-11 7h14" />
-            <circle cx="9" cy="10" r="1" fill="#c82333" />
-            <circle cx="15" cy="17" r="1" fill="#f2c66d" />
-          </svg>
+          {isSportsRoute ? (
+            <img src="/brand/iClix_Sports_logo.png" alt="iClix Sports" width="1302" height="352" className="block h-8 w-auto max-w-[min(34vw,150px)] shrink-0 object-contain sm:h-9" />
+          ) : (
+            <>
+              <span className="relative inline-flex shrink-0 items-center">
+                <img src="/brand/logoiclix.webp" alt="iClix" className="block h-8 w-auto shrink-0 sm:h-9" />
+                <img
+                  src="/brand/winter-hat-santa-claus-svgrepo-com.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[8%] top-[-3px] z-10 h-5 w-5 -scale-x-100 object-contain"
+                />
+                <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-[38%] top-[-4px] z-10 h-2 w-2 text-paper/75" aria-hidden="true">
+                  <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                </svg>
+                <svg viewBox="0 0 16 16" className="pointer-events-none absolute right-[5%] top-[2px] z-10 h-1.5 w-1.5 text-paper/60" aria-hidden="true">
+                  <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </span>
+              <svg viewBox="0 0 24 30" className="hidden h-6 w-5 shrink-0 sm:block" aria-hidden="true">
+                <path fill="#24563e" d="m12 1 6 8h-3l6 8h-4l6 8H1l6-8H3l6-8H6z" />
+                <path stroke="#d6b76c" strokeWidth="1.2" d="M12 8v14m-4-8h8m-11 7h14" />
+                <circle cx="9" cy="10" r="1" fill="#c82333" />
+                <circle cx="15" cy="17" r="1" fill="#f2c66d" />
+              </svg>
+            </>
+          )}
         </Link>
 
         <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 hidden -translate-y-1/2 justify-center lg:flex">
@@ -268,6 +278,24 @@ export default function Navbar() {
                     )}
                   </NavLink>
                 ))}
+                <NavLink to="/sports" className={linkClass}>
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span
+                          layoutId="desktop-nav-pill"
+                          className="absolute inset-0 rounded-full bg-haze"
+                          transition={SPRING_PILL}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10 inline-flex items-center gap-1.5">
+                        <NavIcon name="sports" />
+                        Sports
+                      </span>
+                    </>
+                  )}
+                </NavLink>
                 <button
                   ref={searchButtonRef}
                   type="button"
@@ -317,6 +345,14 @@ export default function Navbar() {
           )}
         </NavLink>
       ))}
+      <NavLink to="/sports" aria-label="Sports" className={mobileLinkClass}>
+        {({ isActive }) => (
+          <>
+            {isActive && <motion.span layoutId="mobile-nav-pill" className="absolute inset-0 rounded-full bg-haze" transition={SPRING_PILL} aria-hidden="true" />}
+            <span className="relative z-10 inline-flex"><NavIcon name="sports" className="h-6 w-6" /></span>
+          </>
+        )}
+      </NavLink>
       <NavLink to="/my-list" aria-label="My List" className={mobileLinkClass}>
         {({ isActive }) => (
           <>

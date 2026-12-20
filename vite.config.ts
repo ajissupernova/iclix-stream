@@ -6,7 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:8788",
+      "/api": {
+        target: "http://127.0.0.1:8788",
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyRequest) => {
+            proxyRequest.setHeader("origin", "http://127.0.0.1:8788");
+          });
+        },
+      },
       "/media": "http://127.0.0.1:8788",
     },
   },

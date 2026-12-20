@@ -68,6 +68,7 @@ export interface HomeSection {
 
 export interface SiteContent {
   spotlight: { mode: SpotlightMode; titleIds: CuratedTitle[] };
+  sportsSpotlight: SportsSpotlightConfig;
   catalogSpotlight: CuratedTitle[];
   seriesSpotlight: CuratedTitle[];
   homeSections: HomeSection[];
@@ -75,6 +76,12 @@ export interface SiteContent {
   collectionGroups: CollectionGroup[];
   announcement: { enabled: boolean; text: string };
   updatedAt: string | null;
+}
+
+export interface SportsSpotlightConfig {
+  title: string;
+  backdropUrl: string;
+  destinationUrl: string;
 }
 
 export function curatedCollectionTitles(collection: CuratedCollection): CuratedTitle[] {
@@ -94,6 +101,7 @@ export interface SiteContentEnvelope {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   spotlight: { mode: "trending", titleIds: [] },
+  sportsSpotlight: { title: "", backdropUrl: "", destinationUrl: "" },
   catalogSpotlight: [],
   seriesSpotlight: [],
   homeSections: [

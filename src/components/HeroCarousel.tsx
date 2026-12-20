@@ -5,7 +5,7 @@ import { heroBackdropUrl, logoUrl } from "../api/images";
 import { useLanguage } from "../context/Language";
 import type { HeroTitle } from "../hooks/useHeroDetails";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
-import { pickTitleLogo } from "../utils/artwork";
+import { pickBackdropPath, pickTitleLogo } from "../utils/artwork";
 import { formatDuration, formatLanguage, formatYear } from "../utils/format";
 import { EASE_OUT } from "../utils/motion";
 import { preferredTitle } from "../utils/title";
@@ -20,22 +20,6 @@ function titleFor(item: HeroTitle) {
   return item.mediaType === "movie"
     ? preferredTitle(item.title, item.original_title, item.original_language)
     : preferredTitle(item.name, item.original_name, item.original_language);
-}
-
-function pickBackdrop(
-  candidates: NonNullable<HeroTitle["images"]>["backdrops"],
-  targetRatio: number,
-  excludedPath?: string | null,
-) {
-  const available = candidates?.filter((image) => image.file_path !== excludedPath) ?? [];
-  return available.reduce<(typeof available)[number] | null>((best, image) => {
-    const ratio = image.aspect_ratio || image.width / image.height;
-    const score = Math.abs(Math.log(ratio / targetRatio)) - Math.min(image.vote_average, 10) * 0.002;
-    if (!best) return image;
-    const bestRatio = best.aspect_ratio || best.width / best.height;
-    const bestScore = Math.abs(Math.log(bestRatio / targetRatio)) - Math.min(best.vote_average, 10) * 0.002;
-    return score < bestScore ? image : best;
-  }, null)?.file_path ?? null;
 }
 
 export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
@@ -74,8 +58,8 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   );
   const logoPath = active.logoPath ?? logo?.file_path;
   const curated = items[Math.min(index, items.length - 1)];
-  const desktopBackdrop = curated.desktopBackdropPath ?? pickBackdrop(active.images?.backdrops, 1.78) ?? active.backdrop_path;
-  const mobileBackdrop = curated.mobileBackdropPath ?? pickBackdrop(active.images?.backdrops, 0.82, desktopBackdrop) ?? desktopBackdrop;
+  const desktopBackdrop = curated.desktopBackdropPath ?? pickBackdropPath(active.images?.backdrops, 1.78) ?? active.backdrop_path;
+  const mobileBackdrop = curated.mobileBackdropPath ?? pickBackdropPath(active.images?.backdrops, 0.82, desktopBackdrop) ?? desktopBackdrop;
   const year = formatYear(active.mediaType === "movie" ? active.release_date : active.first_air_date);
   const runtime = formatDuration(active.mediaType === "movie" ? active.runtime : active.episode_run_time[0] ?? null);
   const genres = active.genres.map((g) => g.name).join(", ");
@@ -143,9 +127,9 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         {items.map((movie, i) => {
           const isActive = movie.mediaType === active.mediaType && movie.id === active.id;
           const movieDesktopBackdrop = movie.desktopBackdropPath
-            ?? (isActive ? desktopBackdrop : pickBackdrop(movie.images?.backdrops, 1.78) ?? movie.backdrop_path);
+            ?? (isActive ? desktopBackdrop : pickBackdropPath(movie.images?.backdrops, 1.78) ?? movie.backdrop_path);
           const movieMobileBackdrop = movie.mobileBackdropPath
-            ?? (isActive ? mobileBackdrop : pickBackdrop(movie.images?.backdrops, 0.82, movieDesktopBackdrop) ?? movieDesktopBackdrop);
+            ?? (isActive ? mobileBackdrop : pickBackdropPath(movie.images?.backdrops, 0.82, movieDesktopBackdrop) ?? movieDesktopBackdrop);
           return (
             <motion.div
               key={`${movie.mediaType}-${movie.id}`}

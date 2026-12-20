@@ -18,6 +18,7 @@ type Store = { published: Content; draft: Content; history: Array<{ savedAt: str
 
 const DEFAULT_CONTENT = {
   spotlight: { mode: "trending", titleIds: [] },
+  sportsSpotlight: { title: "", backdropUrl: "", destinationUrl: "" },
   catalogSpotlight: [],
   seriesSpotlight: [],
   homeSections: [
@@ -141,6 +142,11 @@ function normalize(content: Content): Content {
   if (!homeSections.some((section: any) => section.kind === "genres")) homeSections.unshift({ id: "genres", kind: "genres", visible: true });
   return {
     ...content,
+    sportsSpotlight: {
+      title: typeof content.sportsSpotlight?.title === "string" ? content.sportsSpotlight.title : "",
+      backdropUrl: typeof content.sportsSpotlight?.backdropUrl === "string" ? content.sportsSpotlight.backdropUrl : "",
+      destinationUrl: typeof content.sportsSpotlight?.destinationUrl === "string" ? content.sportsSpotlight.destinationUrl : "",
+    },
     catalogSpotlight: content.catalogSpotlight ?? [],
     seriesSpotlight: content.seriesSpotlight ?? [],
     homeSections,
@@ -307,6 +313,12 @@ function validContent(value: unknown): value is Content {
     if (candidate === "") return true;
     if (typeof candidate !== "string" || candidate.length > 2048) return false;
     if (/^\/media\/[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(candidate)) return true;
+    try { return new URL(candidate).protocol === "https:"; } catch { return false; }
+  };
+  const validDestination = (candidate: unknown) => {
+    if (candidate === "") return true;
+    if (typeof candidate !== "string" || candidate.length > 2048 || /[\u0000-\u001f]/.test(candidate)) return false;
+    if (candidate.startsWith("/") && !candidate.startsWith("//")) return true;
     try { return ["https:", "http:"].includes(new URL(candidate).protocol); } catch { return false; }
   };
   const catalogKeys = new Set(["trending", "popular-movies", "top-rated", "now-playing", "upcoming", "popular-tv", "trending-tv", "top-rated-tv"]);
@@ -342,6 +354,8 @@ function validContent(value: unknown): value is Content {
     return true;
   });
   return Boolean(content.spotlight && ["popular", "trending", "random", "manual"].includes(content.spotlight.mode) &&
+    content.sportsSpotlight && typeof content.sportsSpotlight.title === "string" && content.sportsSpotlight.title.length <= 160 &&
+    validUrl(content.sportsSpotlight.backdropUrl) && validDestination(content.sportsSpotlight.destinationUrl) &&
     validTitles(content.spotlight.titleIds, 10) && validTitles(content.catalogSpotlight ?? [], 10) &&
     validTitles(content.seriesSpotlight ?? [], 10) && Array.isArray(content.homeSections) && content.homeSections.length <= 40 &&
     content.homeSections.every((section: any) => section && typeof section.id === "string" && section.id.length <= 100 &&

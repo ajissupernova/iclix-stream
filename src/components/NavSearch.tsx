@@ -19,6 +19,8 @@ import { useDebounced } from "../hooks/useDebounced";
 import { errorMessage } from "../utils/errors";
 import { formatYear } from "../utils/format";
 import { EASE_OUT, listContainer, listItem } from "../utils/motion";
+import { getSportsEvents } from "../services/sports/sportsApi";
+import type { SportsEvent } from "../services/sports/sportsTypes";
 import TmdbImage from "./TmdbImage";
 
 const SEARCH_DEBOUNCE_MS = 320;
@@ -48,6 +50,54 @@ function useTitleSearch(query: string, enabled: boolean) {
   };
 }
 
+function useSportsEventSearch(query: string, enabled: boolean) {
+  const trimmed = query.trim();
+  const debounced = useDebounced(trimmed, SEARCH_DEBOUNCE_MS);
+  const pending = trimmed !== debounced;
+  const [events, setEvents] = useState<SportsEvent[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    if (!enabled || !debounced) {
+      setEvents([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    getSportsEvents(controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const term = debounced.toLocaleLowerCase();
+        setEvents(data.events.filter((event) =>
+          event.status !== "ended" &&
+          [event.title, event.homeTeam, event.awayTeam, event.league, event.competition, event.sport]
+            .some((value) => value?.toLocaleLowerCase().includes(term)),
+        ).slice(0, 8));
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(reason instanceof Error ? reason.message : "Sports events could not be loaded.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [debounced, enabled, retryKey]);
+
+  return {
+    events: enabled && !pending ? events : [],
+    loading: enabled && trimmed.length > 0 && (pending || loading),
+    error: enabled && !pending ? error : null,
+    retry: () => setRetryKey((value) => value + 1),
+  };
+}
+
 interface ResultsPanelProps {
   panelId: string;
   panelRef: RefObject<HTMLDivElement>;
@@ -57,6 +107,10 @@ interface ResultsPanelProps {
   error: string | null;
   code: string | null;
   onRetry: () => void;
+  sportsEvents: SportsEvent[];
+  sportsLoading: boolean;
+  sportsError: string | null;
+  onRetrySports: () => void;
   onNavigate: () => void;
   className: string;
 }
@@ -70,6 +124,10 @@ function SearchResultsPanel({
   error,
   code,
   onRetry,
+  sportsEvents,
+  sportsLoading,
+  sportsError,
+  onRetrySports,
   onNavigate,
   className,
 }: ResultsPanelProps) {
@@ -92,7 +150,8 @@ function SearchResultsPanel({
     else links[current - 1].focus();
   };
 
-  const stateKey = loading ? "loading" : error ? "error" : items.length === 0 ? "empty" : "results";
+  const isLoading = loading || sportsLoading;
+  const stateKey = isLoading ? "loading" : error || sportsError ? "error" : items.length + sportsEvents.length === 0 ? "empty" : "results";
 
   return (
     <motion.div
@@ -105,14 +164,19 @@ function SearchResultsPanel({
       exit={{ opacity: 0, y: -4, scale: 0.985 }}
       transition={{ duration: 0.18, ease: EASE_OUT, layout: { duration: 0.2, ease: EASE_OUT } }}
       className={`overflow-hidden rounded-panel border border-line bg-dusk shadow-raise ${className}`}
-    >
+      >
+      {items.length + sportsEvents.length > 0 && (
+        <p className="sr-only" role="status">
+          {copy.search.resultCount(items.length + sportsEvents.length)}
+        </p>
+      )}
       <motion.div
         key={stateKey}
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.15, ease: EASE_OUT }}
       >
-        {loading && (
+        {isLoading && (
           <div role="status" className="flex items-center gap-2.5 px-4 py-4 text-sm text-mist">
             <span
               className="h-4 w-4 animate-spin rounded-full border-2 border-lineStrong border-t-clixText"
@@ -134,20 +198,27 @@ function SearchResultsPanel({
           </div>
         )}
 
-        {!loading && !error && items.length === 0 && (
+        {!sportsLoading && sportsError && (
+          <div role="alert" className="border-t border-line px-4 py-4">
+            <p className="font-display text-base font-bold text-paper">{copy.errors.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-mist">{sportsError}</p>
+            <button type="button" onClick={onRetrySports} className="btn-secondary mt-3 min-h-11 px-4 text-xs">
+              {copy.common.retry}
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !error && !sportsError && items.length === 0 && sportsEvents.length === 0 && (
           <div role="status" className="px-4 py-4">
             <p className="text-sm font-semibold text-paper">{copy.search.noResults}</p>
             <p className="mt-1 text-xs leading-relaxed text-mist">{copy.search.noResultsHint}</p>
           </div>
         )}
 
-        {!loading && !error && items.length > 0 && (
+        {items.length > 0 && (
           <>
-            <p className="sr-only" role="status">
-              {copy.search.resultCount(items.length)}
-            </p>
             <p className="border-b border-line px-4 pb-2 pt-3 text-xs font-medium text-mist">
-              {copy.search.bestMatches}
+              {copy.search.moviesAndSeries}
             </p>
             <motion.ul
               aria-label={copy.search.resultsLabel}
@@ -209,6 +280,38 @@ function SearchResultsPanel({
             </motion.ul>
           </>
         )}
+        {sportsEvents.length > 0 && (
+          <section aria-label={copy.search.sportsEvents} className={items.length ? "border-t border-line" : ""}>
+            <h3 className="px-4 pb-2 pt-3 text-xs font-medium text-mist">{copy.search.sportsEvents}</h3>
+            <ul aria-label={copy.search.sportsEvents} className="max-h-[min(24rem,52svh)] overflow-y-auto p-1.5">
+              {sportsEvents.map((event) => (
+                <li key={event.id}>
+                  <Link
+                    to={`/sports/watch/${encodeURIComponent(event.id)}`}
+                    data-search-link=""
+                    onClick={(click) => {
+                      if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
+                      onNavigate();
+                    }}
+                    className="flex min-h-[4.5rem] items-center gap-3 rounded-lg px-2.5 py-2 transition hover:bg-panel focus-visible:bg-panel"
+                  >
+                    {event.thumbnail ? (
+                      <img src={event.thumbnail} alt="" width="64" height="44" loading="lazy" decoding="async" className="h-11 w-16 shrink-0 rounded-md object-cover" />
+                    ) : (
+                      <span aria-hidden="true" className="grid h-11 w-16 shrink-0 place-items-center rounded-md bg-panel text-xs font-semibold text-mist">{event.sport}</span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-paper">{event.title}</span>
+                      <span className="mt-1 block truncate text-xs text-mist">
+                        {[event.sport, event.competition || event.league, event.status === "live" ? "Live now" : null].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </motion.div>
     </motion.div>
   );
@@ -223,6 +326,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
   const inputId = useId();
   const panelId = useId();
   const search = useTitleSearch(query, true);
+  const sportsSearch = useSportsEventSearch(query, true);
   const hasQuery = search.trimmed.length > 0;
 
   useEffect(() => {
@@ -251,7 +355,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!hasQuery || search.loading) return;
+    if (!hasQuery || search.loading || sportsSearch.loading) return;
     panelRef.current?.querySelector<HTMLAnchorElement>("a[data-search-link]")?.click();
   };
 
@@ -353,6 +457,10 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
               search.reload();
               inputRef.current?.focus();
             }}
+            sportsEvents={sportsSearch.events}
+            sportsLoading={sportsSearch.loading}
+            sportsError={sportsSearch.error}
+            onRetrySports={sportsSearch.retry}
             onNavigate={() => onClose(false)}
             className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 origin-top"
           />
@@ -374,6 +482,7 @@ export function MobileNavSearch() {
   const inputId = useId();
   const panelId = useId();
   const search = useTitleSearch(query, panelOpen);
+  const sportsSearch = useSportsEventSearch(query, panelOpen);
   const hasQuery = search.trimmed.length > 0;
   const showPanel = panelOpen && hasQuery;
 
@@ -428,7 +537,7 @@ export function MobileNavSearch() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!showPanel || search.loading) return;
+    if (!showPanel || search.loading || sportsSearch.loading) return;
     panelRef.current?.querySelector<HTMLAnchorElement>("a[data-search-link]")?.click();
   };
 
@@ -551,6 +660,10 @@ export function MobileNavSearch() {
               search.reload();
               inputRef.current?.focus();
             }}
+            sportsEvents={sportsSearch.events}
+            sportsLoading={sportsSearch.loading}
+            sportsError={sportsSearch.error}
+            onRetrySports={sportsSearch.retry}
             onNavigate={() => {
               setQuery("");
               setPanelOpen(false);

@@ -24,6 +24,8 @@ const MovieDetail = lazy(() => import("./pages/MovieDetail"));
 const MyList = lazy(() => import("./pages/MyList"));
 const PersonDetail = lazy(() => import("./pages/PersonDetail"));
 const TvDetail = lazy(() => import("./pages/TvDetail"));
+const Sports = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsPage })));
+const SportsWatch = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsWatchPage })));
 
 preloadConfiguration();
 
@@ -70,9 +72,10 @@ function Shell() {
   const routePath = pathname.replace(/\/+$/, "") || "/";
   const pageKey = pathname.startsWith("/guide") ? "/guide" : pathname;
   const isNotFoundPage =
-    !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use"].includes(routePath) &&
+    !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use", "/sports"].includes(routePath) &&
     !/^\/guide\/[^/]+$/.test(routePath) &&
     !/^\/(movie|series|person)\/[^/]+$/.test(routePath) &&
+    !/^\/sports\/watch\/[^/]+$/.test(routePath) &&
     !/^\/collection\/[^/]+$/.test(routePath);
 
   useEffect(() => {
@@ -129,13 +132,15 @@ function Shell() {
               <Route path="/guide/:section" element={<Guide />} />
               <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
               <Route path="/terms-of-use" element={<LegalPage kind="terms" />} />
+              <Route path="/sports" element={<Sports />} />
+              <Route path="/sports/watch/:eventId" element={<SportsWatch />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </motion.div>
       </main>
       {!isNotFoundPage && <Footer />}
-      <ScrollTopButton />
+      {!isNotFoundPage && <ScrollTopButton />}
     </WatchlistProvider>
   );
 }

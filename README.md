@@ -47,6 +47,8 @@ dan unggahan lama tanpa menghapus salinannya.
   film, serial dan orang, serta daftar Saya di localStorage
 - Tombol bahasa ID/EN untuk data dari TMDb
 - Sinopsis, biografi, dan sinopsis episode dapat diterjemahkan ke Indonesia
+- Sports (`/sports`) with event search, sport/status filters, a spotlight,
+  live and upcoming schedules, competition listings, and a rights-gated player
 
 ## API dan penyimpanan
 
@@ -54,6 +56,15 @@ dan unggahan lama tanpa menghapus salinannya.
   konfigurasi situs, admin, dan media
 - Kredensial TMDb, Google Translate, dan admin hanya dibaca dari environment
   server Cloudflare
+- Sports events are fetched from StreamFree's public
+  `https://strmfree.st/api/v1/streams` endpoint. The API needs no key and allows
+  cross-origin requests. Its docs say streams can be embedded directly in an
+  iframe. iClix caches the event list in memory for 60 seconds and only accepts
+  HTTPS embed URLs on the documented StreamFree hosts.
+- StreamFree only supplies streams that are currently up. Upcoming status is
+  inferred from the API's `match_timestamp` when it is in the future; if no
+  timestamp is supplied, the UI does not invent one. Competition names,
+  thumbnails, and viewer counts are shown only when the API supplies them.
 - Workers KV menyimpan JSON konten situs, gambar unggahan, dan cache terjemahan
 - D1 menyimpan penghitung rate limit lintas instance
 - Cache API Workers menyimpan respons TMDb di edge

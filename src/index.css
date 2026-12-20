@@ -161,6 +161,11 @@
 }
 
 @layer utilities {
+  .sports-page {
+    min-height: 100vh;
+    background: theme("colors.night");
+  }
+
   .no-scrollbar {
     scrollbar-width: none;
   }
