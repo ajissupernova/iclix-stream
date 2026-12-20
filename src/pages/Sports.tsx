@@ -21,6 +21,8 @@ function eventWhen(date?: string, timezone?: string) {
 }
 
 function EventCard({ event }: { event: SportsEvent }) {
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+
   return (
     <article className="group min-w-0">
       <MotionLink
@@ -31,10 +33,10 @@ function EventCard({ event }: { event: SportsEvent }) {
         className="block rounded-card"
       >
         <div className="relative aspect-video overflow-hidden rounded-card bg-dusk ring-1 ring-paper/10 transition duration-200 group-hover:ring-paper/30">
-          {event.thumbnail && (
-            <img src={event.thumbnail} alt="" width="480" height="270" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.04]" />
+          {event.thumbnail && !thumbnailFailed && (
+            <img src={event.thumbnail} alt="" width="480" height="270" loading="lazy" decoding="async" onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.04]" />
           )}
-          {!event.thumbnail && <span className="absolute inset-0 grid place-items-center font-display text-sm font-semibold text-mist">{event.sport}</span>}
+          {(!event.thumbnail || thumbnailFailed) && <span className="absolute inset-0 grid place-items-center font-display text-sm font-semibold text-mist">{event.sport}</span>}
           {event.status === "live" && <span className="absolute left-2 top-2 rounded-full bg-clix px-2.5 py-1 text-xs font-semibold text-paper">Live</span>}
         </div>
         <div className="mt-2.5 px-0.5">
@@ -94,10 +96,8 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
       </div>
     </div>
     <div ref={track} tabIndex={0} aria-label={`${section.title}, scroll horizontally to see leagues`} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 focus-visible:rounded-panel sm:gap-4">
-      {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative flex aspect-video w-[min(68vw,15rem)] shrink-0 snap-start items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-3 transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
+      {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
         {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
-        <span className="absolute inset-0 bg-night/55" aria-hidden="true" />
-        {league.logoUrl ? <img src={league.logoUrl} alt={league.title} width="500" height="160" loading="lazy" className="relative max-h-full max-w-full object-contain" /> : <span className="relative text-center font-display text-lg font-bold">{league.title}</span>}
       </Link>)}
     </div>
   </section>;
@@ -269,15 +269,9 @@ export function SportsLeaguePage() {
     {loading ? <div role="status" aria-busy="true" className="mx-auto max-w-7xl px-4 py-10"><SectionHeading title="Loading league" /><MediaRowSkeleton count={4} landscape /></div>
       : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
-        <header className="relative isolate flex min-h-[24rem] items-end overflow-hidden border-b border-line bg-dusk sm:aspect-[1.6/1] sm:min-h-0 lg:aspect-[2.4/1]">
-          {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1600" height="600" fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />}
-          <span className="absolute inset-0 -z-10 bg-gradient-to-t from-night/80 via-night/35 to-night/10" aria-hidden="true" />
-          <span className="absolute inset-y-0 left-0 -z-10 w-full bg-gradient-to-r from-night/25 via-transparent to-transparent" aria-hidden="true" />
-          <div className="mx-auto w-full max-w-7xl px-4 pb-7 pt-24 sm:px-6 sm:pb-14 sm:pt-20">
-            {league.logoUrl ? <h1 className="mt-3 sm:mt-5"><img src={league.logoUrl} alt={league.title} width="500" height="160" className="max-h-[clamp(4.5rem,16vw,14rem)] max-w-[min(100%,38rem)] object-contain object-left" /></h1> : <h1 className="mt-3 max-w-4xl font-display text-3xl font-extrabold sm:mt-5 sm:text-6xl lg:text-7xl">{league.title}</h1>}
-            {league.description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-paper/90 sm:mt-4 sm:text-base">{league.description}</p>}
-            <p className="mt-3 text-sm text-paper/90 sm:mt-4">{events.length} live or upcoming matches</p>
-          </div>
+        <header aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk">
+          {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
+          <h1 className="sr-only">{league.title}</h1>
         </header>
         <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
           <SectionHeading title="Live and upcoming matches" />

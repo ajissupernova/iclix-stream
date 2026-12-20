@@ -541,11 +541,13 @@ function ImageUploadField({
   value,
   onChange,
   hint,
+  previewAspect = false,
 }: {
   label: string;
   value: string;
   onChange: (url: string) => void;
   hint?: string;
+  previewAspect?: boolean;
 }) {
   const inputId = useId();
   const [uploading, setUploading] = useState(false);
@@ -594,7 +596,9 @@ function ImageUploadField({
       {error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
       {value && (
         <div className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-night p-2">
-          <img src={value} alt={`Preview ${label.toLowerCase()}`} width="112" height="72" className="h-[72px] w-28 rounded object-contain" />
+          <div className={previewAspect ? "aspect-video w-28 shrink-0 overflow-hidden rounded" : "h-[72px] w-28 shrink-0"}>
+            <img src={value} alt={`Preview ${label.toLowerCase()}`} width="112" height="72" className={`h-full w-full ${previewAspect ? "object-cover" : "rounded object-contain"}`} />
+          </div>
           <button type="button" onClick={() => onChange("")} className="btn-quiet text-red-200">Remove image</button>
         </div>
       )}
@@ -1447,14 +1451,10 @@ export default function Admin() {
                           <label className="grid gap-1.5 text-sm font-semibold">Competition name in event data
                             <input value={league.competition} onChange={(event) => updateLeague({ competition: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
-                          <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">League description
-                            <textarea value={league.description} maxLength={1000} onChange={(event) => updateLeague({ description: event.target.value })} rows={3} className="rounded-lg border border-lineStrong bg-night px-3 py-2 font-normal" />
-                          </label>
                           <label className="grid gap-1.5 text-sm font-semibold">Page URL
                             <input value={league.slug} onChange={(event) => updateLeague({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
-                          <ImageUploadField label="League logo" value={league.logoUrl} onChange={(logoUrl) => updateLeague({ logoUrl })} />
-                          <ImageUploadField label="Card backdrop" value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
+                          <ImageUploadField label="League backdrop (16:9)" hint="Use a landscape image for the league cards and page." previewAspect value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
                         </div>
                       </div>;
                     })}

@@ -66,7 +66,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           <div className="mt-1 flex min-w-0 items-center justify-center gap-x-2 text-xs sm:mt-4 sm:justify-start sm:flex-wrap sm:gap-x-4 sm:gap-y-1.5 sm:text-sm">
             {item.subtitle && <p className="text-paper/90">{item.subtitle}</p>}
           </div>
-          {isLeague && item.description && <p className="mt-2 max-w-xl text-sm leading-relaxed text-paper sm:mt-4 sm:text-base">{item.description}</p>}
+          {isLeague && item.description && <p className="hidden max-w-xl text-sm leading-relaxed text-paper sm:mt-4 sm:block sm:text-base">{item.description}</p>}
           {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</a>)}
         </div>
         {slides.length > 1 && <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
@@ -76,7 +76,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           <ul className="flex items-center justify-center gap-0.5 sm:hidden">
             {slides.map((slide, i) => <li key={slide.item.id}><button type="button" onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-6 items-center justify-center"><span className={`h-2 rounded-full ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/60"}`} /></button></li>)}
           </ul>
-          <button type="button" className="icon-btn h-11 w-11" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
+          <button type="button" className="icon-btn hidden h-11 w-11 sm:flex" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
         </div>}
       </div>
     </section>
