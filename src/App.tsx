@@ -72,6 +72,7 @@ function Shell() {
   const { pathname } = useLocation();
   const routePath = pathname.replace(/\/+$/, "") || "/";
   const pageKey = pathname.startsWith("/guide") ? "/guide" : pathname;
+  const isSportsLeaguePage = /^\/sports\/league\/[^/]+$/.test(routePath);
   const isNotFoundPage =
     !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use", "/sports"].includes(routePath) &&
     !/^\/guide\/[^/]+$/.test(routePath) &&
@@ -111,7 +112,7 @@ function Shell() {
       >
         {copy.common.skipToContent}
       </a>
-      <Navbar />
+      <Navbar hideOnMobile={isSportsLeaguePage} />
       <main id="konten">
         <motion.div
           key={pageKey}

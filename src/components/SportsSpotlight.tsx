@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { SportsSpotlightConfig } from "../api/siteConfig";
 import type { SportsLeagueSection } from "../api/siteConfig";
@@ -35,6 +36,8 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
   const title = leagueCard?.title || item.title.trim() || event?.title || "";
   const logo = leagueCard?.logoUrl;
   const destination = leagueCard ? item.leagueUrl : `/sports/watch/${encodeURIComponent(event!.id)}`;
+  const logoImage = <img src={logo} alt="" width="500" height="200" className="h-auto max-h-[6rem] w-auto max-w-[min(88vw,38rem)] object-contain object-left drop-shadow-[0_2px_14px_rgba(9,8,26,0.9)] sm:max-h-28 lg:max-h-32" />;
+  const moveSlide = (direction: -1 | 1) => setIndex((current) => (current + direction + slides.length) % slides.length);
   return (
     <section
       aria-label={`Sports spotlight: ${isLeague ? "League" : "Live Events"}`}
@@ -50,32 +53,43 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         const fallback = league?.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail;
         const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
         const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
-        return <div key={slide.id} aria-hidden={i !== index} className={`absolute inset-0 -z-10 transition-opacity duration-700 ${i === index ? "opacity-100" : "opacity-0"}`}>
+        return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.7 }} className="absolute inset-0 -z-10">
           {desktopBackdrop && <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
             <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
           </picture>}
-        </div>;
+        </motion.div>;
       })}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-gradient-to-t from-night/45 via-night/10 to-transparent" />
       <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
-        <div key={item.id}>
+        <motion.div key={item.id} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25 }}>
           {item.eyebrow && <p className="hidden max-w-xl text-sm italic text-paper/90 sm:block sm:text-base">{item.eyebrow}</p>}
           <h1 className="mt-1 flex min-h-[6rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">
-            {logo ? <img src={logo} alt={title} width="500" height="200" className="h-auto max-h-[6rem] w-auto max-w-[min(88vw,38rem)] object-contain object-left drop-shadow-[0_2px_14px_rgba(9,8,26,0.9)] sm:max-h-28 lg:max-h-32" /> : <span className="line-clamp-2 block max-w-3xl break-words font-display text-[clamp(2rem,9vw,2.5rem)] font-extrabold leading-[0.95] tracking-tight sm:line-clamp-none sm:text-6xl lg:text-7xl">{title}</span>}
+            {logo
+              ? destination.startsWith("/")
+                ? <Link to={destination} aria-label={`View ${title}`} className="inline-flex min-h-11 items-center">{logoImage}</Link>
+                : <a href={destination} aria-label={`View ${title}`} className="inline-flex min-h-11 items-center">{logoImage}</a>
+              : <span className="line-clamp-2 block max-w-3xl break-words font-display text-[clamp(2rem,9vw,2.5rem)] font-extrabold leading-[0.95] tracking-tight sm:line-clamp-none sm:text-6xl lg:text-7xl">{title}</span>}
           </h1>
           <div className="mt-1 flex min-w-0 items-center justify-center gap-x-2 text-xs sm:mt-4 sm:justify-start sm:flex-wrap sm:gap-x-4 sm:gap-y-1.5 sm:text-sm">
             {item.subtitle && <p className="text-paper/90">{item.subtitle}</p>}
           </div>
           {isLeague && item.description && <p className="hidden max-w-xl text-sm leading-relaxed text-paper sm:mt-4 sm:block sm:text-base">{item.description}</p>}
           {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</a>)}
-        </div>
+        </motion.div>
         {slides.length > 1 && <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
+          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(-1)} aria-label="Previous spotlight" className="icon-btn h-11 w-11">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+          </motion.button>
           <ul className="hidden items-center gap-2 sm:flex">
-            {slides.map((slide, i) => <li key={slide.item.id}><button type="button" onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-11 items-center justify-center"><span className={`h-2.5 rounded-full ${i === index ? "w-7 bg-clix" : "w-2.5 bg-mist/60 hover:bg-mist"}`} /></button></li>)}
+            {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-11 items-center justify-center"><span className={`h-2.5 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-7 bg-clix" : "w-2.5 bg-mist/60 hover:bg-mist"}`} /></motion.button></li>)}
           </ul>
           <ul className="flex items-center justify-center gap-0.5 sm:hidden">
-            {slides.map((slide, i) => <li key={slide.item.id}><button type="button" onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-6 items-center justify-center"><span className={`h-2 rounded-full ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/60"}`} /></button></li>)}
+            {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-6 items-center justify-center"><span className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/60"}`} /></motion.button></li>)}
           </ul>
+          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(1)} aria-label="Next spotlight" className="icon-btn h-11 w-11">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </motion.button>
           <button type="button" className="icon-btn hidden h-11 w-11 sm:flex" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
         </div>}
       </div>

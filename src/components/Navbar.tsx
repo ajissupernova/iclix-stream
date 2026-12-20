@@ -65,7 +65,7 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/series", label: "TV Series", icon: "series" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
   const { items } = useWatchlist();
   const { copy } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
@@ -180,7 +180,7 @@ export default function Navbar() {
   return (
     <>
     <header
-      className={`holiday-header ${
+      className={`holiday-header ${hideOnMobile ? "max-lg:hidden" : ""} ${
         hasOverlayHeader
           ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6"
           : isMediaDetailPage || isGuidePage
@@ -318,7 +318,7 @@ export default function Navbar() {
 
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full border border-white/10 bg-night/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md lg:hidden"
+      className={`fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full border border-white/10 bg-night/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md lg:hidden ${hideOnMobile ? "max-lg:hidden" : ""}`}
     >
       {LINKS.map((link) => (
         <NavLink

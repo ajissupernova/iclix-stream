@@ -10,6 +10,7 @@ import { SPORTS, type SportsEvent, type Sport } from "../services/sports/sportsT
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const MotionLink = motion.create(Link);
+const MotionButton = motion.create("button");
 
 function eventWhen(date?: string, timezone?: string) {
   if (!date) return "Schedule not provided";
@@ -27,6 +28,9 @@ function EventCard({ event }: { event: SportsEvent }) {
     <article className="group min-w-0">
       <MotionLink
         to={`/sports/watch/${encodeURIComponent(event.id)}`}
+        initial={{ opacity: 0, y: 8 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
         whileHover={{ y: -4 }}
         whileTap={{ scale: 0.985 }}
         transition={{ type: "spring", stiffness: 420, damping: 30 }}
@@ -34,7 +38,7 @@ function EventCard({ event }: { event: SportsEvent }) {
       >
         <div className="relative aspect-video overflow-hidden rounded-card bg-dusk ring-1 ring-paper/10 transition duration-200 group-hover:ring-paper/30">
           {event.thumbnail && !thumbnailFailed && (
-            <img src={event.thumbnail} alt="" width="480" height="270" loading="lazy" decoding="async" onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.04]" />
+          <img src={event.thumbnail} alt="" width="480" height="270" loading="lazy" decoding="async" onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
           )}
           {(!event.thumbnail || thumbnailFailed) && <span className="absolute inset-0 grid place-items-center font-display text-sm font-semibold text-mist">{event.sport}</span>}
           {event.status === "live" && <span className="absolute left-2 top-2 rounded-full bg-clix px-2.5 py-1 text-xs font-semibold text-paper">Live</span>}
@@ -83,7 +87,7 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
   };
 
   if (!section.leagues.length) return null;
-  return <section aria-label={section.title} className="py-5 sm:py-8">
+  return <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-label={section.title} className="py-5 sm:py-8">
     <div className="mb-4 flex items-center justify-between gap-3">
       <SectionHeading title={section.title} />
       <div className="flex gap-2">
@@ -96,14 +100,22 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
       </div>
     </div>
     <div ref={track} tabIndex={0} aria-label={`${section.title}, scroll horizontally to see leagues`} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 focus-visible:rounded-panel sm:gap-4">
-      {section.leagues.map((league) => <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
-        {league.backdropUrl && <picture className="absolute inset-0">
-          {league.mobileBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
-          <img src={league.backdropUrl} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-        </picture>}
-      </Link>)}
+      {section.leagues.map((league) => {
+        const cardBackdrop = league.cardBackdropUrl || league.backdropUrl;
+        return <MotionLink key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} whileHover={{ y: -3 }} whileTap={{ scale: 0.985 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
+          {cardBackdrop && <picture className="absolute inset-0">
+            {league.mobileBackdropUrl && !league.cardBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
+            <img src={cardBackdrop} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+          </picture>}
+          <div className="absolute inset-x-0 bottom-0 flex h-1/2 items-end justify-center bg-gradient-to-t from-night/70 via-night/20 to-transparent px-4 pb-3 sm:pb-4">
+            {league.logoUrl
+              ? <img src={league.logoUrl} alt="" width="500" height="200" loading="lazy" className="max-h-full max-w-[72%] object-contain drop-shadow-[0_2px_10px_rgba(9,8,26,0.9)]" />
+              : <span className="text-center font-display text-sm font-bold text-paper drop-shadow-[0_2px_8px_rgba(9,8,26,0.9)] sm:text-base">{league.title}</span>}
+          </div>
+        </MotionLink>;
+      })}
     </div>
-  </section>;
+  </motion.section>;
 }
 
 export function SportsPage() {
@@ -181,52 +193,52 @@ export function SportsPage() {
 
         {!loading && !error && leagueSections.map((section) => <LeagueSection key={section.id} section={section} />)}
 
-        <section aria-labelledby="sports-categories-title" className="py-5 sm:py-8">
+        <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-categories-title" className="py-5 sm:py-8">
           <div className="mb-4 flex items-end justify-between gap-3">
             <SectionHeading id="sports-categories-title" title="Sports categories" />
-            {sport !== "all" && <button type="button" onClick={() => setSport("all")} className="min-h-11 text-sm font-medium text-mist underline-offset-4 hover:text-paper hover:underline">Show all</button>}
+            {sport !== "all" && <MotionButton type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} onClick={() => setSport("all")} className="min-h-11 text-sm font-medium text-mist underline-offset-4 hover:text-paper hover:underline">Show all</MotionButton>}
           </div>
           <div className="flex flex-wrap gap-2">
             {SPORTS.map((item) => (
-              <button key={item} type="button" aria-pressed={sport === item} onClick={() => setSport(sport === item ? "all" : item)} className={`chip ${sport === item ? "chip-active" : "chip-idle"}`}>
+              <MotionButton key={item} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} aria-pressed={sport === item} onClick={() => setSport(sport === item ? "all" : item)} className={`chip ${sport === item ? "chip-active" : "chip-idle"}`}>
                 {item}
-              </button>
+              </MotionButton>
             ))}
           </div>
-        </section>
+        </motion.section>
 
-        <section aria-label="Search and filters" className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between sm:pb-8">
+        <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-label="Search and filters" className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between sm:pb-8">
           <label className="grid w-full max-w-md gap-1.5 text-sm font-semibold text-paper" htmlFor="sports-search">
             <span>Search events, teams, or competitions</span>
             <input id="sports-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sports" className="min-h-11 rounded-lg border border-lineStrong bg-dusk px-3 font-normal text-paper placeholder:text-mist" />
           </label>
           <div className="flex flex-wrap gap-2" aria-label="Filter by event status">
             {(["all", "live", "upcoming"] as const).map((item) => (
-              <button key={item} type="button" aria-pressed={status === item} onClick={() => setStatus(item)} className={`chip ${status === item ? "chip-active" : "chip-idle"}`}>
+              <MotionButton key={item} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} aria-pressed={status === item} onClick={() => setStatus(item)} className={`chip ${status === item ? "chip-active" : "chip-idle"}`}>
                 {item === "all" ? "All events" : item === "live" ? "Live now" : "Upcoming"}
-              </button>
+              </MotionButton>
             ))}
           </div>
-        </section>
+        </motion.section>
 
         {!loading && !error && (
           <>
-            <section aria-labelledby="sports-live-title" className="py-5 sm:py-8">
+            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-live-title" className="py-5 sm:py-8">
               <div className="mb-4"><SectionHeading id="sports-live-title" title="Live now" /></div>
               {live.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{live.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="panel p-4 text-sm text-mist">No live events match these filters.</p>}
-            </section>
-            <section aria-labelledby="sports-upcoming-title" className="py-5 sm:py-8">
+            </motion.section>
+            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-upcoming-title" className="py-5 sm:py-8">
               <div className="mb-4"><SectionHeading id="sports-upcoming-title" title="Upcoming events" /></div>
               {upcoming.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{upcoming.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="panel p-4 text-sm text-mist">No upcoming events match these filters.</p>}
-            </section>
-            <section aria-labelledby="sports-competitions-title" className="py-5 sm:py-8">
+            </motion.section>
+            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-competitions-title" className="py-5 sm:py-8">
               <div className="mb-4"><SectionHeading id="sports-competitions-title" title="Competitions" /></div>
               {competitions.length ? (
                 <div className="flex flex-wrap gap-2">
-                  {competitions.map((name) => <button key={name} type="button" onClick={() => setQuery(name)} className="chip chip-idle">{name}</button>)}
+                  {competitions.map((name) => <MotionButton key={name} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} onClick={() => setQuery(name)} className="chip chip-idle">{name}</MotionButton>)}
                 </div>
               ) : <p className="panel p-4 text-sm text-mist">No competition names are available for these events.</p>}
-            </section>
+            </motion.section>
             {filtered.length === 0 && <EmptyState title={events.length ? "No events found" : "No sports events yet"} description={events.length ? "Try another sport, status, or search term." : "No events are available from the sports provider right now."} />}
           </>
         )}
@@ -272,18 +284,18 @@ export function SportsLeaguePage() {
     {loading ? <div role="status" aria-busy="true" className="mx-auto max-w-7xl px-4 py-10"><SectionHeading title="Loading league" /><MediaRowSkeleton count={4} landscape /></div>
       : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
-        <header aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk sm:aspect-[2.85/1]">
+        <motion.header initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk sm:aspect-[2.85/1]">
           {league.backdropUrl && <picture className="absolute inset-0">
             {league.mobileBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
             <img src={league.backdropUrl} alt="" width="1600" height="561" fetchPriority="high" className="h-full w-full object-cover" />
           </picture>}
           <h1 className="sr-only">{league.title}</h1>
-        </header>
-        <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
+        </motion.header>
+        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
           <SectionHeading title="Live and upcoming matches" />
           {events.length ? <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4">{events.map((event) => <EventCard key={event.id} event={event} />)}</div>
             : <p className="panel mt-5 p-4 text-sm text-mist">Belum ada pertandingan live atau mendatang di kompetisi ini.</p>}
-        </section>
+        </motion.section>
       </>}
   </main>;
 }
@@ -305,20 +317,24 @@ export function SportsWatchPage() {
 
   return (
     <div className="sports-page min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 pb-12 pt-28 sm:px-6 sm:pt-32">
-        <Link to="/sports" className="mb-5 inline-flex min-h-11 items-center text-sm font-medium text-mist underline-offset-4 hover:text-paper hover:underline">Sports</Link>
+      <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pb-12 sm:pt-6">
+        <Link to="/sports" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-mist underline-offset-4 hover:text-paper hover:underline">
+          <span aria-hidden="true">←</span> Sports
+        </Link>
         {error && <EmptyState title="Event unavailable" description="The sports event provider could not be reached. Try again from the Sports page." action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} />}
         {!error && !event && (
-          <div role="status" aria-busy="true" className="py-6">
+          <div role="status" aria-busy="true" className="mt-1">
             <SectionHeading title="Loading event details" />
-            <div className="mt-5 aspect-video rounded-panel bg-dusk" />
+            <div className="mt-3 aspect-video rounded-panel bg-dusk" />
           </div>
         )}
         {event && (
           <>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-paper sm:text-5xl">{event.title}</h1>
-            <p className="mt-3 text-sm text-mist">{[event.competition, event.league, event.sport, event.status === "live" ? "Live now" : eventWhen(event.startTime, event.timezone)].filter(Boolean).join(" · ")}</p>
-            <div className="mt-6 grid aspect-video max-h-[72svh] place-items-center overflow-hidden rounded-panel border border-line bg-night">
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mt-1 flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
+              <h1 className="min-w-0 flex-1 font-display text-2xl font-bold leading-tight tracking-tight text-paper sm:text-3xl">{event.title}</h1>
+              <p className="text-xs font-medium text-mist sm:pb-1 sm:text-sm">{[event.competition, event.league, event.sport, event.status === "live" ? "Live now" : eventWhen(event.startTime, event.timezone)].filter(Boolean).join(" · ")}</p>
+            </motion.div>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="mt-3 grid aspect-video max-h-[72svh] place-items-center overflow-hidden rounded-panel border border-line bg-night sm:mt-4">
               {event.authorizedPlaybackUrl ? (
                 <iframe title={`${event.title} video player`} src={event.authorizedPlaybackUrl} width="1280" height="720" allow="fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
               ) : (
@@ -327,12 +343,11 @@ export function SportsWatchPage() {
                   <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-mist">No authorized playback provider has supplied a stream for this event.</p>
                 </div>
               )}
-            </div>
-            {(event.homeTeam || event.awayTeam) && <p className="mt-5 text-paper">{[event.homeTeam, event.awayTeam].filter(Boolean).join(" vs ")}</p>}
-            <section aria-labelledby="sports-related-title" className="py-8">
+            </motion.div>
+            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-related-title" className="py-8">
               <div className="mb-4"><SectionHeading id="sports-related-title" title="Related events" /></div>
               {related.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{related.map((item) => <EventCard key={item.id} event={item} />)}</div> : <p className="panel p-4 text-sm text-mist">No related upcoming events are listed.</p>}
-            </section>
+            </motion.section>
           </>
         )}
       </div>

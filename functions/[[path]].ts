@@ -162,6 +162,7 @@ function normalize(content: Content): Content {
         ...league,
         description: typeof league.description === "string" ? league.description : "",
         mobileBackdropUrl: typeof league.mobileBackdropUrl === "string" ? league.mobileBackdropUrl : "",
+        cardBackdropUrl: typeof league.cardBackdropUrl === "string" ? league.cardBackdropUrl : "",
       })) : [],
     })) : [],
     catalogSpotlight: content.catalogSpotlight ?? [],
@@ -391,7 +392,7 @@ function validContent(value: unknown): value is Content {
         typeof league.title === "string" && league.title.trim() && league.title.length <= 120 &&
         typeof league.competition === "string" && league.competition.length <= 160 &&
         typeof league.description === "string" && league.description.length <= 1000 &&
-        validUrl(league.logoUrl) && validUrl(league.backdropUrl) && validUrl(league.mobileBackdropUrl))) &&
+        validUrl(league.logoUrl) && validUrl(league.backdropUrl) && validUrl(league.mobileBackdropUrl) && validUrl(league.cardBackdropUrl))) &&
     validTitles(content.spotlight.titleIds, 10) && validTitles(content.catalogSpotlight ?? [], 10) &&
     validTitles(content.seriesSpotlight ?? [], 10) && Array.isArray(content.homeSections) && content.homeSections.length <= 40 &&
     content.homeSections.every((section: any) => section && typeof section.id === "string" && section.id.length <= 100 &&

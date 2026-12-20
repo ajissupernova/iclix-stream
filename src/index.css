@@ -173,7 +173,7 @@
     display: none;
   }
 
-  /* Foto hero dibiarkan tanpa lapisan gradient, jadi kontras teks dijaga lewat bayangan tipis. */
+  /* Overlay tipis di spotlight menjaga kontras teks tanpa menutupi backdrop. */
   .hero-copy {
     text-shadow:
       0 0 3px rgba(9, 8, 26, 0.95),

@@ -101,6 +101,7 @@ export interface SportsLeague {
   description: string;
   backdropUrl: string;
   mobileBackdropUrl: string;
+  cardBackdropUrl: string;
   logoUrl: string;
 }
 
