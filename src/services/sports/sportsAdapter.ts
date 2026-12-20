@@ -23,6 +23,14 @@ function embedUrl(value: unknown) {
   }
 }
 
+function playbackUrl(stream: Record<string, unknown>) {
+  const sources = Array.isArray(stream.additional_sources) ? stream.additional_sources : [];
+  const liveSource = sources.find((source) =>
+    source && typeof source === "object" && (source as Record<string, unknown>).live === true
+  ) as Record<string, unknown> | undefined;
+  return embedUrl(liveSource?.url) ?? embedUrl(stream.iframe);
+}
+
 const sportFor: Record<string, SportsEvent["sport"]> = {
   soccer: "Football",
   basketball: "Basketball",
@@ -46,7 +54,7 @@ export function adaptSportsData(value: unknown): SportsData {
     const team1 = stream.team1 && typeof stream.team1 === "object" ? stream.team1 as Record<string, unknown> : undefined;
     const team2 = stream.team2 && typeof stream.team2 === "object" ? stream.team2 as Record<string, unknown> : undefined;
     const sport = typeof stream.category === "string" ? sportFor[stream.category] : undefined;
-    const playbackUrl = embedUrl(stream.iframe);
+    const selectedPlaybackUrl = playbackUrl(stream);
     const timestamp = typeof stream.match_timestamp === "number" && Number.isFinite(stream.match_timestamp)
       ? new Date(stream.match_timestamp * 1000).getTime()
       : undefined;
@@ -57,7 +65,7 @@ export function adaptSportsData(value: unknown): SportsData {
       typeof stream.stream_key !== "string" ||
       typeof stream.name !== "string" ||
       !sport ||
-      !playbackUrl
+      !selectedPlaybackUrl
     ) return [];
 
     return [{
@@ -74,7 +82,7 @@ export function adaptSportsData(value: unknown): SportsData {
       status: timestamp !== undefined && timestamp > Date.now() ? "upcoming" : "live",
       startTime,
       authorizedPlaybackProvider: "StreamFree",
-      authorizedPlaybackUrl: playbackUrl,
+      authorizedPlaybackUrl: selectedPlaybackUrl,
       viewers: typeof stream.viewers === "number" && Number.isFinite(stream.viewers) && stream.viewers >= 0
         ? stream.viewers
         : undefined,

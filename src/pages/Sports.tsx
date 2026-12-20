@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import EmptyState from "../components/EmptyState";
 import SportsSpotlight from "../components/SportsSpotlight";
-import { HeroSkeleton, MediaRowSkeleton } from "../components/Skeleton";
+import { HeroSkeleton, MediaRowSkeleton, SkeletonBox } from "../components/Skeleton";
 import { getSportsEvents } from "../services/sports/sportsApi";
 import { DEFAULT_SITE_CONTENT, type SportsLeague, type SportsLeagueSection, type SportsSpotlightConfig } from "../api/siteConfig";
 import { SPORTS, type SportsEvent, type Sport } from "../services/sports/sportsTypes";
@@ -281,7 +281,21 @@ export function SportsLeaguePage() {
   }, [slug]);
 
   return <main className="sports-page min-h-screen">
-    {loading ? <div role="status" aria-busy="true" className="mx-auto max-w-7xl px-4 py-10"><SectionHeading title="Loading league" /><MediaRowSkeleton count={4} landscape /></div>
+    {loading ? <div role="status" aria-label="Loading league" aria-busy="true">
+      <div className="aspect-video bg-dusk sm:aspect-[2.85/1]">
+        <SkeletonBox className="h-full w-full rounded-none" />
+      </div>
+      <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
+        <SkeletonBox className="h-7 w-56 rounded" />
+        <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => <div key={item}>
+            <SkeletonBox className="aspect-video w-full rounded-card" />
+            <SkeletonBox className="mt-3 h-4 w-3/4 rounded" />
+            <SkeletonBox className="mt-2 h-4 w-1/2 rounded" />
+          </div>)}
+        </div>
+      </section>
+    </div>
       : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
         <motion.header initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk sm:aspect-[2.85/1]">

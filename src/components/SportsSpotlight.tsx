@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { SportsSpotlightConfig } from "../api/siteConfig";
@@ -11,6 +11,7 @@ type RenderedSlide = { item: SportsSpotlightConfig; league?: SportsLeagueSection
 export default function SportsSpotlight({ events, config, leagueSections }: { events: SportsEvent[]; config: SportsSpotlightConfig[]; leagueSections: SportsLeagueSection[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
   const reducedMotion = usePrefersReducedMotion();
   const leagues = leagueSections.flatMap((section) => section.leagues);
   const slides = config.flatMap<RenderedSlide>((item) => {
@@ -46,6 +47,24 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
+      onTouchStart={(event) => {
+        touchStartX.current = event.touches[0]?.clientX ?? null;
+        setPaused(true);
+      }}
+      onTouchEnd={(event) => {
+        const startX = touchStartX.current;
+        const endX = event.changedTouches[0]?.clientX;
+        touchStartX.current = null;
+        if (startX !== null && endX !== undefined) {
+          const distance = endX - startX;
+          if (Math.abs(distance) > 48) moveSlide(distance < 0 ? 1 : -1);
+        }
+        setPaused(false);
+      }}
+      onTouchCancel={() => {
+        touchStartX.current = null;
+        setPaused(false);
+      }}
       style={{ touchAction: "pan-y" }}
       className="spotlight-hero relative isolate flex items-end overflow-hidden"
     >
@@ -78,7 +97,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</a>)}
         </motion.div>
         {slides.length > 1 && <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
-          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(-1)} aria-label="Previous spotlight" className="icon-btn h-11 w-11">
+          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(-1)} aria-label="Previous spotlight" className="icon-btn hidden h-11 w-11 sm:flex">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
           </motion.button>
           <ul className="hidden items-center gap-2 sm:flex">
@@ -87,7 +106,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           <ul className="flex items-center justify-center gap-0.5 sm:hidden">
             {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-6 items-center justify-center"><span className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/60"}`} /></motion.button></li>)}
           </ul>
-          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(1)} aria-label="Next spotlight" className="icon-btn h-11 w-11">
+          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(1)} aria-label="Next spotlight" className="icon-btn hidden h-11 w-11 sm:flex">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
           </motion.button>
           <button type="button" className="icon-btn hidden h-11 w-11 sm:flex" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
