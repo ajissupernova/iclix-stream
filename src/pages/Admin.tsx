@@ -541,13 +541,13 @@ function ImageUploadField({
   value,
   onChange,
   hint,
-  previewAspect = false,
+  previewWide = false,
 }: {
   label: string;
   value: string;
   onChange: (url: string) => void;
   hint?: string;
-  previewAspect?: boolean;
+  previewWide?: boolean;
 }) {
   const inputId = useId();
   const [uploading, setUploading] = useState(false);
@@ -596,8 +596,8 @@ function ImageUploadField({
       {error && <p role="alert" className="mt-2 text-sm text-red-200">{error}</p>}
       {value && (
         <div className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-night p-2">
-          <div className={previewAspect ? "aspect-video w-28 shrink-0 overflow-hidden rounded" : "h-[72px] w-28 shrink-0"}>
-            <img src={value} alt={`Preview ${label.toLowerCase()}`} width="112" height="72" className={`h-full w-full ${previewAspect ? "object-cover" : "rounded object-contain"}`} />
+          <div className={previewWide ? "aspect-[2.85/1] w-36 shrink-0 overflow-hidden rounded" : "h-[72px] w-28 shrink-0"}>
+            <img src={value} alt={`Preview ${label.toLowerCase()}`} width="144" height="50" className={`h-full w-full ${previewWide ? "object-cover" : "rounded object-contain"}`} />
           </div>
           <button type="button" onClick={() => onChange("")} className="btn-quiet text-red-200">Remove image</button>
         </div>
@@ -1454,7 +1454,7 @@ export default function Admin() {
                           <label className="grid gap-1.5 text-sm font-semibold">Page URL
                             <input value={league.slug} onChange={(event) => updateLeague({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
-                          <ImageUploadField label="League backdrop (16:9)" hint="Use a landscape image for the league cards and page." previewAspect value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
+                          <ImageUploadField label="League backdrop (2.85:1)" hint="Used on the league page at 2.85:1 desktop and 16:9 mobile; cards stay 16:9." previewWide value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
                         </div>
                       </div>;
                     })}

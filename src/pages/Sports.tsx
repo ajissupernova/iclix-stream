@@ -269,7 +269,7 @@ export function SportsLeaguePage() {
     {loading ? <div role="status" aria-busy="true" className="mx-auto max-w-7xl px-4 py-10"><SectionHeading title="Loading league" /><MediaRowSkeleton count={4} landscape /></div>
       : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
-        <header aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk">
+        <header aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk sm:aspect-[2.85/1]">
           {league.backdropUrl && <img src={league.backdropUrl} alt="" width="1280" height="720" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
           <h1 className="sr-only">{league.title}</h1>
         </header>
