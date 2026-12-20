@@ -604,9 +604,35 @@ async function translateOne(text: string, env: Env): Promise<string> {
     } catch { return hit.value ?? text; }
 }
 
+async function sportsThumbnail(request: Request): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+  }
+  const path = new URL(request.url).searchParams.get("path") || "";
+  if (!/^\/thumbnails\/[a-zA-Z0-9_-]{1,200}$/.test(path)) return new Response(null, { status: 400 });
+
+  const cache = caches.default;
+  const cacheKey = new Request(`https://iclix-cache.invalid${path}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) return new Response(request.method === "HEAD" ? null : cached.body, cached);
+
+  const response = await fetch(`https://streamfree.top${path}`, { signal: AbortSignal.timeout(8000) });
+  const contentType = response.headers.get("content-type") || "";
+  if (!response.ok || !/^image\/(?:jpeg|png|webp|gif)(?:;|$)/i.test(contentType)) {
+    return new Response(null, { status: 502, headers: { "cache-control": "no-store" } });
+  }
+  const headers = new Headers({ "content-type": contentType, "cache-control": "public, max-age=3600" });
+  const length = response.headers.get("content-length");
+  if (length) headers.set("content-length", length);
+  const result = new Response(request.method === "HEAD" ? null : response.body, { headers });
+  if (request.method === "GET") await cache.put(cacheKey, result.clone());
+  return result;
+}
+
 async function envResponse(request: Request, env: Env, waitUntil: (promise: Promise<unknown>) => void): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname.startsWith("/api/admin") || pathname === "/api/site-content" || pathname.startsWith("/media/")) return siteContent(request, env);
+  if (pathname === "/api/sports-thumbnail") return sportsThumbnail(request);
   if (pathname === "/api/translate") return translate(request, env);
   if (pathname === "/api/tmdb" || pathname.startsWith("/api/tmdb/")) return tmdb(request, env, waitUntil);
   return new Response(null, { status: 404 });

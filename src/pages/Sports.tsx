@@ -102,7 +102,7 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
     <div ref={track} tabIndex={0} aria-label={`${section.title}, scroll horizontally to see leagues`} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 focus-visible:rounded-panel sm:gap-4">
       {section.leagues.map((league) => {
         const cardBackdrop = league.cardBackdropUrl || league.backdropUrl;
-        return <MotionLink key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} whileHover={{ y: -3 }} whileTap={{ scale: 0.985 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
+        return <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
           {cardBackdrop && <picture className="absolute inset-0">
             {league.mobileBackdropUrl && !league.cardBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
             <img src={cardBackdrop} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
@@ -112,7 +112,7 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
               ? <img src={league.logoUrl} alt="" width="500" height="200" loading="lazy" className="max-h-full max-w-[72%] object-contain drop-shadow-[0_2px_10px_rgba(9,8,26,0.9)]" />
               : <span className="text-center font-display text-sm font-bold text-paper drop-shadow-[0_2px_8px_rgba(9,8,26,0.9)] sm:text-base">{league.title}</span>}
           </div>
-        </MotionLink>;
+        </Link>;
       })}
     </div>
   </motion.section>;

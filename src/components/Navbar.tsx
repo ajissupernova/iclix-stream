@@ -198,7 +198,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
       >
         <Link to={isSportsRoute ? "/sports" : "/"} className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
           {isSportsRoute ? (
-            <img src="/brand/iClix_Sports_logo.png" alt="iClix Sports" width="1302" height="352" className="block h-8 w-auto max-w-[min(34vw,150px)] shrink-0 object-contain sm:h-9" />
+            <img src="/brand/iClix_Sports_logo.png" alt="iClix Sports" width="1302" height="352" className="block h-8 w-auto max-w-[min(34vw,150px)] shrink-0 object-contain sm:h-9 lg:h-12 lg:max-w-[210px]" />
           ) : (
             <>
               <span className="relative inline-flex shrink-0 items-center">

@@ -29,6 +29,7 @@ const SportsLeague = lazy(() => import("./pages/Sports").then((module) => ({ def
 const SportsWatch = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsWatchPage })));
 
 preloadConfiguration();
+if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
 
 function ScrollToTop() {
   const { pathname } = useLocation();

@@ -9,6 +9,19 @@ function safeUrl(value: unknown) {
   }
 }
 
+function thumbnailUrl(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "streamfree.top" &&
+      /^\/thumbnails\/[a-zA-Z0-9_-]{1,200}$/.test(url.pathname)
+      ? `/api/sports-thumbnail?path=${encodeURIComponent(url.pathname)}`
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function embedUrl(value: unknown) {
   if (typeof value !== "string") return undefined;
   try {
@@ -78,7 +91,7 @@ export function adaptSportsData(value: unknown): SportsData {
       awayTeam: typeof team2?.name === "string" ? team2.name : undefined,
       homeLogo: safeUrl(team1?.logo),
       awayLogo: safeUrl(team2?.logo),
-      thumbnail: safeUrl(stream.thumbnail_url),
+      thumbnail: thumbnailUrl(stream.thumbnail_url),
       status: timestamp !== undefined && timestamp > Date.now() ? "upcoming" : "live",
       startTime,
       authorizedPlaybackProvider: "StreamFree",
