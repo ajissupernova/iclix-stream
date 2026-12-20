@@ -270,7 +270,6 @@ export function SportsLeaguePage() {
       if (!selected) throw new Error("League not found.");
       setLeague(selected);
       setEvents(selected.competition.trim() ? sportsResult.events.filter((event) =>
-        event.sport === "Football" &&
         (event.competition || event.league).toLocaleLowerCase() === selected.competition.trim().toLocaleLowerCase() &&
         event.status !== "ended",
       ).sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER)) : []);
