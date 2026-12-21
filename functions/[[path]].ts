@@ -334,9 +334,21 @@ function validContent(value: unknown): value is Content {
     if (/^\/media\/[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(candidate)) return true;
     try { return new URL(candidate).protocol === "https:"; } catch { return false; }
   };
-  const validTrailerUrl = (candidate: unknown) => candidate === "" ||
-    typeof candidate === "string" && candidate.length <= 2048 &&
-    /^https:\/\/.+\.mp4(?:[?#].*)?$/i.test(candidate);
+  const validTrailerUrl = (candidate: unknown) => {
+    if (candidate === "") return true;
+    if (typeof candidate !== "string" || candidate.length > 2048) return false;
+    try {
+      const url = new URL(candidate);
+      if (url.protocol !== "https:") return false;
+      if (url.pathname.toLowerCase().endsWith(".mp4")) return true;
+      if (url.hostname === "youtu.be") return /^[\w-]{11}$/.test(url.pathname.slice(1));
+      if (!["youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(url.hostname)) return false;
+      const id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})$/)?.[1];
+      return Boolean(id && /^[\w-]{11}$/.test(id));
+    } catch {
+      return false;
+    }
+  };
   const validDestination = (candidate: string) => {
     if (candidate === "" || /[\u0000-\u001f]/.test(candidate)) return candidate === "";
     if (candidate.startsWith("/") && !candidate.startsWith("//")) return true;

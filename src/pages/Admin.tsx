@@ -1414,9 +1414,9 @@ export default function Admin() {
                       </label>}
                       <ImageUploadField label="Desktop backdrop" value={item.desktopBackdropUrl} hint="Recommended: 1920 × 1080 px (16:9). JPG, PNG, or WebP, max 3 MB." onChange={(desktopBackdropUrl) => update({ desktopBackdropUrl })} />
                       <ImageUploadField label="Mobile backdrop" value={item.mobileBackdropUrl} hint="Recommended: 1080 × 1600 px (portrait 2:3). JPG, PNG, or WebP, max 3 MB." onChange={(mobileBackdropUrl) => update({ mobileBackdropUrl })} />
-                      <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">Trailer MP4 URL (optional)
-                        <input type="url" value={item.trailerUrl ?? ""} onChange={(event) => update({ trailerUrl: event.target.value })} placeholder="https://example.com/trailer.mp4" className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
-                        <span className="text-xs font-normal text-mist">Paste an HTTPS URL ending in .mp4. The Play trailer button appears only when this is set.</span>
+                      <label className="grid gap-1.5 text-sm font-semibold sm:col-span-2">Trailer URL (optional)
+                        <input type="url" value={item.trailerUrl ?? ""} onChange={(event) => update({ trailerUrl: event.target.value })} placeholder="https://example.com/trailer.mp4 or https://youtu.be/..." className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                        <span className="text-xs font-normal text-mist">Paste an HTTPS MP4, YouTube watch, youtu.be, Shorts, or embed URL. The Play trailer button appears only when this is set.</span>
                       </label>
                     </div>
                   </section>;

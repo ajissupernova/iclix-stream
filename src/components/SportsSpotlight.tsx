@@ -8,6 +8,20 @@ import type { SportsEvent } from "../services/sports/sportsTypes";
 
 type RenderedSlide = { item: SportsSpotlightConfig; league?: SportsLeagueSection["leagues"][number]; event?: SportsEvent };
 
+function youtubeEmbedUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const id = url.hostname === "youtu.be"
+      ? url.pathname.slice(1)
+      : url.searchParams.get("v") ?? url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})$/)?.[1];
+    return id && /^[\w-]{11}$/.test(id) && ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(url.hostname)
+      ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`
+      : "";
+  } catch {
+    return "";
+  }
+}
+
 export default function SportsSpotlight({ events, config, leagueSections }: { events: SportsEvent[]; config: SportsSpotlightConfig[]; leagueSections: SportsLeagueSection[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -74,9 +88,12 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         const fallback = league?.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail;
         const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
         const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
+        const youtubeUrl = slide.trailerUrl ? youtubeEmbedUrl(slide.trailerUrl) : "";
         return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.7 }} className="absolute inset-0 -z-10">
-          {i === index && trailerPlaying && slide.trailerUrl
-            ? <video key={slide.trailerUrl} autoPlay controls playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="h-full w-full object-cover"><source src={slide.trailerUrl} type="video/mp4" /></video>
+          {i === index && trailerPlaying && youtubeUrl
+            ? <iframe src={youtubeUrl} title={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} width="1920" height="1080" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" />
+            : i === index && trailerPlaying && slide.trailerUrl
+              ? <video key={slide.trailerUrl} autoPlay controls playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="h-full w-full object-cover"><source src={slide.trailerUrl} type="video/mp4" /></video>
             : desktopBackdrop && <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
             <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
