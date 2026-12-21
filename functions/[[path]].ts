@@ -155,6 +155,7 @@ function normalize(content: Content): Content {
       eventId: typeof slide.eventId === "string" ? slide.eventId : "",
       desktopBackdropUrl: typeof slide.desktopBackdropUrl === "string" ? slide.desktopBackdropUrl : typeof slide.backdropUrl === "string" ? slide.backdropUrl : "",
       mobileBackdropUrl: typeof slide.mobileBackdropUrl === "string" ? slide.mobileBackdropUrl : "",
+      trailerUrl: typeof slide.trailerUrl === "string" ? slide.trailerUrl : "",
     })) : [],
     sportsLeagueSections: Array.isArray(content.sportsLeagueSections) ? content.sportsLeagueSections.map((section: any) => ({
       ...section,
@@ -333,6 +334,9 @@ function validContent(value: unknown): value is Content {
     if (/^\/media\/[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(candidate)) return true;
     try { return new URL(candidate).protocol === "https:"; } catch { return false; }
   };
+  const validTrailerUrl = (candidate: unknown) => candidate === "" ||
+    typeof candidate === "string" && candidate.length <= 2048 &&
+    /^https:\/\/.+\.mp4(?:[?#].*)?$/i.test(candidate);
   const validDestination = (candidate: string) => {
     if (candidate === "" || /[\u0000-\u001f]/.test(candidate)) return candidate === "";
     if (candidate.startsWith("/") && !candidate.startsWith("//")) return true;
@@ -382,7 +386,7 @@ function validContent(value: unknown): value is Content {
       typeof slide.leagueUrl === "string" && slide.leagueUrl.length <= 2048 &&
       validDestination(slide.leagueUrl) &&
       typeof slide.eventId === "string" && slide.eventId.length <= 200 &&
-      validUrl(slide.desktopBackdropUrl) && validUrl(slide.mobileBackdropUrl)) &&
+       validUrl(slide.desktopBackdropUrl) && validUrl(slide.mobileBackdropUrl) && validTrailerUrl(slide.trailerUrl)) &&
     Array.isArray(content.sportsLeagueSections) && content.sportsLeagueSections.length <= 30 &&
     content.sportsLeagueSections.every((section: any) => section && typeof section.id === "string" && section.id.length <= 100 &&
       typeof section.title === "string" && section.title.trim() && section.title.length <= 120 &&

@@ -11,6 +11,7 @@ type RenderedSlide = { item: SportsSpotlightConfig; league?: SportsLeagueSection
 export default function SportsSpotlight({ events, config, leagueSections }: { events: SportsEvent[]; config: SportsSpotlightConfig[]; leagueSections: SportsLeagueSection[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [trailerPlaying, setTrailerPlaying] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const reducedMotion = usePrefersReducedMotion();
   const leagues = leagueSections.flatMap((section) => section.leagues);
@@ -26,10 +27,11 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
 
   useEffect(() => setIndex(0), [config, events, leagueSections]);
   useEffect(() => {
-    if (paused || reducedMotion || slides.length < 2) return;
+    if (paused || trailerPlaying || reducedMotion || slides.length < 2) return;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % slides.length), 7000);
     return () => window.clearInterval(timer);
-  }, [paused, reducedMotion, slides.length]);
+  }, [paused, trailerPlaying, reducedMotion, slides.length]);
+  useEffect(() => setTrailerPlaying(false), [index, config, events, leagueSections]);
 
   if (!active) return null;
   const { item, event, league: leagueCard } = active;
@@ -73,7 +75,9 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
         const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
         return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.7 }} className="absolute inset-0 -z-10">
-          {desktopBackdrop && <picture className="block h-full w-full">
+          {i === index && trailerPlaying && slide.trailerUrl
+            ? <video key={slide.trailerUrl} autoPlay controls playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="h-full w-full object-cover"><source src={slide.trailerUrl} type="video/mp4" /></video>
+            : desktopBackdrop && <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
             <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
           </picture>}
@@ -94,21 +98,18 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
             {item.subtitle && <p className="text-paper/90">{item.subtitle}</p>}
           </div>
           {isLeague && item.description && <p className="hidden max-w-xl text-sm leading-relaxed text-paper sm:mt-4 sm:block sm:text-base">{item.description}</p>}
-          {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary mt-4 min-h-11 min-w-40 justify-center px-6 sm:mt-7">{isLeague ? "View league" : "Watch event"}</a>)}
+          <div className="mt-4 flex flex-wrap justify-center gap-2 sm:mt-7 sm:justify-start">
+            {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary min-h-11 min-w-40 justify-center px-6">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary min-h-11 min-w-40 justify-center px-6">{isLeague ? "View league" : "Watch event"}</a>)}
+            {item.trailerUrl && <button type="button" onClick={() => setTrailerPlaying((playing) => !playing)} className="btn-secondary min-h-11 min-w-40 justify-center px-6">{trailerPlaying ? "Back to spotlight" : "Play trailer"}</button>}
+          </div>
         </motion.div>
         {slides.length > 1 && <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
-          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(-1)} aria-label="Previous spotlight" className="icon-btn hidden h-11 w-11 sm:flex">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
-          </motion.button>
           <ul className="hidden items-center gap-2 sm:flex">
             {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-11 items-center justify-center"><span className={`h-2.5 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-7 bg-clix" : "w-2.5 bg-mist/60 hover:bg-mist"}`} /></motion.button></li>)}
           </ul>
           <ul className="flex items-center justify-center gap-0.5 sm:hidden">
             {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-6 items-center justify-center"><span className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/60"}`} /></motion.button></li>)}
           </ul>
-          <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => moveSlide(1)} aria-label="Next spotlight" className="icon-btn hidden h-11 w-11 sm:flex">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-          </motion.button>
           <button type="button" className="icon-btn hidden h-11 w-11 sm:flex" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
         </div>}
       </div>

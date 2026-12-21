@@ -91,6 +91,7 @@ export interface SportsSpotlightConfig {
   eventId: string;
   desktopBackdropUrl: string;
   mobileBackdropUrl: string;
+  trailerUrl: string;
 }
 
 export interface SportsLeague {
