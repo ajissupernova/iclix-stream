@@ -7,6 +7,32 @@ import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import type { SportsEvent } from "../services/sports/sportsTypes";
 
 type RenderedSlide = { item: SportsSpotlightConfig; league?: SportsLeagueSection["leagues"][number]; event?: SportsEvent };
+type YouTubePlayer = { mute: () => void; unMute: () => void; destroy: () => void };
+type YouTubeApi = { Player: new (element: HTMLElement, options: { events: { onReady: (event: { target: YouTubePlayer }) => void; onStateChange: (event: { data: number }) => void } }) => YouTubePlayer };
+
+declare global {
+  interface Window {
+    YT?: YouTubeApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let youtubeApi: Promise<YouTubeApi> | undefined;
+
+function loadYouTubeApi() {
+  if (window.YT) return Promise.resolve(window.YT);
+  if (!youtubeApi) {
+    youtubeApi = new Promise((resolve) => {
+      window.onYouTubeIframeAPIReady = () => window.YT && resolve(window.YT);
+      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+        const script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        document.head.append(script);
+      }
+    });
+  }
+  return youtubeApi;
+}
 
 function youtubeEmbedUrl(value: string) {
   try {
@@ -15,7 +41,7 @@ function youtubeEmbedUrl(value: string) {
       ? url.pathname.slice(1)
       : url.searchParams.get("v") ?? url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})$/)?.[1];
     return id && /^[\w-]{11}$/.test(id) && ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(url.hostname)
-      ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`
+      ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1`
       : "";
   } catch {
     return "";
@@ -26,6 +52,11 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [trailerPlaying, setTrailerPlaying] = useState(false);
+  const [trailerMuted, setTrailerMuted] = useState(true);
+  const trailerMutedRef = useRef(true);
+  const spotlightRef = useRef<HTMLElement>(null);
+  const youtubeHost = useRef<HTMLDivElement>(null);
+  const youtubePlayer = useRef<YouTubePlayer | null>(null);
   const touchStartX = useRef<number | null>(null);
   const reducedMotion = usePrefersReducedMotion();
   const leagues = leagueSections.flatMap((section) => section.leagues);
@@ -45,7 +76,43 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % slides.length), 7000);
     return () => window.clearInterval(timer);
   }, [paused, trailerPlaying, reducedMotion, slides.length]);
-  useEffect(() => setTrailerPlaying(false), [index, config, events, leagueSections]);
+  useEffect(() => {
+    setTrailerPlaying(false);
+    setTrailerMuted(true);
+    trailerMutedRef.current = true;
+  }, [index, config, events, leagueSections]);
+  useEffect(() => {
+    if (!trailerPlaying || !active?.item.trailerUrl || !youtubeHost.current) return;
+    const youtubeUrl = youtubeEmbedUrl(active.item.trailerUrl);
+    if (!youtubeUrl) return;
+    const trailerTitle = active.league?.title || active.item.title || active.event?.title || "Spotlight";
+    let cancelled = false;
+    void loadYouTubeApi().then((YT) => {
+      if (cancelled || !youtubeHost.current) return;
+      const iframe = document.createElement("iframe");
+      iframe.src = youtubeUrl;
+      iframe.title = `${trailerTitle} trailer`;
+      iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+      iframe.allowFullscreen = true;
+      iframe.width = "1920";
+      iframe.height = "1080";
+      iframe.className = "h-full w-full border-0";
+      youtubeHost.current.replaceChildren(iframe);
+      youtubePlayer.current = new YT.Player(iframe, {
+        events: {
+          onReady: ({ target }) => trailerMutedRef.current ? target.mute() : target.unMute(),
+          onStateChange: ({ data }) => {
+            if (data === 0) setTrailerPlaying(false);
+          },
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+      youtubePlayer.current?.destroy();
+      youtubePlayer.current = null;
+    };
+  }, [trailerPlaying, index, active?.item.id, active?.item.trailerUrl]);
 
   if (!active) return null;
   const { item, event, league: leagueCard } = active;
@@ -57,6 +124,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
   const moveSlide = (direction: -1 | 1) => setIndex((current) => (current + direction + slides.length) % slides.length);
   return (
     <section
+      ref={spotlightRef}
       aria-label={`Sports spotlight: ${isLeague ? "League" : "Live Events"}`}
       aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)}
@@ -91,9 +159,9 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         const youtubeUrl = slide.trailerUrl ? youtubeEmbedUrl(slide.trailerUrl) : "";
         return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.7 }} className="absolute inset-0 -z-10">
           {i === index && trailerPlaying && youtubeUrl
-            ? <iframe src={youtubeUrl} title={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} width="1920" height="1080" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" />
+            ? <div ref={youtubeHost} className="hidden h-full w-full sm:block" />
             : i === index && trailerPlaying && slide.trailerUrl
-              ? <video key={slide.trailerUrl} autoPlay playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="h-full w-full object-cover"><source src={slide.trailerUrl} type="video/mp4" /></video>
+              ? <video key={slide.trailerUrl} autoPlay muted={trailerMuted} playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="hidden h-full w-full object-cover sm:block"><source src={slide.trailerUrl} type="video/mp4" /></video>
             : desktopBackdrop && <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
             <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
@@ -102,7 +170,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
       })}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-gradient-to-t from-night/45 via-night/10 to-transparent" />
       <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
-        <motion.div key={item.id} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25 }}>
+        <motion.div key={item.id} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: trailerPlaying ? 0.38 : 1, scale: trailerPlaying ? 0.86 : 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25 }} className="origin-bottom-left">
           {item.eyebrow && <p className="hidden max-w-xl text-sm italic text-paper/90 sm:block sm:text-base">{item.eyebrow}</p>}
           <h1 className="mt-1 flex min-h-[6rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">
             {logo
@@ -116,8 +184,8 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           </div>
           {isLeague && item.description && <p className="hidden max-w-xl text-sm leading-relaxed text-paper sm:mt-4 sm:block sm:text-base">{item.description}</p>}
           <div className="mt-4 flex flex-wrap justify-center gap-2 sm:mt-7 sm:justify-start">
-            {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary min-h-11 min-w-40 justify-center px-6">{isLeague ? "View league" : "Watch event"}</Link> : <a href={destination} className="btn-primary min-h-11 min-w-40 justify-center px-6">{isLeague ? "View league" : "Watch event"}</a>)}
-            {item.trailerUrl && <button type="button" onClick={() => setTrailerPlaying((playing) => !playing)} className="btn-secondary min-h-11 min-w-40 justify-center px-6">{trailerPlaying ? "Back to spotlight" : "Play trailer"}</button>}
+            {destination && (destination.startsWith("/") ? <Link to={destination} className="btn-primary min-h-11 min-w-40 justify-center px-6">{isLeague ? "View competition" : "Watch event"}</Link> : <a href={destination} className="btn-primary min-h-11 min-w-40 justify-center px-6">{isLeague ? "View competition" : "Watch event"}</a>)}
+            {item.trailerUrl && <button type="button" onClick={() => { setTrailerMuted(true); trailerMutedRef.current = true; setTrailerPlaying((playing) => !playing); }} className="btn-secondary hidden min-h-11 min-w-40 justify-center px-6 sm:inline-flex">{trailerPlaying ? "Back to spotlight" : "Play trailer"}</button>}
           </div>
         </motion.div>
         {slides.length > 1 && <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
@@ -130,6 +198,15 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           <button type="button" className="icon-btn hidden h-11 w-11 sm:flex" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
         </div>}
       </div>
+      {trailerPlaying && <button type="button" onClick={() => {
+        const muted = !trailerMuted;
+        setTrailerMuted(muted);
+        trailerMutedRef.current = muted;
+        if (muted) youtubePlayer.current?.mute();
+        else youtubePlayer.current?.unMute();
+        const video = spotlightRef.current?.querySelector<HTMLVideoElement>("video");
+        if (video) video.muted = muted;
+      }} aria-label={trailerMuted ? "Unmute trailer" : "Mute trailer"} aria-pressed={!trailerMuted} className="icon-btn absolute bottom-5 right-5 z-20 hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex">{trailerMuted ? "Unmute" : "Mute"}</button>}
     </section>
   );
 }

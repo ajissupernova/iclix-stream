@@ -1378,10 +1378,21 @@ export default function Admin() {
                     ...content,
                     sportsSpotlight: content.sportsSpotlight.map((slide) => slide.id === item.id ? { ...slide, ...changes } : slide),
                   });
+                  const move = (direction: -1 | 1) => {
+                    const nextIndex = index + direction;
+                    if (nextIndex < 0 || nextIndex >= content.sportsSpotlight.length) return;
+                    const sportsSpotlight = [...content.sportsSpotlight];
+                    [sportsSpotlight[index], sportsSpotlight[nextIndex]] = [sportsSpotlight[nextIndex], sportsSpotlight[index]];
+                    updateContent({ ...content, sportsSpotlight });
+                  };
                   return <section key={item.id} className="rounded-panel border border-line p-4 sm:p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h3 className="font-semibold">Slide {index + 1}</h3>
-                      <button type="button" className="btn-quiet text-red-200" onClick={() => updateContent({ ...content, sportsSpotlight: content.sportsSpotlight.filter((slide) => slide.id !== item.id) })}>Remove</button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" className="btn-secondary min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Move slide ${index + 1} up`} disabled={index === 0} onClick={() => move(-1)}>↑ Move up</button>
+                        <button type="button" className="btn-secondary min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Move slide ${index + 1} down`} disabled={index === content.sportsSpotlight.length - 1} onClick={() => move(1)}>↓ Move down</button>
+                        <button type="button" className="btn-quiet min-h-11 text-red-200" onClick={() => updateContent({ ...content, sportsSpotlight: content.sportsSpotlight.filter((slide) => slide.id !== item.id) })}>Remove</button>
+                      </div>
                     </div>
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                       <label className="grid gap-1.5 text-sm font-semibold">Kategori
@@ -1428,25 +1439,47 @@ export default function Admin() {
           )}
           {activeTab === "sports-leagues" && (
             <div className="space-y-4">
-              {content.sportsLeagueSections.map((group) => {
+              {content.sportsLeagueSections.map((group, sectionIndex) => {
                 const updateGroup = (changes: Partial<SportsLeagueSection>) => updateContent({
                   ...content,
                   sportsLeagueSections: content.sportsLeagueSections.map((item) => item.id === group.id ? { ...item, ...changes } : item),
                 });
+                const moveSection = (direction: -1 | 1) => {
+                  const nextIndex = sectionIndex + direction;
+                  if (nextIndex < 0 || nextIndex >= content.sportsLeagueSections.length) return;
+                  const sportsLeagueSections = [...content.sportsLeagueSections];
+                  [sportsLeagueSections[sectionIndex], sportsLeagueSections[nextIndex]] = [sportsLeagueSections[nextIndex], sportsLeagueSections[sectionIndex]];
+                  updateContent({ ...content, sportsLeagueSections });
+                };
                 return <Panel key={group.id}>
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <label className="grid flex-1 gap-1.5 text-sm font-semibold">Section name
                       <input value={group.title} onChange={(event) => updateGroup({ title: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                     </label>
-                    <button type="button" className="btn-quiet text-red-200" onClick={() => updateContent({ ...content, sportsLeagueSections: content.sportsLeagueSections.filter((item) => item.id !== group.id), sportsSpotlight: content.sportsSpotlight.filter((slide) => !group.leagues.some((league) => league.id === slide.leagueId)) })}>Remove section</button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" className="btn-secondary min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Move section ${sectionIndex + 1} up`} disabled={sectionIndex === 0} onClick={() => moveSection(-1)}>↑ Move up</button>
+                      <button type="button" className="btn-secondary min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Move section ${sectionIndex + 1} down`} disabled={sectionIndex === content.sportsLeagueSections.length - 1} onClick={() => moveSection(1)}>↓ Move down</button>
+                      <button type="button" className="btn-quiet min-h-11 text-red-200" onClick={() => updateContent({ ...content, sportsLeagueSections: content.sportsLeagueSections.filter((item) => item.id !== group.id), sportsSpotlight: content.sportsSpotlight.filter((slide) => !group.leagues.some((league) => league.id === slide.leagueId)) })}>Remove section</button>
+                    </div>
                   </div>
                   <div className="mt-4 space-y-4">
-                    {group.leagues.map((league) => {
+                    {group.leagues.map((league, leagueIndex) => {
                       const updateLeague = (changes: Partial<typeof league>) => updateGroup({ leagues: group.leagues.map((item) => item.id === league.id ? { ...item, ...changes } : item) });
+                      const moveLeague = (direction: -1 | 1) => {
+                        const nextIndex = leagueIndex + direction;
+                        if (nextIndex < 0 || nextIndex >= group.leagues.length) return;
+                        const leagues = [...group.leagues];
+                        [leagues[leagueIndex], leagues[nextIndex]] = [leagues[nextIndex], leagues[leagueIndex]];
+                        updateGroup({ leagues });
+                      };
                       return <div key={league.id} className="rounded-lg border border-line p-4">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="font-semibold">{league.title || "League card"}</h3>
-                          <button type="button" className="btn-quiet text-red-200" onClick={() => updateContent({ ...content, sportsLeagueSections: content.sportsLeagueSections.map((item) => item.id === group.id ? { ...item, leagues: item.leagues.filter((entry) => entry.id !== league.id) } : item), sportsSpotlight: content.sportsSpotlight.filter((slide) => slide.leagueId !== league.id) })}>Remove league</button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" className="btn-secondary min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Move ${league.title || "league card"} up`} disabled={leagueIndex === 0} onClick={() => moveLeague(-1)}>↑ Move up</button>
+                            <button type="button" className="btn-secondary min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-50" aria-label={`Move ${league.title || "league card"} down`} disabled={leagueIndex === group.leagues.length - 1} onClick={() => moveLeague(1)}>↓ Move down</button>
+                            <button type="button" className="btn-quiet min-h-11 text-red-200" onClick={() => updateContent({ ...content, sportsLeagueSections: content.sportsLeagueSections.map((item) => item.id === group.id ? { ...item, leagues: item.leagues.filter((entry) => entry.id !== league.id) } : item), sportsSpotlight: content.sportsSpotlight.filter((slide) => slide.leagueId !== league.id) })}>Remove league</button>
+                          </div>
                         </div>
                         <div className="mt-3 grid gap-4 sm:grid-cols-2">
                           <label className="grid gap-1.5 text-sm font-semibold">Card title
