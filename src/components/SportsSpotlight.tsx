@@ -93,7 +93,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           {i === index && trailerPlaying && youtubeUrl
             ? <iframe src={youtubeUrl} title={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} width="1920" height="1080" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" />
             : i === index && trailerPlaying && slide.trailerUrl
-              ? <video key={slide.trailerUrl} autoPlay controls playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="h-full w-full object-cover"><source src={slide.trailerUrl} type="video/mp4" /></video>
+              ? <video key={slide.trailerUrl} autoPlay playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="h-full w-full object-cover"><source src={slide.trailerUrl} type="video/mp4" /></video>
             : desktopBackdrop && <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
             <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
