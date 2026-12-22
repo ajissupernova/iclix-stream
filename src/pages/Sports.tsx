@@ -90,7 +90,7 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
   return <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-label={section.title} className="py-5 sm:py-8">
     <div className="mb-4 flex items-center justify-between gap-3">
       <SectionHeading title={section.title} />
-      <div className="flex gap-2">
+      <div className="hidden gap-2 sm:flex">
         <button type="button" onClick={() => move(-1)} disabled={atStart} aria-label={`Scroll ${section.title} left`} className="icon-btn h-11 w-11 disabled:cursor-not-allowed disabled:opacity-40">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
         </button>
@@ -122,7 +122,6 @@ export function SportsPage() {
   const [events, setEvents] = useState<SportsEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
   const [sport, setSport] = useState<Sport | "all">("all");
   const [status, setStatus] = useState<"all" | "live" | "upcoming">("all");
   const [spotlightConfig, setSpotlightConfig] = useState<SportsSpotlightConfig[]>(DEFAULT_SITE_CONTENT.sportsSpotlight);
@@ -159,16 +158,12 @@ export function SportsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
     return events.filter((event) => {
-      const textMatch = !term || [event.title, event.homeTeam, event.awayTeam, event.league, event.competition]
-        .some((value) => value?.toLocaleLowerCase().includes(term));
-      return textMatch && (sport === "all" || event.sport === sport) && (status === "all" || event.status === status);
+      return (sport === "all" || event.sport === sport) && (status === "all" || event.status === status);
     });
-  }, [events, query, sport, status]);
+  }, [events, sport, status]);
   const live = filtered.filter((event) => event.status === "live");
   const upcoming = filtered.filter((event) => event.status === "upcoming").sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER));
-  const competitions = [...new Set(filtered.map((event) => event.competition || event.league).filter(Boolean))];
 
   return (
     <div className="sports-page min-h-screen">
@@ -198,7 +193,7 @@ export function SportsPage() {
             <SectionHeading id="sports-categories-title" title="Sports categories" />
             {sport !== "all" && <MotionButton type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} onClick={() => setSport("all")} className="min-h-11 text-sm font-medium text-mist underline-offset-4 hover:text-paper hover:underline">Show all</MotionButton>}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
             {SPORTS.map((item) => (
               <MotionButton key={item} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} aria-pressed={sport === item} onClick={() => setSport(sport === item ? "all" : item)} className={`chip ${sport === item ? "chip-active" : "chip-idle"}`}>
                 {item}
@@ -227,15 +222,7 @@ export function SportsPage() {
               <div className="mb-4"><SectionHeading id="sports-upcoming-title" title="Upcoming events" /></div>
               {upcoming.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{upcoming.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="panel p-4 text-sm text-mist">No upcoming events match these filters.</p>}
             </motion.section>
-            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-competitions-title" className="py-5 sm:py-8">
-              <div className="mb-4"><SectionHeading id="sports-competitions-title" title="Competitions" /></div>
-              {competitions.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {competitions.map((name) => <MotionButton key={name} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} onClick={() => setQuery(name)} className="chip chip-idle">{name}</MotionButton>)}
-                </div>
-              ) : <p className="panel p-4 text-sm text-mist">No competition names are available for these events.</p>}
-            </motion.section>
-            {filtered.length === 0 && <EmptyState title={events.length ? "No events found" : "No sports events yet"} description={events.length ? "Try another sport, status, or search term." : "No events are available from the sports provider right now."} />}
+            {filtered.length === 0 && <EmptyState title={events.length ? "No events found" : "No sports events yet"} description={events.length ? "Try another sport or status filter." : "No events are available from the sports provider right now."} />}
           </>
         )}
       </div>

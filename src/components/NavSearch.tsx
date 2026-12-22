@@ -16,6 +16,7 @@ import type { MediaItem } from "../api/transform";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDebounced } from "../hooks/useDebounced";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { errorMessage } from "../utils/errors";
 import { formatYear } from "../utils/format";
 import { EASE_OUT, listContainer, listItem } from "../utils/motion";
@@ -473,6 +474,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
 export function MobileNavSearch() {
   const { copy } = useLanguage();
   const location = useLocation();
+  const reducedMotion = usePrefersReducedMotion();
   const [query, setQuery] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -625,10 +627,12 @@ export function MobileNavSearch() {
         )}
         </form>
       ) : (
-        <button
+        <motion.button
           type="button"
           onClick={() => setExpanded(true)}
           aria-label={copy.search.label}
+          whileTap={reducedMotion ? undefined : { scale: 0.88, y: 1 }}
+          transition={{ type: "spring", stiffness: 420, damping: 18 }}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-dusk text-mist transition hover:border-lineStrong hover:text-paper active:scale-95"
         >
           <svg
@@ -644,7 +648,7 @@ export function MobileNavSearch() {
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-        </button>
+        </motion.button>
       )}
       <AnimatePresence initial={false}>
         {showPanel && (
