@@ -161,8 +161,8 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           {i === index && trailerPlaying && youtubeUrl
             ? <div ref={youtubeHost} className="hidden h-full w-full sm:block" />
             : i === index && trailerPlaying && slide.trailerUrl
-              ? <video key={slide.trailerUrl} autoPlay muted={trailerMuted} playsInline controls preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="hidden h-full w-full bg-night object-contain sm:block"><source src={slide.trailerUrl} type="video/mp4" /></video>
-            : desktopBackdrop && <picture className="block h-full w-full">
+              ? <video key={slide.trailerUrl} autoPlay muted={trailerMuted} playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="hidden h-full w-full bg-night object-contain sm:block"><source src={slide.trailerUrl} type="video/mp4" /></video>
+              : desktopBackdrop && <picture className="block h-full w-full">
             <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
             <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
           </picture>}
