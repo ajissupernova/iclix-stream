@@ -206,7 +206,12 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         else youtubePlayer.current?.unMute();
         const video = spotlightRef.current?.querySelector<HTMLVideoElement>("video");
         if (video) video.muted = muted;
-      }} aria-label={trailerMuted ? "Unmute trailer" : "Mute trailer"} aria-pressed={!trailerMuted} className="icon-btn absolute bottom-5 right-5 z-20 hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex">{trailerMuted ? "Unmute" : "Mute"}</button>}
+      }} aria-label={trailerMuted ? "Unmute trailer" : "Mute trailer"} aria-pressed={!trailerMuted} className="icon-btn absolute bottom-5 right-5 z-20 hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+          {trailerMuted ? <path d="m16 9 5 6m0-6-5 6" /> : <><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></>}
+        </svg>
+      </button>}
     </section>
   );
 }
