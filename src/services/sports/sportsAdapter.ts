@@ -15,7 +15,7 @@ function thumbnailUrl(value: unknown) {
     const url = new URL(value);
     return url.protocol === "https:" && url.hostname === "streamfree.top" &&
       /^\/thumbnails\/[a-zA-Z0-9_-]{1,200}$/.test(url.pathname)
-      ? `/api/sports-thumbnail?path=${encodeURIComponent(url.pathname)}`
+      ? `https://strmfree.pk${url.pathname}`
       : undefined;
   } catch {
     return undefined;

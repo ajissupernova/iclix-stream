@@ -207,11 +207,7 @@ export function SportsPage() {
           </div>
         </motion.section>
 
-        <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-label="Search and filters" className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between sm:pb-8">
-          <label className="grid w-full max-w-md gap-1.5 text-sm font-semibold text-paper" htmlFor="sports-search">
-            <span>Search events, teams, or competitions</span>
-            <input id="sports-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search sports" className="min-h-11 rounded-lg border border-lineStrong bg-dusk px-3 font-normal text-paper placeholder:text-mist" />
-          </label>
+        <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-label="Filter by event status" className="border-b border-line pb-5 sm:pb-8">
           <div className="flex flex-wrap gap-2" aria-label="Filter by event status">
             {(["all", "live", "upcoming"] as const).map((item) => (
               <MotionButton key={item} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} aria-pressed={status === item} onClick={() => setStatus(item)} className={`chip ${status === item ? "chip-active" : "chip-idle"}`}>
@@ -326,7 +322,6 @@ export function SportsWatchPage() {
   }, []);
 
   const event = events.find((item) => item.id === eventId);
-  const related = events.filter((item) => item.id !== eventId && item.status === "upcoming").sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER)).slice(0, 4);
 
   return (
     <div className="sports-page min-h-screen">
@@ -345,9 +340,9 @@ export function SportsWatchPage() {
           <>
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mt-1 flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
               <h1 className="min-w-0 flex-1 font-display text-2xl font-bold leading-tight tracking-tight text-paper sm:text-3xl">{event.title}</h1>
-              <p className="text-xs font-medium text-mist sm:pb-1 sm:text-sm">{[event.competition, event.league, event.sport, event.status === "live" ? "Live now" : eventWhen(event.startTime, event.timezone)].filter(Boolean).join(" · ")}</p>
+              <p className="text-xs font-medium text-mist sm:pb-1 sm:text-sm">{[event.competition || event.league, event.sport, event.status === "live" ? "Live now" : eventWhen(event.startTime, event.timezone)].filter(Boolean).join(" · ")}</p>
             </motion.div>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="mt-3 grid aspect-video max-h-[72svh] place-items-center overflow-hidden rounded-panel border border-line bg-night sm:mt-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="mx-auto mt-3 grid aspect-video w-full max-w-4xl place-items-center overflow-hidden rounded-panel border border-line bg-night sm:mt-4">
               {event.authorizedPlaybackUrl ? (
                 <iframe title={`${event.title} video player`} src={event.authorizedPlaybackUrl} width="1280" height="720" allow="fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
               ) : (
@@ -357,10 +352,6 @@ export function SportsWatchPage() {
                 </div>
               )}
             </motion.div>
-            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-related-title" className="py-8">
-              <div className="mb-4"><SectionHeading id="sports-related-title" title="Related events" /></div>
-              {related.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{related.map((item) => <EventCard key={item.id} event={item} />)}</div> : <p className="panel p-4 text-sm text-mist">No related upcoming events are listed.</p>}
-            </motion.section>
           </>
         )}
       </div>
