@@ -27,14 +27,14 @@ const backgrounds = [
   { name: "Slate", value: "#404653" },
 ];
 
-function CollectionLogo({ collection, size }: { collection: Pick<AvatarCollection, "name" | "logoUrl">; size: "nav" | "heading" }) {
+function CollectionLogo({ collection, size, alt = "" }: { collection: Pick<AvatarCollection, "name" | "logoUrl">; size: "nav" | "heading"; alt?: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [collection.logoUrl]);
   if (!collection.logoUrl || failed) return null;
   const heading = size === "heading";
   return <img
     src={collection.logoUrl}
-    alt=""
+    alt={alt}
     width={heading ? 128 : 80}
     height={heading ? 64 : 40}
     loading="lazy"
@@ -154,15 +154,13 @@ export default function Profiles() {
               !collections.length ? <p className="rounded-lg border border-line bg-panel p-4 text-mist">No avatar collections are available yet. A profile initial will be used until an avatar is added.</p> :
               <div className="space-y-6">
                 <nav aria-label="Avatar collections" className="flex gap-2 overflow-x-auto pb-1">
-                  {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm text-mist hover:bg-haze hover:text-paper">
+                  {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} aria-label={collection.name} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-3 text-mist hover:bg-haze hover:text-paper">
                     <CollectionLogo collection={collection} size="nav" />
-                    <span>{collection.name}</span>
                   </a>)}
                 </nav>
                 {collections.map((collection) => <section key={collection.id} aria-labelledby={`collection-${collection.id}`}>
-                  <h2 id={`collection-${collection.id}`} className="flex items-center gap-2 font-display text-lg font-bold">
-                    <CollectionLogo collection={collection} size="heading" />
-                    <span>{collection.name}</span>
+                  <h2 id={`collection-${collection.id}`} className="flex items-center font-display text-lg font-bold">
+                    <CollectionLogo collection={collection} size="heading" alt={collection.name} />
                   </h2>
                   {collection.description && <p className="mt-1 text-sm text-mist">{collection.description}</p>}
                   <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
