@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import MyListContent from "../components/MyListContent";
+import ProfileAvatar from "../components/ProfileAvatar";
 import {
   activateProfile,
   createProfile,
@@ -26,13 +27,20 @@ const backgrounds = [
   { name: "Slate", value: "#404653" },
 ];
 
-function ProfileImage({ profile, size = "large" }: { profile: Pick<Profile, "name" | "avatarUrl" | "background">; size?: "large" | "small" }) {
+function CollectionLogo({ collection, size }: { collection: Pick<AvatarCollection, "name" | "logoUrl">; size: "nav" | "heading" }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [profile.avatarUrl]);
-  const classes = size === "large" ? "h-28 w-28 sm:h-36 sm:w-36" : "h-12 w-12";
-  return <span className={`${classes} grid shrink-0 place-items-center overflow-hidden rounded-xl bg-panel text-3xl font-bold`} style={{ background: profile.background }}>
-    {profile.avatarUrl && !failed ? <img src={profile.avatarUrl} alt="" width="144" height="144" className="h-full w-full object-cover" onError={() => setFailed(true)} /> : <span aria-hidden="true">{profile.name.trim().charAt(0).toUpperCase()}</span>}
-  </span>;
+  useEffect(() => setFailed(false), [collection.logoUrl]);
+  if (!collection.logoUrl || failed) return null;
+  const heading = size === "heading";
+  return <img
+    src={collection.logoUrl}
+    alt=""
+    width={heading ? 128 : 80}
+    height={heading ? 64 : 40}
+    loading="lazy"
+    className={`${heading ? "h-8 max-w-36" : "h-5 max-w-24"} w-auto shrink-0 rounded-md bg-panel object-contain`}
+    onError={() => setFailed(true)}
+  />;
 }
 
 export default function Profiles() {
@@ -44,11 +52,13 @@ export default function Profiles() {
   const [libraryLoading, setLibraryLoading] = useState(true);
   const [libraryError, setLibraryError] = useState("");
   const [editing, setEditing] = useState<Profile | null>(null);
+  const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | undefined>();
   const [background, setBackground] = useState(backgrounds[0].value);
   const [error, setError] = useState("");
   const isFirstRun = store.profiles.length === 0;
+  const editorOpen = editing !== null || creating;
   useDocumentTitle(managing ? "Manage Profiles" : "Profiles");
 
   useEffect(() => {
@@ -65,9 +75,15 @@ export default function Profiles() {
   const openEditor = (profile?: Profile) => {
     const current = profile ?? null;
     setEditing(current);
+    setCreating(!profile);
     setName(current?.name ?? "");
     setSelectedAvatar(avatars.find((avatar) => avatar.id === current?.avatarId));
     setBackground(current?.background ?? backgrounds[0].value);
+    setError("");
+  };
+  const closeEditor = () => {
+    setEditing(null);
+    setCreating(false);
     setError("");
   };
   const save = () => {
@@ -79,7 +95,7 @@ export default function Profiles() {
         createProfile(name, selectedAvatar, background);
       }
       setStore(readProfiles());
-      setEditing(null);
+      closeEditor();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save this profile.");
     }
@@ -93,9 +109,9 @@ export default function Profiles() {
     if (!editing || !window.confirm(`Delete the profile “${editing.name}”? Its My List and Continue Watching data will be removed from this browser.`)) return;
     deleteProfile(editing.id);
     setStore(readProfiles());
-    setEditing(null);
+    closeEditor();
   };
-  if (isFirstRun && !managing && !editing) {
+  if (isFirstRun && !managing && !editorOpen) {
     return <section className="mx-auto max-w-5xl px-4 pb-24 pt-32 text-center sm:px-6">
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Who's Watching?</h1>
       <p className="mt-2 text-mist">Create a profile to start your iClix experience.</p>
@@ -115,20 +131,20 @@ export default function Profiles() {
           <Link to={managing ? "/profiles" : "/profiles/manage"} className="btn-secondary">{managing ? "Done" : "Manage profiles"}</Link>
         </div>
       </div>
-      {managing && !editing ? <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      {managing && !editorOpen ? <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {store.profiles.map((profile) => <article key={profile.id} className={`rounded-xl border bg-panel p-4 ${store.activeId === profile.id ? "border-clix" : "border-line"}`}>
-          <ProfileImage profile={profile} size="small" />
+          <ProfileAvatar profile={profile} size="small" />
           <p className="mt-3 truncate font-semibold">{profile.name}</p>
           {store.activeId === profile.id && <p className="mt-1 text-xs text-mist">Active profile</p>}
           <button type="button" onClick={() => openEditor(profile)} className="btn-secondary mt-3 w-full">Edit</button>
           <button type="button" onClick={() => chooseProfile(profile)} className="btn-quiet mt-1 w-full">Switch to profile</button>
         </article>)}
         {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="grid min-h-48 place-items-center rounded-xl border border-dashed border-lineStrong bg-panel text-center transition hover:bg-haze"><span><span className="block text-3xl" aria-hidden="true">+</span><span className="mt-2 block text-sm font-semibold">Add profile</span></span></button>}
-      </div> : editing ? (
+      </div> : editorOpen ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-7">
             <div className="flex items-center gap-4">
-              <ProfileImage profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
+              <ProfileAvatar profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
               <label className="block min-w-0 flex-1 text-sm font-semibold">Profile name
                 <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-panel px-3 text-paper" />
               </label>
@@ -138,10 +154,16 @@ export default function Profiles() {
               !collections.length ? <p className="rounded-lg border border-line bg-panel p-4 text-mist">No avatar collections are available yet. A profile initial will be used until an avatar is added.</p> :
               <div className="space-y-6">
                 <nav aria-label="Avatar collections" className="flex gap-2 overflow-x-auto pb-1">
-                  {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-sm text-mist hover:bg-haze hover:text-paper">{collection.name}</a>)}
+                  {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm text-mist hover:bg-haze hover:text-paper">
+                    <CollectionLogo collection={collection} size="nav" />
+                    <span>{collection.name}</span>
+                  </a>)}
                 </nav>
                 {collections.map((collection) => <section key={collection.id} aria-labelledby={`collection-${collection.id}`}>
-                  <h2 id={`collection-${collection.id}`} className="font-display text-lg font-bold">{collection.name}</h2>
+                  <h2 id={`collection-${collection.id}`} className="flex items-center gap-2 font-display text-lg font-bold">
+                    <CollectionLogo collection={collection} size="heading" />
+                    <span>{collection.name}</span>
+                  </h2>
                   {collection.description && <p className="mt-1 text-sm text-mist">{collection.description}</p>}
                   <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
                     {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`group min-h-28 w-24 shrink-0 rounded-lg border p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "border-clix bg-haze" : "border-line bg-panel hover:border-lineStrong"}`}>
@@ -162,13 +184,13 @@ export default function Profiles() {
           <aside className="h-fit rounded-xl border border-line bg-panel p-5">
             <h2 className="font-display text-lg font-bold">Preview</h2>
             <div className="mt-5 flex flex-col items-center text-center">
-              <ProfileImage profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
+              <ProfileAvatar profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
               <p className="mt-3 max-w-full truncate font-semibold">{name || "Profile name"}</p>
             </div>
             {error && <p role="alert" className="mt-4 text-sm text-red-200">{error}</p>}
             <div className="mt-5 grid gap-2">
               <button type="button" onClick={save} className="btn-primary">Save changes</button>
-              <button type="button" onClick={() => setEditing(null)} className="btn-secondary">Cancel</button>
+              <button type="button" onClick={closeEditor} className="btn-secondary">Cancel</button>
               {editing && <button type="button" onClick={remove} className="btn-quiet text-red-200">Delete profile</button>}
             </div>
             {!selected && <p className="mt-3 text-xs text-mist">Profiles and saved titles are stored on this browser only.</p>}
@@ -178,18 +200,18 @@ export default function Profiles() {
         <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
           {store.profiles.map((profile) => <div key={profile.id} className="group relative text-center">
             <button type="button" onClick={() => chooseProfile(profile)} className="mx-auto grid min-h-44 w-full max-w-48 place-items-center rounded-xl border border-transparent p-2 transition hover:border-lineStrong hover:bg-panel focus-visible:border-paper" aria-label={`Watch as ${profile.name}`}>
-              <ProfileImage profile={profile} />
+              <ProfileAvatar profile={profile} />
               <span className="mt-3 max-w-full truncate font-semibold text-mist group-hover:text-paper">{profile.name}</span>
             </button>
-            <button type="button" onClick={() => { navigate("/profiles/manage"); openEditor(profile); }} aria-label={`Edit ${profile.name}`} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-lg border border-line bg-panel text-sm text-paper hover:bg-haze">Edit</button>
+            <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-lg border border-line bg-panel text-sm text-paper hover:bg-haze">Edit</button>
           </div>)}
           {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="mx-auto grid min-h-44 w-full max-w-48 place-items-center rounded-xl border border-dashed border-lineStrong bg-panel p-2 text-mist transition hover:bg-haze hover:text-paper">
             <span><span className="block text-4xl" aria-hidden="true">+</span><span className="mt-3 block text-sm font-semibold">Add profile</span></span>
           </button>}
         </div>
       )}
-      {store.profiles.length >= PROFILE_LIMIT && !editing && <p className="mt-5 text-sm text-mist">You’ve reached the profile limit of {PROFILE_LIMIT}.</p>}
-      {!managing && !editing && activeProfile && (
+      {store.profiles.length >= PROFILE_LIMIT && !editorOpen && <p className="mt-5 text-sm text-mist">You’ve reached the profile limit of {PROFILE_LIMIT}.</p>}
+      {!managing && !editorOpen && activeProfile && (
         <section aria-labelledby="profile-my-list-heading" className="mt-14 border-t border-line pt-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>

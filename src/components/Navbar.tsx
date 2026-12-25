@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { motion } from "motion/react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../context/Language";
+import { readProfiles, type Profile } from "../utils/profiles";
 import { SPRING_PILL } from "../utils/motion";
 import { DesktopNavSearch, MobileNavSearch } from "./NavSearch";
+import ProfileAvatar from "./ProfileAvatar";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
@@ -69,6 +71,10 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   const [scrolled, setScrolled] = useState(false);
   const [pastSpotlight, setPastSpotlight] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [activeProfile, setActiveProfile] = useState<Profile | null>(() => {
+    const store = readProfiles();
+    return store.profiles.find((profile) => profile.id === store.activeId) ?? null;
+  });
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const isSportsRoute = location.pathname.startsWith("/sports");
@@ -120,6 +126,25 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    const sync = () => {
+      const store = readProfiles();
+      setActiveProfile(store.profiles.find((profile) => profile.id === store.activeId) ?? null);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "iclix:profiles:v1") sync();
+    };
+    sync();
+    window.addEventListener("iclix:profiles", sync);
+    window.addEventListener("iclix:profile-change", sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("iclix:profiles", sync);
+      window.removeEventListener("iclix:profile-change", sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
       const spotlight = document.querySelector<HTMLElement>(".spotlight-hero");
@@ -158,7 +183,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
             />
           )}
           <span className="relative z-10 inline-flex items-center gap-1.5">
-            <NavIcon name="profile" />
+            {activeProfile ? <ProfileAvatar profile={activeProfile} size="nav" /> : <NavIcon name="profile" />}
             Profile
           </span>
         </>
@@ -354,7 +379,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
               />
             )}
             <span className="relative z-10 inline-flex">
-              <NavIcon name="profile" className="h-6 w-6" />
+              {activeProfile ? <ProfileAvatar profile={activeProfile} size="nav" /> : <NavIcon name="profile" className="h-6 w-6" />}
             </span>
           </>
         )}
