@@ -196,7 +196,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           )}
           <span className="relative z-10 inline-flex items-center gap-1.5">
             {activeProfile ? <ProfileAvatar profile={activeProfile} size="nav" /> : <NavIcon name="profile" />}
-            Profile
+            <span className="max-w-28 truncate">{activeProfile?.name ?? "Profile"}</span>
           </span>
         </>
       )}
