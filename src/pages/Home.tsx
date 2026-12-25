@@ -39,9 +39,11 @@ export default function Home() {
     };
     refresh();
     window.addEventListener("iclix:watch-progress", refresh);
+    window.addEventListener("iclix:profile-change", refresh);
     window.addEventListener("storage", refresh);
     return () => {
       window.removeEventListener("iclix:watch-progress", refresh);
+      window.removeEventListener("iclix:profile-change", refresh);
       window.removeEventListener("storage", refresh);
     };
   }, []);

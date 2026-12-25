@@ -1,3 +1,5 @@
+import { profileStorageKey } from "./profiles";
+
 export interface WatchProgress {
   contentId: number;
   title: string;
@@ -16,11 +18,9 @@ export interface WatchProgress {
   updatedAt: number;
 }
 
-const STORAGE_KEY = "iclix:watch-progress";
-
 function read(): WatchProgress[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    const value: unknown = JSON.parse(localStorage.getItem(profileStorageKey("progress")) ?? "[]");
     if (!Array.isArray(value)) return [];
     const valid = value.filter((item): item is WatchProgress =>
       item && Number.isInteger(item.contentId) &&
@@ -48,7 +48,7 @@ function key(item: WatchProgress): string {
 
 function write(items: WatchProgress[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(profileStorageKey("progress"), JSON.stringify(items));
     window.dispatchEvent(new Event("iclix:watch-progress"));
   } catch {
     // localStorage may be disabled or full; playback should continue regardless.

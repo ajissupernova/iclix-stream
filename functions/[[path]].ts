@@ -60,6 +60,7 @@ const ALLOWED_APPEND = new Set([
   "images", "movie_credits", "tv_credits", "external_ids",
 ]);
 const LANGUAGE = new Set(["id-ID", "en-US"]);
+const AVATAR_LIBRARY_KEY = "iclix/profile-avatars:v1";
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   return Response.json(body, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers } });
@@ -210,6 +211,19 @@ function cookie(request: Request, value: string): string {
 
 async function siteContent(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname === "/api/profile-avatars" && ["GET", "HEAD"].includes(request.method)) {
+    try {
+      const collections = await env.CONTENT_STORE.get<AvatarCollection[]>(AVATAR_LIBRARY_KEY, "json") ?? [];
+      const visible = collections.filter((item) => item.enabled).map((item) => ({
+        ...item,
+        avatars: item.avatars.filter((avatar) => avatar.enabled),
+      }));
+      const response = json({ collections: visible }, 200, { "cache-control": "public, max-age=60, s-maxage=60, stale-while-revalidate=120" });
+      return request.method === "HEAD" ? new Response(null, response) : response;
+    } catch {
+      return json({ error: "Profile avatars are unavailable." }, 500);
+    }
+  }
   if (url.pathname === "/api/site-content" && ["GET", "HEAD"].includes(request.method)) {
     const { store } = await readStore(env);
     const response = json({ content: store.published }, 200, { "cache-control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300" });
@@ -275,6 +289,20 @@ async function siteContent(request: Request, env: Env): Promise<Response> {
       return json({ error: error instanceof Error && error.message === "BODY_TOO_LARGE" ? "Images must be 3 MB or smaller." : "Image upload failed. Check the CONTENT_STORE KV binding." }, error instanceof Error && error.message === "BODY_TOO_LARGE" ? 413 : 500);
     }
   }
+  if (url.pathname === "/api/admin/profile-avatars" && request.method === "GET") {
+    const collections = await env.CONTENT_STORE.get<AvatarCollection[]>(AVATAR_LIBRARY_KEY, "json") ?? [];
+    return json({ collections });
+  }
+  if (url.pathname === "/api/admin/profile-avatars" && request.method === "PUT") {
+    try {
+      const body = await readJson(request, 1_000_000) as { collections?: unknown };
+      if (!validAvatarCollections(body?.collections)) return json({ error: "Invalid profile avatar data." }, 400);
+      await env.CONTENT_STORE.put(AVATAR_LIBRARY_KEY, JSON.stringify(body.collections));
+      return json({ collections: body.collections });
+    } catch (error) {
+      return json({ error: error instanceof Error && error.message === "BODY_TOO_LARGE" ? "Avatar library is too large to save." : "Could not save the avatar library." }, error instanceof Error && error.message === "BODY_TOO_LARGE" ? 413 : 500);
+    }
+  }
   if (url.pathname === "/api/admin/content" && request.method === "GET") {
     const { store } = await readStore(env);
     return json({ ...store, history: store.history.map(({ savedAt, label }) => ({ savedAt, label })), configured: true });
@@ -313,6 +341,38 @@ async function siteContent(request: Request, env: Env): Promise<Response> {
     }
   }
   return json({ error: "Admin endpoint not found." }, 404);
+}
+
+interface AvatarCollection {
+  id: string;
+  name: string;
+  description: string;
+  logoUrl: string;
+  enabled: boolean;
+  order: number;
+  avatars: Array<{ id: string; name: string; imageUrl: string; enabled: boolean; order: number }>;
+}
+
+function validAvatarCollections(value: unknown): value is AvatarCollection[] {
+  const validAsset = (url: unknown) => typeof url === "string" && (url === "" || /^\/media\/[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(url));
+  return Array.isArray(value) && value.length <= 100 && value.every((candidate: unknown) => {
+    if (!candidate || typeof candidate !== "object") return false;
+    const collection = candidate as Record<string, unknown>;
+    const avatars = collection.avatars;
+    return typeof collection.id === "string" && /^[\w-]{1,80}$/.test(collection.id) &&
+      typeof collection.name === "string" && collection.name.trim().length > 0 && collection.name.length <= 80 &&
+      typeof collection.description === "string" && collection.description.length <= 300 &&
+      validAsset(collection.logoUrl) && typeof collection.enabled === "boolean" &&
+      Number.isInteger(collection.order) && Array.isArray(avatars) && avatars.length <= 500 &&
+      avatars.every((candidateAvatar: unknown) => {
+        if (!candidateAvatar || typeof candidateAvatar !== "object") return false;
+        const avatar = candidateAvatar as Record<string, unknown>;
+        return typeof avatar.id === "string" && /^[\w-]{1,80}$/.test(avatar.id) &&
+          typeof avatar.name === "string" && avatar.name.trim().length > 0 && avatar.name.length <= 80 &&
+          validAsset(avatar.imageUrl) && avatar.imageUrl !== "" &&
+          typeof avatar.enabled === "boolean" && Number.isInteger(avatar.order);
+      });
+  });
 }
 
 function validContent(value: unknown): value is Content {
@@ -647,7 +707,7 @@ async function sportsThumbnail(request: Request): Promise<Response> {
 
 async function envResponse(request: Request, env: Env, waitUntil: (promise: Promise<unknown>) => void): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (pathname.startsWith("/api/admin") || pathname === "/api/site-content" || pathname.startsWith("/media/")) return siteContent(request, env);
+  if (pathname.startsWith("/api/admin") || pathname === "/api/site-content" || pathname === "/api/profile-avatars" || pathname.startsWith("/media/")) return siteContent(request, env);
   if (pathname === "/api/sports-thumbnail") return sportsThumbnail(request);
   if (pathname === "/api/translate") return translate(request, env);
   if (pathname === "/api/tmdb" || pathname.startsWith("/api/tmdb/")) return tmdb(request, env, waitUntil);

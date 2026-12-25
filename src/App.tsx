@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { motion } from "motion/react";
-import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { EASE_OUT } from "./utils/motion";
 import { preloadConfiguration } from "./api/images";
 import Footer from "./components/Footer";
@@ -18,6 +18,7 @@ import Admin from "./pages/Admin";
 import CollectionPage from "./pages/Collection";
 import Guide from "./pages/Guide";
 import LegalPage from "./pages/Legal";
+import { ensureDefaultProfile } from "./utils/profiles";
 
 // Halaman detail dan halaman sekunder dimuat saat dibutuhkan agar bundel awal tetap ringan.
 const MovieDetail = lazy(() => import("./pages/MovieDetail"));
@@ -27,6 +28,7 @@ const TvDetail = lazy(() => import("./pages/TvDetail"));
 const Sports = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsPage })));
 const SportsLeague = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsLeaguePage })));
 const SportsWatch = lazy(() => import("./pages/Sports").then((module) => ({ default: module.SportsWatchPage })));
+const Profiles = lazy(() => import("./pages/Profiles"));
 
 preloadConfiguration();
 if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
@@ -75,7 +77,7 @@ function Shell() {
   const pageKey = pathname.startsWith("/guide") ? "/guide" : pathname;
   const isSportsLeaguePage = /^\/sports\/league\/[^/]+$/.test(routePath);
   const isNotFoundPage =
-    !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use", "/sports"].includes(routePath) &&
+    !["/", "/catalog", "/series", "/search", "/my-list", "/guide", "/privacy-policy", "/terms-of-use", "/sports", "/profiles", "/profiles/manage"].includes(routePath) &&
     !/^\/guide\/[^/]+$/.test(routePath) &&
     !/^\/(movie|series|person)\/[^/]+$/.test(routePath) &&
     !/^\/sports\/watch\/[^/]+$/.test(routePath) &&
@@ -104,6 +106,11 @@ function Shell() {
     };
   }, [pathname]);
 
+  const profileStore = ensureDefaultProfile();
+  if ((!profileStore.profiles.length || !profileStore.activeId) && !routePath.startsWith("/profiles")) {
+    return <Navigate to="/profiles" replace state={{ from: `${pathname}${window.location.search}` }} />;
+  }
+
   return (
     <WatchlistProvider>
       <ScrollToTop />
@@ -131,6 +138,8 @@ function Shell() {
               <Route path="/search" element={<Search />} />
               <Route path="/person/:id" element={<PersonDetail />} />
               <Route path="/my-list" element={<MyList />} />
+              <Route path="/profiles" element={<Profiles />} />
+              <Route path="/profiles/manage" element={<Profiles />} />
               <Route path="/collection/:slug" element={<CollectionPage />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/guide/:section" element={<Guide />} />

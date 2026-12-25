@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { motion } from "motion/react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../context/Language";
-import { useWatchlist } from "../context/Watchlist";
 import { SPRING_PILL } from "../utils/motion";
 import { DesktopNavSearch, MobileNavSearch } from "./NavSearch";
 
@@ -16,7 +15,7 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? "text-paper" : "text-mist active:bg-panel"
   }`;
 
-type IconName = "home" | "movies" | "series" | "search" | "list" | "sports";
+type IconName = "home" | "movies" | "series" | "search" | "profile" | "sports";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z" />,
@@ -38,7 +37,7 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M20 20l-3.5-3.5" />
     </>
   ),
-  list: <path d="M6 4h12v16l-6-4-6 4z" />,
+  profile: <><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20c.4-4 3-6 7.5-6s7.1 2 7.5 6" /></>,
   sports: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-6.4 2.7 4.1 2.4v4.8l-4.1 2.4M18.4 5.7l-4.1 2.4v4.8l4.1 2.4M9.7 20.6l2.3-4 2.3 4M3.2 10h4.7m9.8 0h4.1" />,
 };
 
@@ -66,7 +65,6 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 ];
 
 export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolean }) {
-  const { items } = useWatchlist();
   const { copy } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [pastSpotlight, setPastSpotlight] = useState(false);
@@ -78,13 +76,15 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   const isSpotlightPage = location.pathname === "/catalog" || location.pathname === "/series" || location.pathname === "/sports";
   const isCollectionPage = location.pathname.startsWith("/collection/");
   const hasSpotlightHero = isHome || isSpotlightPage || isCollectionPage;
-  const isSearchOrListPage = location.pathname === "/search" || location.pathname === "/my-list";
+  const isSearchOrListPage = location.pathname === "/search" || location.pathname === "/my-list" || location.pathname.startsWith("/profiles");
   const knownRoute =
     location.pathname === "/" ||
     location.pathname === "/catalog" ||
     location.pathname === "/series" ||
     location.pathname === "/search" ||
     location.pathname === "/my-list" ||
+    location.pathname === "/profiles" ||
+    location.pathname === "/profiles/manage" ||
     location.pathname === "/guide" ||
     location.pathname === "/privacy-policy" ||
     location.pathname === "/terms-of-use" ||
@@ -145,8 +145,8 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
     return () => window.removeEventListener("keydown", onKey);
   }, [searchOpen]);
 
-  const listLink = (
-    <NavLink to="/my-list" className={linkClass}>
+  const profileLink = (
+    <NavLink to="/profiles" className={linkClass}>
       {({ isActive }) => (
         <>
           {isActive && (
@@ -158,19 +158,8 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
             />
           )}
           <span className="relative z-10 inline-flex items-center gap-1.5">
-            <NavIcon name="list" />
-            My List
-            {items.length > 0 && (
-              <motion.span
-                key={items.length}
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 500, damping: 24 }}
-                className="ml-1.5 rounded-full bg-clix px-1.5 py-0.5 text-xs font-semibold text-paper"
-              >
-                {items.length}
-              </motion.span>
-            )}
+            <NavIcon name="profile" />
+            Profile
           </span>
         </>
       )}
@@ -305,7 +294,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
                   <NavIcon name="search" />
                   {copy.search.label}
                 </button>
-                {listLink}
+                {profileLink}
               </motion.div>
             )}
           </motion.div>
@@ -353,7 +342,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           </>
         )}
       </NavLink>
-      <NavLink to="/my-list" aria-label="My List" className={mobileLinkClass}>
+      <NavLink to="/profiles" aria-label="Profile" className={mobileLinkClass}>
         {({ isActive }) => (
           <>
             {isActive && (
@@ -365,18 +354,8 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
               />
             )}
             <span className="relative z-10 inline-flex">
-              <NavIcon name="list" className="h-6 w-6" />
+              <NavIcon name="profile" className="h-6 w-6" />
             </span>
-            {items.length > 0 && (
-              <motion.span
-                key={items.length}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 500, damping: 22 }}
-                className="absolute right-2 top-1.5 z-10 h-2 w-2 rounded-full bg-clix"
-                aria-hidden="true"
-              />
-            )}
           </>
         )}
       </NavLink>

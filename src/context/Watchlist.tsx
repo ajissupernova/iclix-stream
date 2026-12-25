@@ -7,8 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-
-const STORAGE_KEY = "iclix:daftar-saya:v2";
+import { profileStorageKey } from "../utils/profiles";
 
 export interface WatchItem {
   id: number;
@@ -29,7 +28,7 @@ function sameItem(a: WatchItem, b: WatchItem): boolean {
 
 function readStored(): WatchItem[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(profileStorageKey("list"));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -49,8 +48,14 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<WatchItem[]>(readStored);
 
   useEffect(() => {
+    const changeProfile = () => setItems(readStored());
+    window.addEventListener("iclix:profile-change", changeProfile);
+    return () => window.removeEventListener("iclix:profile-change", changeProfile);
+  }, []);
+
+  useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(profileStorageKey("list"), JSON.stringify(items));
     } catch {
       // Penyimpanan penuh atau diblokir: daftar tetap berfungsi selama sesi berjalan.
     }

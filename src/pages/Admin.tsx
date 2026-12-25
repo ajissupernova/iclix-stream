@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import "./Admin.css";
 import { api } from "../api/endpoints";
 import { backdropUrl, logoUrl, posterUrl } from "../api/images";
@@ -29,8 +29,9 @@ import {
   type SportsLeagueSection,
   type SpotlightMode,
 } from "../api/siteConfig";
+const ProfileAvatars = lazy(() => import("./admin/ProfileAvatars"));
 
-type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "spotlight-sports" | "sports-leagues" | "collections" | "announcement" | "history";
+type AdminTab = "overview" | "home" | "spotlight-home" | "spotlight-movies" | "spotlight-series" | "spotlight-sports" | "sports-leagues" | "collections" | "profile-avatars" | "announcement" | "history";
 
 const CATALOG_SECTIONS: Array<{ key: HomeSectionKey; title: string }> = [
   { key: "trending", title: "Trending" },
@@ -52,6 +53,7 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string }> = [
   { id: "spotlight-sports", label: "Sports spotlight" },
   { id: "sports-leagues", label: "Sports leagues" },
   { id: "collections", label: "Collections" },
+  { id: "profile-avatars", label: "Profile Avatars" },
   { id: "announcement", label: "Announcement" },
   { id: "history", label: "History" },
 ];
@@ -1178,6 +1180,7 @@ export default function Admin() {
     "spotlight-sports": { title: "Sports spotlight", detail: "Set the Sports carousel headline, backdrop image, and button destination." },
     "sports-leagues": { title: "Sports leagues", detail: "Manage competition sections and their league cards." },
     collections: { title: "Themed collections", detail: "Build pages for franchises such as the MCU or Star Wars." },
+    "profile-avatars": { title: "Profile avatars", detail: "Manage the collections and images viewers can choose for their local profiles." },
     announcement: { title: "Site announcement", detail: "Show a short, relevant message at the top of the home page." },
     history: { title: "Change history", detail: "View saved drafts and restore a version as a draft." },
   };
@@ -1544,6 +1547,8 @@ export default function Admin() {
               </Panel>
             </div>
           )}
+
+          {activeTab === "profile-avatars" && <Suspense fallback={<p role="status" className="rounded-lg border border-line bg-panel p-5">Loading avatar manager…</p>}><ProfileAvatars /></Suspense>}
 
           {activeTab === "announcement" && <Panel>
             <h2 className="font-display text-xl font-bold">Home page message</h2>
