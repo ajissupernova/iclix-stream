@@ -105,14 +105,6 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         suppressClick.current = false;
       }}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        <svg viewBox="0 0 24 24" className="absolute right-[17%] top-[19%] h-5 w-5 text-paper/65 drop-shadow">
-          <path d="M12 1v22M3 6.5l18 11M3 17.5l18-11M8 3l4 3 4-3M8 21l4-3 4 3M3 10l4 2-1 4M21 10l-4 2 1 4" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-        </svg>
-        <svg viewBox="0 0 24 24" className="absolute right-[8%] top-[34%] h-3.5 w-3.5 text-paper/50">
-          <path d="M12 1v22M3 6.5l18 11M3 17.5l18-11M8 3l4 3 4-3M8 21l4-3 4 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      </div>
       <div className="absolute inset-0 -z-10">
         {items.map((movie, i) => {
           const isActive = movie.mediaType === active.mediaType && movie.id === active.id;

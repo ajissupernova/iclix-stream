@@ -73,23 +73,6 @@
     width: max(100%, var(--visual-viewport-width, 0px));
   }
 
-  .holiday-header {
-    isolation: isolate;
-  }
-
-  .holiday-header::before {
-    position: absolute;
-    z-index: 0;
-    inset: 0 0 auto;
-    height: 24px;
-    background:
-      radial-gradient(circle, #f2c66d 0 2px, transparent 3px) 16px 12px / 84px 20px repeat-x,
-      radial-gradient(circle, #c82333 0 2px, transparent 3px) 58px 17px / 126px 24px repeat-x,
-      radial-gradient(ellipse at 50% -11px, transparent 0 60%, #24563e 62% 68%, transparent 70%) 0 0 / 144px 24px repeat-x;
-    content: "";
-    pointer-events: none;
-  }
-
   body {
     @apply bg-night font-sans text-paper antialiased;
   }

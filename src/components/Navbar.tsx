@@ -206,7 +206,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   return (
     <>
     <header
-      className={`holiday-header ${hideOnMobile ? "max-lg:hidden" : ""} ${
+      className={`${hideOnMobile ? "max-lg:hidden" : ""} ${
         hasOverlayHeader
           ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6"
           : isMediaDetailPage || isGuidePage
@@ -226,29 +226,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           {isSportsRoute ? (
             <img src="/brand/iClix_Sports_logo.png" alt="iClix Sports" width="1302" height="352" className="block h-8 w-auto max-w-[min(34vw,150px)] shrink-0 object-contain sm:h-9 lg:h-12 lg:max-w-[210px]" />
           ) : (
-            <>
-              <span className="relative inline-flex shrink-0 items-center">
-                <img src="/brand/logoiclix.webp" alt="iClix" className="block h-8 w-auto shrink-0 sm:h-9" />
-                <img
-                  src="/brand/winter-hat-santa-claus-svgrepo-com.svg"
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-[8%] top-[-3px] z-10 h-5 w-5 -scale-x-100 object-contain"
-                />
-                <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-[38%] top-[-4px] z-10 h-2 w-2 text-paper/75" aria-hidden="true">
-                  <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                </svg>
-                <svg viewBox="0 0 16 16" className="pointer-events-none absolute right-[5%] top-[2px] z-10 h-1.5 w-1.5 text-paper/60" aria-hidden="true">
-                  <path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M5.5 2.5 8 4l2.5-1.5M5.5 13.5 8 12l2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
-              </span>
-              <svg viewBox="0 0 24 30" className="hidden h-6 w-5 shrink-0 sm:block" aria-hidden="true">
-                <path fill="#24563e" d="m12 1 6 8h-3l6 8h-4l6 8H1l6-8H3l6-8H6z" />
-                <path stroke="#d6b76c" strokeWidth="1.2" d="M12 8v14m-4-8h8m-11 7h14" />
-                <circle cx="9" cy="10" r="1" fill="#c82333" />
-                <circle cx="15" cy="17" r="1" fill="#f2c66d" />
-              </svg>
-            </>
+            <img src="/brand/logoiclix.webp" alt="iClix" className="block h-8 w-auto shrink-0 sm:h-9" />
           )}
         </Link>
 

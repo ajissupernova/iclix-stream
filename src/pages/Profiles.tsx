@@ -27,6 +27,26 @@ const backgrounds = [
   { name: "Slate", value: "#404653" },
 ];
 
+const DEFAULT_BACKGROUND = backgrounds[0].value;
+
+interface CustomBackground {
+  mode: "solid" | "gradient";
+  from: string;
+  to: string;
+  angle: number;
+}
+
+function parseBackground(value: string): CustomBackground {
+  const gradient = /^linear-gradient\((\d+)deg,\s*(#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)$/i.exec(value);
+  if (gradient) return { mode: "gradient", angle: Number(gradient[1]), from: gradient[2], to: gradient[3] };
+  if (/^#[0-9a-f]{6}$/i.test(value)) return { mode: "solid", from: value, to: "#351b3f", angle: 135 };
+  return { mode: "solid", from: DEFAULT_BACKGROUND, to: "#351b3f", angle: 135 };
+}
+
+function backgroundCss(custom: CustomBackground): string {
+  return custom.mode === "solid" ? custom.from : `linear-gradient(${custom.angle}deg, ${custom.from}, ${custom.to})`;
+}
+
 function CollectionLogo({ collection, size, alt = "" }: { collection: Pick<AvatarCollection, "name" | "logoUrl">; size: "nav" | "heading"; alt?: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [collection.logoUrl]);
@@ -64,7 +84,8 @@ export default function Profiles() {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | undefined>();
-  const [background, setBackground] = useState(backgrounds[0].value);
+  const [background, setBackground] = useState(DEFAULT_BACKGROUND);
+  const [customBackground, setCustomBackground] = useState<CustomBackground>(() => parseBackground(DEFAULT_BACKGROUND));
   const [error, setError] = useState("");
   const isFirstRun = store.profiles.length === 0;
   const editorOpen = editing !== null || creating;
@@ -81,13 +102,23 @@ export default function Profiles() {
   const selected = store.profiles.find((profile) => profile.id === editing?.id);
   const activeProfile = store.profiles.find((profile) => profile.id === store.activeId);
 
+  const selectBackground = (value: string) => {
+    setBackground(value);
+    setCustomBackground(parseBackground(value));
+  };
+  const updateCustomBackground = (next: CustomBackground) => {
+    setCustomBackground(next);
+    setBackground(backgroundCss(next));
+  };
   const openEditor = (profile?: Profile) => {
     const current = profile ?? null;
+    const initialBackground = current?.background ?? DEFAULT_BACKGROUND;
     setEditing(current);
     setCreating(!profile);
     setName(current?.name ?? "");
     setSelectedAvatar(avatars.find((avatar) => avatar.id === current?.avatarId));
-    setBackground(current?.background ?? backgrounds[0].value);
+    setBackground(initialBackground);
+    setCustomBackground(parseBackground(initialBackground));
     setError("");
   };
   const closeEditor = () => {
@@ -154,58 +185,88 @@ export default function Profiles() {
         </article>)}
         {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="grid min-h-48 w-[calc(50%-0.5rem)] place-items-center rounded-xl border border-dashed border-lineStrong bg-panel text-center transition hover:bg-haze sm:w-52"><span><span className="block text-3xl" aria-hidden="true">+</span><span className="mt-2 block text-sm font-semibold">Add profile</span></span></button>}
       </div> : editorOpen ? (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="min-w-0 space-y-7">
-            <div className="flex items-center gap-4">
-              <ProfileAvatar profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
-              <label className="block min-w-0 flex-1 text-sm font-semibold">Profile name
-                <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-panel px-3 text-base text-paper" />
-              </label>
-            </div>
-            {libraryLoading ? <p role="status" className="rounded-lg border border-line bg-panel p-4">Loading avatar collections…</p> :
-              libraryError ? <p role="alert" className="rounded-lg border border-red-300/40 bg-red-950/40 p-4 text-red-100">{libraryError}</p> :
-              !collections.length ? <p className="rounded-lg border border-line bg-panel p-4 text-mist">No avatar collections are available yet. A profile initial will be used until an avatar is added.</p> :
-              <div className="space-y-6">
-                <nav aria-label="Avatar collections" className="flex gap-2 overflow-x-auto pb-1">
-                  {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} aria-label={collection.name} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-3 text-mist hover:bg-haze hover:text-paper">
-                    <CollectionLogo collection={collection} size="nav" />
-                  </a>)}
-                </nav>
-                {collections.map((collection) => <section key={collection.id} aria-labelledby={`collection-${collection.id}`}>
-                  <h2 id={`collection-${collection.id}`} className="flex items-center font-display text-lg font-bold">
-                    <CollectionLogo collection={collection} size="heading" alt={collection.name} />
-                  </h2>
-                  {collection.description && <p className="mt-1 text-sm text-mist">{collection.description}</p>}
-                  <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
-                    {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`group min-h-28 w-24 shrink-0 rounded-lg border p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "border-clix bg-haze" : "border-line bg-panel hover:border-lineStrong"}`}>
-                      <img src={avatar.imageUrl} alt="" width="96" height="96" loading="lazy" className="aspect-square w-full rounded-md object-cover" />
-                      <span className="mt-1 block truncate px-1 text-xs">{avatar.name}</span>
-                    </button>)}
-                  </div>
-                </section>)}
-              </div>}
-            <section>
-              <h2 className="font-display text-lg font-bold">Avatar background</h2>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {backgrounds.map((option) => <button key={option.name} type="button" aria-label={option.name} aria-pressed={background === option.value} onClick={() => setBackground(option.value)} className={`h-12 w-12 rounded-lg border-2 transition ${background === option.value ? "border-paper" : "border-transparent hover:border-lineStrong"}`} style={{ background: option.value }} />)}
-                <button type="button" onClick={() => setBackground(backgrounds[0].value)} className="btn-secondary">Reset</button>
+        <div className="mt-8 space-y-7">
+          <section aria-labelledby="profile-preview-heading" className="rounded-xl border border-line bg-panel p-5">
+            <h2 id="profile-preview-heading" className="font-display text-lg font-bold">Preview</h2>
+            <div className="mt-4 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+              <div className="flex justify-center">
+                <ProfileAvatar profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
               </div>
-            </section>
-          </div>
-          <aside className="h-fit rounded-xl border border-line bg-panel p-5">
-            <h2 className="font-display text-lg font-bold">Preview</h2>
-            <div className="mt-5 flex flex-col items-center text-center">
-              <ProfileAvatar profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
-              <p className="mt-3 max-w-full truncate font-semibold">{name || "Profile name"}</p>
+              <div className="min-w-0">
+                <label className="block text-sm font-semibold">Profile name
+                  <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-night px-3 text-base text-paper" />
+                </label>
+                {error && <p role="alert" className="mt-3 text-sm text-red-200">{error}</p>}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={save} className="btn-primary">Save changes</button>
+                  <button type="button" onClick={closeEditor} className="btn-secondary">Cancel</button>
+                  {editing && <button type="button" onClick={remove} className="btn-quiet text-red-200">Delete profile</button>}
+                </div>
+                {!selected && <p className="mt-3 text-xs text-mist">Profiles and saved titles are stored on this browser only.</p>}
+              </div>
             </div>
-            {error && <p role="alert" className="mt-4 text-sm text-red-200">{error}</p>}
-            <div className="mt-5 grid gap-2">
-              <button type="button" onClick={save} className="btn-primary">Save changes</button>
-              <button type="button" onClick={closeEditor} className="btn-secondary">Cancel</button>
-              {editing && <button type="button" onClick={remove} className="btn-quiet text-red-200">Delete profile</button>}
+          </section>
+          <section aria-labelledby="profile-avatar-heading">
+            <h2 id="profile-avatar-heading" className="font-display text-lg font-bold">Avatar</h2>
+            <div className="mt-3">
+              {libraryLoading ? <p role="status" className="rounded-lg border border-line bg-panel p-4">Loading avatar collections…</p> :
+                libraryError ? <p role="alert" className="rounded-lg border border-red-300/40 bg-red-950/40 p-4 text-red-100">{libraryError}</p> :
+                !collections.length ? <p className="rounded-lg border border-line bg-panel p-4 text-mist">No avatar collections are available yet. A profile initial will be used until an avatar is added.</p> :
+                <div className="space-y-6">
+                  <nav aria-label="Avatar collections" className="flex gap-2 overflow-x-auto pb-1">
+                    {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} aria-label={collection.name} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-3 text-mist hover:bg-haze hover:text-paper">
+                      <CollectionLogo collection={collection} size="nav" />
+                    </a>)}
+                  </nav>
+                  {collections.map((collection) => <section key={collection.id} aria-labelledby={`collection-${collection.id}`}>
+                    <h3 id={`collection-${collection.id}`} className="flex items-center font-display text-lg font-bold">
+                      <CollectionLogo collection={collection} size="heading" alt={collection.name} />
+                    </h3>
+                    {collection.description && <p className="mt-1 text-sm text-mist">{collection.description}</p>}
+                    <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
+                      {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`group min-h-28 w-24 shrink-0 rounded-lg border p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "border-clix bg-haze" : "border-line bg-panel hover:border-lineStrong"}`}>
+                        <img src={avatar.imageUrl} alt="" width="96" height="96" loading="lazy" className="aspect-square w-full rounded-md object-cover" />
+                        <span className="mt-1 block truncate px-1 text-xs">{avatar.name}</span>
+                      </button>)}
+                    </div>
+                  </section>)}
+                </div>}
             </div>
-            {!selected && <p className="mt-3 text-xs text-mist">Profiles and saved titles are stored on this browser only.</p>}
-          </aside>
+          </section>
+          <section aria-labelledby="profile-background-heading">
+            <h2 id="profile-background-heading" className="font-display text-lg font-bold">Avatar background</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {backgrounds.map((option) => <button key={option.name} type="button" aria-label={option.name} aria-pressed={background === option.value} onClick={() => selectBackground(option.value)} className={`h-12 w-12 rounded-lg border-2 transition ${background === option.value ? "border-paper" : "border-transparent hover:border-lineStrong"}`} style={{ background: option.value }} />)}
+              <button type="button" onClick={() => selectBackground(DEFAULT_BACKGROUND)} className="btn-secondary">Reset</button>
+            </div>
+            <div className="mt-4 rounded-lg border border-line bg-panel p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-semibold">Custom</p>
+                <div className="flex gap-2">
+                  {(["solid", "gradient"] as const).map((mode) => <button key={mode} type="button" aria-pressed={customBackground.mode === mode} onClick={() => updateCustomBackground({ ...customBackground, mode })} className={`chip ${customBackground.mode === mode ? "chip-active" : "chip-idle"}`}>{mode === "solid" ? "Solid" : "Gradient"}</button>)}
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-end gap-4">
+                <label className="text-sm font-semibold">
+                  {customBackground.mode === "solid" ? "Color" : "Start color"}
+                  <input type="color" value={customBackground.from} onChange={(event) => updateCustomBackground({ ...customBackground, from: event.target.value })} className="mt-2 block h-11 w-16 cursor-pointer rounded-lg border border-lineStrong bg-night p-1" />
+                </label>
+                {customBackground.mode === "gradient" && <>
+                  <label className="text-sm font-semibold">
+                    End color
+                    <input type="color" value={customBackground.to} onChange={(event) => updateCustomBackground({ ...customBackground, to: event.target.value })} className="mt-2 block h-11 w-16 cursor-pointer rounded-lg border border-lineStrong bg-night p-1" />
+                  </label>
+                  <label className="min-w-44 flex-1 text-sm font-semibold">
+                    Angle
+                    <span className="mt-2 flex items-center gap-3">
+                      <input type="range" min={0} max={360} value={customBackground.angle} onChange={(event) => updateCustomBackground({ ...customBackground, angle: Number(event.target.value) })} className="min-h-11 flex-1 accent-clix" />
+                      <span className="w-10 text-right tabular-nums text-mist">{customBackground.angle}°</span>
+                    </span>
+                  </label>
+                </>}
+              </div>
+            </div>
+          </section>
         </div>
       ) : (
         <div className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-8">
