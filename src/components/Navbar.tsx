@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../context/Language";
@@ -105,7 +105,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   const isGuidePage = location.pathname === "/guide" || /^\/guide\/[^/]+\/?$/.test(location.pathname);
   const isSpotlightCarouselPage = isHome || isSpotlightPage;
   const solidHeader = isSpotlightCarouselPage ? pastSpotlight : scrolled;
-  const hideMobileHeader = isMediaDetailPage || location.pathname === "/search" || isGuidePage;
+  const hideMobileHeader = isMediaDetailPage || location.pathname === "/search" || isGuidePage || location.pathname.startsWith("/profiles");
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
     hasOverlayHeader ||
@@ -120,6 +120,18 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
       window.requestAnimationFrame(() => searchButtonRef.current?.focus());
     }
   }, []);
+
+  const handleSamePageClick = (to: string) => (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const current = location.pathname.replace(/\/+$/, "") || "/";
+    const target = to.replace(/\/+$/, "") || "/";
+    if (current !== target) return;
+    event.preventDefault();
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
 
   useEffect(() => {
     setSearchOpen(false);
@@ -171,7 +183,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   }, [searchOpen]);
 
   const profileLink = (
-    <NavLink to="/profiles" className={linkClass}>
+    <NavLink to="/profiles" onClick={handleSamePageClick("/profiles")} className={linkClass}>
       {({ isActive }) => (
         <>
           {isActive && (
@@ -210,7 +222,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
         aria-label="Main navigation"
         className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2"
       >
-        <Link to={isSportsRoute ? "/sports" : "/"} className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
+        <Link to={isSportsRoute ? "/sports" : "/"} onClick={handleSamePageClick(isSportsRoute ? "/sports" : "/")} className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
           {isSportsRoute ? (
             <img src="/brand/iClix_Sports_logo.png" alt="iClix Sports" width="1302" height="352" className="block h-8 w-auto max-w-[min(34vw,150px)] shrink-0 object-contain sm:h-9 lg:h-12 lg:max-w-[210px]" />
           ) : (
@@ -273,7 +285,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
                 className="flex items-center gap-1"
               >
                 {LINKS.map((link) => (
-                  <NavLink key={link.to} to={link.to} end={link.end} className={linkClass}>
+                  <NavLink key={link.to} to={link.to} end={link.end} onClick={handleSamePageClick(link.to)} className={linkClass}>
                     {({ isActive }) => (
                       <>
                         {isActive && (
@@ -292,7 +304,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
                     )}
                   </NavLink>
                 ))}
-                <NavLink to="/sports" className={linkClass}>
+                <NavLink to="/sports" onClick={handleSamePageClick("/sports")} className={linkClass}>
                   {({ isActive }) => (
                     <>
                       {isActive && (
@@ -340,6 +352,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           to={link.to}
           end={link.end}
           aria-label={link.label}
+          onClick={handleSamePageClick(link.to)}
           className={mobileLinkClass}
         >
           {({ isActive }) => (
@@ -359,7 +372,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           )}
         </NavLink>
       ))}
-      <NavLink to="/sports" aria-label="Sports" className={mobileLinkClass}>
+      <NavLink to="/sports" aria-label="Sports" onClick={handleSamePageClick("/sports")} className={mobileLinkClass}>
         {({ isActive }) => (
           <>
             {isActive && <motion.span layoutId="mobile-nav-pill" className="absolute inset-0 rounded-full bg-haze" transition={SPRING_PILL} aria-hidden="true" />}
@@ -367,7 +380,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           </>
         )}
       </NavLink>
-      <NavLink to="/profiles" aria-label="Profile" className={mobileLinkClass}>
+      <NavLink to="/profiles" aria-label="Profile" onClick={handleSamePageClick("/profiles")} className={mobileLinkClass}>
         {({ isActive }) => (
           <>
             {isActive && (

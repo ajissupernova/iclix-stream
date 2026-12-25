@@ -43,6 +43,15 @@ function CollectionLogo({ collection, size, alt = "" }: { collection: Pick<Avata
   />;
 }
 
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
 export default function Profiles() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -112,7 +121,7 @@ export default function Profiles() {
     closeEditor();
   };
   if (isFirstRun && !managing && !editorOpen) {
-    return <section className="mx-auto max-w-5xl px-4 pb-24 pt-32 text-center sm:px-6">
+    return <section className="mx-auto max-w-5xl touch-manipulation px-4 pb-24 pt-10 text-center sm:px-6 sm:pt-32">
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Who's Watching?</h1>
       <p className="mt-2 text-mist">Create a profile to start your iClix experience.</p>
       <button type="button" onClick={() => openEditor()} className="mt-8 grid min-h-44 w-44 place-items-center rounded-xl border border-line bg-panel text-5xl text-paper transition hover:border-lineStrong hover:bg-haze" aria-label="Create your first profile">+</button>
@@ -121,8 +130,8 @@ export default function Profiles() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto max-w-6xl touch-manipulation px-4 pb-28 pt-10 sm:px-6 sm:pt-32">
+      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:text-left">
         <div>
           <h1 className="font-display text-3xl font-bold sm:text-4xl">{managing ? "Manage Profiles" : "Who's Watching?"}</h1>
           <p className="mt-2 text-mist">{managing ? "Profiles and viewing data stay on this browser." : "Choose your profile to continue."}</p>
@@ -131,22 +140,26 @@ export default function Profiles() {
           <Link to={managing ? "/profiles" : "/profiles/manage"} className="btn-secondary">{managing ? "Done" : "Manage profiles"}</Link>
         </div>
       </div>
-      {managing && !editorOpen ? <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {store.profiles.map((profile) => <article key={profile.id} className={`rounded-xl border bg-panel p-4 ${store.activeId === profile.id ? "border-clix" : "border-line"}`}>
-          <ProfileAvatar profile={profile} size="small" />
+      {managing && !editorOpen ? <div className="mt-8 flex flex-wrap justify-center gap-4">
+        {store.profiles.map((profile) => <article key={profile.id} className={`w-[calc(50%-0.5rem)] rounded-xl border bg-panel p-4 sm:w-52 ${store.activeId === profile.id ? "border-clix" : "border-line"}`}>
+          <div className="flex items-start justify-between gap-2">
+            <ProfileAvatar profile={profile} size="small" />
+            <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} title={`Edit ${profile.name}`} className="icon-btn h-11 w-11 shrink-0">
+              <PencilIcon />
+            </button>
+          </div>
           <p className="mt-3 truncate font-semibold">{profile.name}</p>
           {store.activeId === profile.id && <p className="mt-1 text-xs text-mist">Active profile</p>}
-          <button type="button" onClick={() => openEditor(profile)} className="btn-secondary mt-3 w-full">Edit</button>
-          <button type="button" onClick={() => chooseProfile(profile)} className="btn-quiet mt-1 w-full">Switch to profile</button>
+          <button type="button" onClick={() => chooseProfile(profile)} className="btn-quiet mt-3 w-full">Switch to profile</button>
         </article>)}
-        {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="grid min-h-48 place-items-center rounded-xl border border-dashed border-lineStrong bg-panel text-center transition hover:bg-haze"><span><span className="block text-3xl" aria-hidden="true">+</span><span className="mt-2 block text-sm font-semibold">Add profile</span></span></button>}
+        {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="grid min-h-48 w-[calc(50%-0.5rem)] place-items-center rounded-xl border border-dashed border-lineStrong bg-panel text-center transition hover:bg-haze sm:w-52"><span><span className="block text-3xl" aria-hidden="true">+</span><span className="mt-2 block text-sm font-semibold">Add profile</span></span></button>}
       </div> : editorOpen ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-7">
             <div className="flex items-center gap-4">
               <ProfileAvatar profile={{ name: name || "?", avatarUrl: selectedAvatar?.imageUrl ?? editing?.avatarUrl ?? "", background }} />
               <label className="block min-w-0 flex-1 text-sm font-semibold">Profile name
-                <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-panel px-3 text-paper" />
+                <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-panel px-3 text-base text-paper" />
               </label>
             </div>
             {libraryLoading ? <p role="status" className="rounded-lg border border-line bg-panel p-4">Loading avatar collections…</p> :
@@ -195,17 +208,16 @@ export default function Profiles() {
           </aside>
         </div>
       ) : (
-        <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-          {store.profiles.map((profile) => <div key={profile.id} className="group relative text-center">
-            <button type="button" onClick={() => chooseProfile(profile)} className="mx-auto grid min-h-44 w-full max-w-48 place-items-center rounded-xl border border-transparent p-2 transition hover:border-lineStrong hover:bg-panel focus-visible:border-paper" aria-label={`Watch as ${profile.name}`}>
+        <div className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-8">
+          {store.profiles.map((profile) => <div key={profile.id} className="group relative w-[calc(50%-0.5rem)] max-w-48 text-center">
+            <button type="button" onClick={() => chooseProfile(profile)} className="mx-auto grid min-h-44 w-full place-items-center rounded-xl border border-transparent p-2 transition hover:border-lineStrong hover:bg-panel focus-visible:border-paper" aria-label={`Watch as ${profile.name}`}>
               <ProfileAvatar profile={profile} />
               <span className="mt-3 max-w-full truncate font-semibold text-mist group-hover:text-paper">{profile.name}</span>
             </button>
-            <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-lg border border-line bg-panel text-sm text-paper hover:bg-haze">Edit</button>
+            <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} title={`Edit ${profile.name}`} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-lg border border-line bg-panel text-paper hover:bg-haze">
+              <PencilIcon />
+            </button>
           </div>)}
-          {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="mx-auto grid min-h-44 w-full max-w-48 place-items-center rounded-xl border border-dashed border-lineStrong bg-panel p-2 text-mist transition hover:bg-haze hover:text-paper">
-            <span><span className="block text-4xl" aria-hidden="true">+</span><span className="mt-3 block text-sm font-semibold">Add profile</span></span>
-          </button>}
         </div>
       )}
       {store.profiles.length >= PROFILE_LIMIT && !editorOpen && <p className="mt-5 text-sm text-mist">You’ve reached the profile limit of {PROFILE_LIMIT}.</p>}

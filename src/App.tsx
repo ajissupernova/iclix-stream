@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { EASE_OUT } from "./utils/motion";
@@ -33,11 +33,83 @@ const Profiles = lazy(() => import("./pages/Profiles"));
 preloadConfiguration();
 if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
 
-function ScrollToTop() {
+const scrollPositions = new Map<string, number>();
+const routeKey = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
+
+function ScrollMemory() {
   const { pathname } = useLocation();
+  const key = routeKey(pathname);
+  const activeKey = useRef(key);
+  const pendingRestore = useRef<{ top: number } | null>(null);
+  const cancelRestore = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (pendingRestore.current) return;
+      scrollPositions.set(activeKey.current, window.scrollY);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const previousKey = activeKey.current;
+    if (previousKey !== key) {
+      scrollPositions.set(previousKey, window.scrollY);
+      activeKey.current = key;
+      cancelRestore.current?.();
+    }
+    const target = scrollPositions.get(key) ?? 0;
+    if (target <= 0) {
+      pendingRestore.current = null;
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    pendingRestore.current = { top: target };
+    window.scrollTo(0, target);
+    if (Math.abs(window.scrollY - target) <= 1) {
+      pendingRestore.current = null;
+      return;
+    }
+
+    let timeout = 0;
+    let observer: ResizeObserver | null = null;
+    const stop = () => {
+      observer?.disconnect();
+      observer = null;
+      window.clearTimeout(timeout);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("keydown", stop);
+      if (pendingRestore.current) {
+        pendingRestore.current = null;
+        scrollPositions.set(activeKey.current, window.scrollY);
+      }
+      cancelRestore.current = null;
+    };
+    const tryRestore = () => {
+      window.scrollTo(0, target);
+      if (Math.abs(window.scrollY - target) <= 1) stop();
+    };
+    cancelRestore.current = stop;
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("pointerdown", stop, { passive: true });
+    window.addEventListener("keydown", stop);
+    timeout = window.setTimeout(stop, 6000);
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(tryRestore);
+      observer.observe(document.body);
+    }
+    const frame = window.requestAnimationFrame(tryRestore);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [key]);
+
   return null;
 }
 
@@ -113,7 +185,7 @@ function Shell() {
 
   return (
     <WatchlistProvider>
-      <ScrollToTop />
+      <ScrollMemory />
       <a
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-clix focus:px-4 focus:py-2 focus:text-paper"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { heroBackdropUrl, logoUrl } from "../api/images";
@@ -25,16 +25,10 @@ function titleFor(item: HeroTitle) {
 export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   const { copy } = useLanguage();
   const [index, setIndex] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(true);
-  const [paused, setPaused] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
-  const handleTrailerOpenChange = useCallback((open: boolean) => {
-    setTrailerOpen(open);
-    if (!open) setPaused(false);
-  }, []);
   const itemsKey = items.map((item) => `${item.mediaType}:${item.id}`).join(",");
 
   const active = items[Math.min(index, items.length - 1)];
@@ -46,10 +40,10 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   }, [itemsKey]);
 
   useEffect(() => {
-    if (!autoPlay || paused || trailerOpen || reducedMotion || items.length < 2) return;
+    if (trailerOpen || reducedMotion || items.length < 2) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % items.length), ROTATE_MS);
     return () => clearInterval(timer);
-  }, [autoPlay, paused, trailerOpen, reducedMotion, items.length]);
+  }, [trailerOpen, reducedMotion, items.length]);
 
   const trailerKey = useMemo(() => pickTrailerKey(active.videos?.results), [active]);
   const logo = useMemo(
@@ -110,10 +104,6 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         event.stopPropagation();
         suppressClick.current = false;
       }}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         <svg viewBox="0 0 24 24" className="absolute right-[17%] top-[19%] h-5 w-5 text-paper/65 drop-shadow">
@@ -227,7 +217,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
             <TrailerButton
               trailerKey={trailerKey}
               title={title}
-              onOpenChange={handleTrailerOpenChange}
+              onOpenChange={setTrailerOpen}
               className="max-sm:min-h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:px-3 max-sm:py-2 max-sm:text-xs"
             />
           )}
@@ -248,7 +238,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         </div>
         </motion.div>
 
-        <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
+        <div className="mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
           <ul className="hidden items-center gap-2 sm:flex">
             {items.map((movie, i) => (
               <li key={`${movie.mediaType}-${movie.id}`}>
@@ -269,7 +259,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
             ))}
           </ul>
           {items.length > 1 && (
-            <ul className="flex max-w-[calc(100%-3rem)] items-center justify-center gap-0.5 sm:hidden">
+            <ul className="flex items-center justify-center gap-0.5 sm:hidden">
               {items.map((movie, i) => (
                 <li key={`${movie.mediaType}-${movie.id}`}>
                   <button
@@ -289,25 +279,6 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            onClick={() => setAutoPlay((v) => !v)}
-            aria-pressed={!autoPlay}
-            aria-label={autoPlay ? copy.hero.pauseSlideshow : copy.hero.playSlideshow}
-            title={autoPlay ? copy.hero.pause : copy.hero.play}
-            className="icon-btn h-11 w-11 max-sm:absolute max-sm:right-0 sm:h-11 sm:w-11"
-          >
-            {autoPlay ? (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-                <rect x="7" y="5" width="4" height="14" rx="1" />
-                <rect x="13" y="5" width="4" height="14" rx="1" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-                <path d="M8 5.5v13l11-6.5z" />
-              </svg>
-            )}
-          </button>
         </div>
       </div>
     </section>

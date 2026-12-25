@@ -5,6 +5,7 @@ import type { SportsSpotlightConfig } from "../api/siteConfig";
 import type { SportsLeagueSection } from "../api/siteConfig";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import type { SportsEvent } from "../services/sports/sportsTypes";
+import { EASE_OUT } from "../utils/motion";
 
 type RenderedSlide = { item: SportsSpotlightConfig; league?: SportsLeagueSection["leagues"][number]; event?: SportsEvent };
 type YouTubePlayer = { mute: () => void; unMute: () => void; destroy: () => void };
@@ -50,7 +51,6 @@ function youtubeEmbedUrl(value: string) {
 
 export default function SportsSpotlight({ events, config, leagueSections }: { events: SportsEvent[]; config: SportsSpotlightConfig[]; leagueSections: SportsLeagueSection[] }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [trailerPlaying, setTrailerPlaying] = useState(false);
   const [trailerMuted, setTrailerMuted] = useState(true);
   const trailerMutedRef = useRef(true);
@@ -72,10 +72,10 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
 
   useEffect(() => setIndex(0), [config, events, leagueSections]);
   useEffect(() => {
-    if (paused || trailerPlaying || reducedMotion || slides.length < 2) return;
+    if (trailerPlaying || reducedMotion || slides.length < 2) return;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % slides.length), 7000);
     return () => window.clearInterval(timer);
-  }, [paused, trailerPlaying, reducedMotion, slides.length]);
+  }, [trailerPlaying, reducedMotion, slides.length]);
   useEffect(() => {
     setTrailerPlaying(false);
     setTrailerMuted(true);
@@ -127,13 +127,8 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
       ref={spotlightRef}
       aria-label={`Sports spotlight: ${isLeague ? "League" : "Live Events"}`}
       aria-roledescription="carousel"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
       onTouchStart={(event) => {
         touchStartX.current = event.touches[0]?.clientX ?? null;
-        setPaused(true);
       }}
       onTouchEnd={(event) => {
         const startX = touchStartX.current;
@@ -143,11 +138,9 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
           const distance = endX - startX;
           if (Math.abs(distance) > 48) moveSlide(distance < 0 ? 1 : -1);
         }
-        setPaused(false);
       }}
       onTouchCancel={() => {
         touchStartX.current = null;
-        setPaused(false);
       }}
       style={{ touchAction: "pan-y" }}
       className="spotlight-hero relative isolate flex items-end overflow-hidden"
@@ -157,7 +150,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
         const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
         const youtubeUrl = slide.trailerUrl ? youtubeEmbedUrl(slide.trailerUrl) : "";
-        return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0 }} transition={{ duration: reducedMotion ? 0 : 0.7 }} className="absolute inset-0 -z-10">
+        return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0, scale: reducedMotion ? 1 : i === index ? 1 : 1.03 }} transition={{ duration: reducedMotion ? 0 : 0.65, ease: EASE_OUT }} className="absolute inset-0 -z-10">
           {i === index && trailerPlaying && youtubeUrl
             ? <div ref={youtubeHost} className="hidden h-full w-full sm:block" />
             : i === index && trailerPlaying && slide.trailerUrl
@@ -188,14 +181,13 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
             {item.trailerUrl && <button type="button" onClick={() => { setTrailerMuted(true); trailerMutedRef.current = true; setTrailerPlaying((playing) => !playing); }} className="btn-secondary hidden min-h-11 min-w-40 justify-center px-6 sm:inline-flex">{trailerPlaying ? "Back to spotlight" : "Play trailer"}</button>}
           </div>
         </motion.div>
-        {slides.length > 1 && <div className="relative mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
+        {slides.length > 1 && <div className="mt-3 flex items-center justify-center gap-2 sm:mt-8 sm:justify-start sm:gap-4">
           <ul className="hidden items-center gap-2 sm:flex">
             {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-11 items-center justify-center"><span className={`h-2.5 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-7 bg-clix" : "w-2.5 bg-mist/60 hover:bg-mist"}`} /></motion.button></li>)}
           </ul>
           <ul className="flex items-center justify-center gap-0.5 sm:hidden">
             {slides.map((slide, i) => <li key={slide.item.id}><motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} onClick={() => setIndex(i)} aria-label={`Show ${slide.league?.title || slide.item.title || slide.event?.title || "spotlight"}`} aria-current={i === index} className="flex h-11 w-6 items-center justify-center"><span className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === index ? "w-4 bg-clix" : "w-2 bg-paper/60"}`} /></motion.button></li>)}
           </ul>
-          <button type="button" className="icon-btn hidden h-11 w-11 sm:flex" aria-label={paused ? "Play spotlight" : "Pause spotlight"} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>{paused ? "▶" : "Ⅱ"}</button>
         </div>}
       </div>
       {trailerPlaying && <button type="button" onClick={() => {
