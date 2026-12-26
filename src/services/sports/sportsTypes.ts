@@ -8,6 +8,8 @@ export const SPORTS = [
   "Racing",
   "Tennis",
   "Cricket",
+  "Rugby",
+  "Lacrosse",
 ] as const;
 
 export type Sport = (typeof SPORTS)[number];
@@ -19,10 +21,17 @@ export interface SportsEvent {
   sport: Sport;
   league: string;
   competition: string;
+  leagueId?: string;
+  leagueCountry?: string;
   homeTeam?: string;
   awayTeam?: string;
   homeLogo?: string;
   awayLogo?: string;
+  homeColor?: string;
+  awayColor?: string;
+  homeScore?: string;
+  awayScore?: string;
+  leagueLogo?: string;
   thumbnail?: string;
   backdrop?: string;
   status: EventStatus;

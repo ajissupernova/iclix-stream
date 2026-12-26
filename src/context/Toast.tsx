@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
-              className="rounded-full border border-line bg-panel px-5 py-3 text-sm font-medium text-paper shadow-raise"
+              className="glass-strong rounded-full px-5 py-3 text-sm font-medium text-paper"
             >
               {message}
             </motion.p>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { api, type SortOption } from "../api/endpoints";
-import { pageToItems } from "../api/transform";
+import { isExcludedGenre, pageToItems } from "../api/transform";
 import type { MovieListItem, TmdbPage, TvListItem } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
@@ -141,7 +141,7 @@ export default function CatalogView({ mediaType }: Props) {
     const seen = new Set<string>();
     return (genresState.data?.genres ?? [])
       .filter((genre) => {
-        if (genre.id === 99 || seen.has(genre.name)) return false;
+        if (isExcludedGenre(genre.id) || seen.has(genre.name)) return false;
         seen.add(genre.name);
         return true;
       })
@@ -203,7 +203,7 @@ export default function CatalogView({ mediaType }: Props) {
         ? <HeroSkeleton />
         : spotlightDetails.items.length > 0 && <HeroCarousel items={spotlightDetails.items} />}
       <div className={`pb-8 ${spotlightDetails.items.length > 0 ? "pt-8" : "pt-24 sm:pt-28"}`}>
-        <div className="sticky top-[4.25rem] z-40 border-y border-line bg-night/95 px-4 py-2 backdrop-blur sm:px-6 sm:py-3">
+        <div className="glass-strong sticky top-[4.25rem] z-40 border-x-0 px-4 py-2 sm:px-6 sm:py-3">
           <div className="relative mx-auto max-w-7xl">
             <div className="flex items-center justify-between gap-3">
               <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-paper sm:text-2xl">
@@ -217,7 +217,7 @@ export default function CatalogView({ mediaType }: Props) {
                     aria-controls={`catalog-genres-${mediaType}`}
                     aria-label={`${copy.catalog.genreFilter}${activeGenre ? `: ${activeGenre.name}` : ""}`}
                     onClick={() => setOpenControl(openControl === "genre" ? null : "genre")}
-                    className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-line bg-dusk px-3 text-xs font-medium text-paper transition hover:border-lineStrong sm:text-sm"
+                    className="glass inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-3 text-xs font-medium text-paper transition hover:border-lineStrong sm:text-sm"
                   >
                     <span className="max-w-[24vw] truncate sm:max-w-40">
                       {activeGenre?.name ?? <><span className="sm:hidden">Genre</span><span className="hidden sm:inline">{copy.catalog.genreFilter}</span></>}
@@ -244,7 +244,7 @@ export default function CatalogView({ mediaType }: Props) {
                     aria-controls={`catalog-sort-${mediaType}`}
                     aria-label={`${copy.catalog.sortLabel}: ${activeSort.label}`}
                     onClick={() => setOpenControl(openControl === "sort" ? null : "sort")}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-dusk px-3 text-xs font-medium text-paper transition hover:border-lineStrong sm:text-sm"
+                    className="glass inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium text-paper transition hover:border-lineStrong sm:text-sm"
                   >
                     <span>{copy.catalog.sortLabel}</span>
                     <span className="hidden max-w-36 truncate lg:inline">{activeSort.label}</span>
@@ -273,7 +273,7 @@ export default function CatalogView({ mediaType }: Props) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: EASE_OUT }}
-                    className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] origin-top-right overflow-y-auto rounded-2xl border border-lineStrong bg-night p-2 shadow-2xl"
+                    className="glass-strong absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] origin-top-right overflow-y-auto rounded-2xl p-2"
                     role="group"
                     aria-label={copy.catalog.genreFilter}
                   >
@@ -282,12 +282,12 @@ export default function CatalogView({ mediaType }: Props) {
                     {!genresState.loading && !genresState.error && genres.length === 0 && <p className="px-3 py-4 text-sm text-mist" role="status">No genres available.</p>}
                     {!genresState.loading && !genresState.error && genres.length > 0 && (
                       <div className="space-y-1">
-                        <button type="button" aria-pressed={genreId === null} onClick={() => selectGenre(null)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-haze/60 ${genreId === null ? "bg-haze text-paper" : "text-mist hover:text-paper"}`}>
+                        <button type="button" aria-pressed={genreId === null} onClick={() => selectGenre(null)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-white/10 ${genreId === null ? "bg-white/10 text-paper ring-1 ring-white/15" : "text-mist hover:text-paper"}`}>
                           {copy.catalog.all}
                           {genreId === null && <span aria-hidden="true">✓</span>}
                         </button>
                         {genres.map((genre) => (
-                          <button key={genre.id} type="button" aria-pressed={genreId === genre.id} onClick={() => selectGenre(genreId === genre.id ? null : genre.id)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-haze/60 ${genreId === genre.id ? "bg-haze text-paper" : "text-mist hover:text-paper"}`}>
+                          <button key={genre.id} type="button" aria-pressed={genreId === genre.id} onClick={() => selectGenre(genreId === genre.id ? null : genre.id)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-white/10 ${genreId === genre.id ? "bg-white/10 text-paper ring-1 ring-white/15" : "text-mist hover:text-paper"}`}>
                             {genre.name}
                             {genreId === genre.id && <span aria-hidden="true">✓</span>}
                           </button>
@@ -304,13 +304,13 @@ export default function CatalogView({ mediaType }: Props) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: EASE_OUT }}
-                    className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] origin-top-right overflow-y-auto rounded-2xl border border-lineStrong bg-night p-2 shadow-2xl"
+                    className="glass-strong absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(24rem,calc(100vw-2rem))] origin-top-right overflow-y-auto rounded-2xl p-2"
                     role="group"
                     aria-label={copy.catalog.sortLabel}
                   >
                     <div className="space-y-1">
                       {sortOptions.map((option) => (
-                        <button key={option.value} type="button" aria-pressed={sort === option.value} onClick={() => selectSort(option.value)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-haze/60 ${sort === option.value ? "bg-haze text-paper" : "text-mist hover:text-paper"}`}>
+                        <button key={option.value} type="button" aria-pressed={sort === option.value} onClick={() => selectSort(option.value)} className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-white/10 ${sort === option.value ? "bg-white/10 text-paper ring-1 ring-white/15" : "text-mist hover:text-paper"}`}>
                           {option.label}
                           {sort === option.value && <span aria-hidden="true">✓</span>}
                         </button>

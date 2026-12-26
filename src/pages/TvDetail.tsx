@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { backdropUrl, stillUrl } from "../api/images";
 import { api } from "../api/endpoints";
-import { pageToItems } from "../api/transform";
+import { isExcludedGenre, isExcludedTitle, pageToItems } from "../api/transform";
 import { translateTexts } from "../api/translate";
 import { useLanguage } from "../context/Language";
 import type { SeasonDetail, TvDetail } from "../api/tmdbTypes";
@@ -88,6 +88,7 @@ export default function TvDetail() {
   );
 
   const show = state.data;
+  const excluded = Boolean(show && isExcludedTitle(show));
   const title = show
     ? preferredTitle(show.name, show.original_name, show.original_language)
     : "";
@@ -189,8 +190,8 @@ export default function TvDetail() {
 
   if (state.loading) return <DetailSkeleton />;
 
-  if (state.error || !show) {
-    const notFound = state.code === "NOT_FOUND";
+  if (state.error || !show || excluded) {
+    const notFound = state.code === "NOT_FOUND" || excluded;
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <h1 className="font-display text-3xl font-extrabold">
@@ -261,6 +262,7 @@ export default function TvDetail() {
       );
   const trailerKey = pickTrailerKey(show.videos?.results);
   const originalDiffers = show.original_name.trim() !== title.trim();
+  const genres = show.genres.filter((g) => !isExcludedGenre(g.id));
   const rating = show.content_ratings?.results.find((r) => r.iso_3166_1 === "US")?.rating
     ?? show.content_ratings?.results[0]?.rating
     ?? "";
@@ -306,7 +308,7 @@ export default function TvDetail() {
 
       <nav
         aria-label={copy.tv.sectionNav}
-        className="border-y border-night/15 bg-[#df1227] max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
+        className="border-y border-white/10 bg-[#df1227]/80 backdrop-blur-md max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
       >
         <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
           {sectionItems.map((item) => (
@@ -374,7 +376,7 @@ export default function TvDetail() {
         {seasonState.loading && (
           <ul className="mt-4 space-y-3 sm:mt-6 sm:space-y-5" aria-label="Loading episodes" aria-busy="true">
             {Array.from({ length: 4 }, (_, index) => (
-              <li key={index} className="grid grid-cols-[minmax(100px,34%)_minmax(0,1fr)] gap-3 rounded-card border border-line bg-dusk/70 p-2.5 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4">
+              <li key={index} className="glass grid grid-cols-[minmax(100px,34%)_minmax(0,1fr)] gap-3 rounded-card p-2.5 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4">
                 <SkeletonBox className="aspect-video w-full rounded-card" />
                 <div className="pt-1">
                   <SkeletonBox className="h-3 w-2/3 rounded" />
@@ -388,7 +390,7 @@ export default function TvDetail() {
         )}
 
         {!seasonState.loading && seasonState.error && seasonState.code !== "EMPTY" && (
-          <div className="mt-6 rounded-card border border-line bg-dusk px-4 py-5 text-center" role="alert">
+          <div className="glass mt-6 rounded-card px-4 py-5 text-center" role="alert">
             <p className="text-sm text-paper">{copy.tv.episodesError}</p>
             <p className="mt-1 text-xs text-mist">
               {errorMessage(lang, seasonState.code, seasonState.error)}
@@ -424,10 +426,10 @@ export default function TvDetail() {
                         behavior: reducedMotion ? "auto" : "smooth",
                       });
                     }}
-                    className={`grid w-full min-w-0 grid-cols-[minmax(100px,34%)_minmax(0,1fr)] items-start gap-3 rounded-card border p-2.5 text-left transition sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4 ${
+                    className={`glass grid w-full min-w-0 grid-cols-[minmax(100px,34%)_minmax(0,1fr)] items-start gap-3 rounded-card p-2.5 text-left transition sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:p-4 ${
                       activePlaybackSeason === seasonNumber && playbackEpisode === episode.episode_number
-                        ? "border-clix bg-dusk"
-                        : "border-line bg-dusk/70 hover:border-haze"
+                        ? "border-clix"
+                        : "hover:border-haze"
                     }`}
                   >
                     <TmdbImage
@@ -529,13 +531,13 @@ export default function TvDetail() {
               )}
             </dl>
 
-            {show.genres.length > 0 && (
+            {genres.length > 0 && (
               <ul className="mt-4 flex flex-wrap gap-2">
-                {show.genres.map((g) => (
+                {genres.map((g) => (
                   <li key={g.id}>
                     <Link
                       to={`/series?genre=${g.id}`}
-                      className="inline-flex min-h-11 items-center rounded-full border border-line bg-night/70 px-3 py-1 text-xs font-medium text-paper transition hover:border-clix/50 hover:bg-clix/15"
+                      className="glass inline-flex min-h-11 items-center rounded-full px-3 py-1 text-xs font-medium text-paper transition hover:border-clix/50 hover:bg-clix/15"
                     >
                       {g.name}
                     </Link>
@@ -603,7 +605,7 @@ export default function TvDetail() {
         className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.productionInfo}</h2>
-        <dl className="mt-5 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="glass mt-5 grid max-w-4xl gap-5 rounded-panel p-5 sm:grid-cols-2 lg:grid-cols-3">
           {show.production_companies.length > 0 && (
             <div>
               <dt className="text-sm text-mist">{copy.tv.productionCompanies}</dt>

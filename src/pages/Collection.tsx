@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/endpoints";
 import type { SiteContent, CuratedTitle } from "../api/siteConfig";
 import { curatedCollectionTitles, DEFAULT_SITE_CONTENT } from "../api/siteConfig";
-import { toMediaItem, type MediaItem } from "../api/transform";
+import { isExcludedTitle, toMediaItem, type MediaItem } from "../api/transform";
 import MediaCard from "../components/MediaCard";
 import { CollectionSkeleton } from "../components/Skeleton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -13,6 +13,7 @@ import { EASE_OUT, listContainer, listItem } from "../utils/motion";
 interface CollectionState {
   content: SiteContent;
   titles: Map<string, MediaItem>;
+  hidden: Set<string>;
   loading: boolean;
   error: string;
 }
@@ -24,6 +25,7 @@ export default function CollectionPage() {
   const [state, setState] = useState<CollectionState>({
     content: DEFAULT_SITE_CONTENT,
     titles: new Map(),
+    hidden: new Set(),
     loading: true,
     error: "",
   });
@@ -36,14 +38,19 @@ export default function CollectionPage() {
       const result = await response.json() as { content: SiteContent };
       const collection = result.content.collections.find((item) => item.slug === slug);
       if (!collection) {
-        setState({ content: result.content, titles: new Map(), loading: false, error: "Collection not found." });
+        setState({ content: result.content, titles: new Map(), hidden: new Set(), loading: false, error: "Collection not found." });
         return;
       }
       const unique = curatedCollectionTitles(collection);
+      const hidden = new Set<string>();
       const results = await Promise.all(unique.map(async (item) => {
         if (item.type === "movie") {
           const response = await api.movieDetail(item.id);
           if (!response.ok) return null;
+          if (isExcludedTitle(response.data)) {
+            hidden.add(keyFor(item));
+            return null;
+          }
           return {
             key: keyFor(item),
             value: toMediaItem(response.data, item.type),
@@ -51,6 +58,10 @@ export default function CollectionPage() {
         }
         const response = await api.tvDetail(item.id);
         if (!response.ok) return null;
+        if (isExcludedTitle(response.data)) {
+          hidden.add(keyFor(item));
+          return null;
+        }
         return {
           key: keyFor(item),
           value: toMediaItem(response.data, item.type),
@@ -59,6 +70,7 @@ export default function CollectionPage() {
       setState({
         content: result.content,
         titles: new Map(results.filter((item): item is NonNullable<typeof item> => item !== null).map((item) => [item.key, item.value])),
+        hidden,
         loading: false,
         error: "",
       });
@@ -74,11 +86,13 @@ export default function CollectionPage() {
   if (state.loading) return <CollectionSkeleton />;
   if (state.error || !collection) return <main className="mx-auto min-h-[60vh] max-w-3xl px-4 py-16 sm:px-6"><h1 className="font-display text-3xl font-bold">Collection unavailable</h1><p className="mt-3 text-mist">{state.error || "Collection not found."}</p><button type="button" onClick={() => void load()} className="btn-secondary mt-5">Try again</button><Link to="/" className="btn-quiet ml-2">Back to home</Link></main>;
 
-  const displayTitles = (items: CuratedTitle[]) => items.flatMap((item) => {
+  const isVisible = (item: CuratedTitle) => !state.hidden.has(keyFor(item));
+  const displayTitles = (items: CuratedTitle[]) => items.filter(isVisible).flatMap((item) => {
     const media = state.titles.get(keyFor(item));
     return media ? [{ item, media }] : [];
   });
-  const curatedTitles = curatedCollectionTitles(collection);
+  const visibleTitleIds = collection.titleIds.filter(isVisible);
+  const curatedTitles = curatedCollectionTitles(collection).filter(isVisible);
   const pageBackdropUrl = collection.pageBackdropUrl ?? collection.backdropUrl;
 
   return (
@@ -99,7 +113,7 @@ export default function CollectionPage() {
         </motion.div>
       </header>
 
-      {collection.titleIds.length > 0 && (
+      {visibleTitleIds.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
           <h2 className="font-display text-xl font-bold sm:text-2xl">Featured titles</h2>
           <motion.ul
@@ -109,10 +123,10 @@ export default function CollectionPage() {
             viewport={{ once: true, amount: "some" }}
             className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
           >
-            {collection.titleIds.map((item, index) => {
+            {visibleTitleIds.map((item, index) => {
               const media = state.titles.get(keyFor(item));
               return <motion.li key={keyFor(item)} variants={listItem} custom={index}>
-                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
+                {media ? <MediaCard item={media} showType /> : <div className="glass aspect-[2/3] rounded-card p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
               </motion.li>;
             })}
           </motion.ul>
@@ -131,7 +145,7 @@ export default function CollectionPage() {
               viewport={{ once: true, amount: "some" }}
               className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
             >{displayTitles(section.titleIds ?? []).map(({ media, item }, index) => <motion.li key={keyFor(item)} variants={listItem} custom={index}><MediaCard item={media} showType /></motion.li>)}</motion.ul>}
-            {section.kind === "watch-order" && (section.titleIds?.length ?? 0) > 0 && (
+            {section.kind === "watch-order" && (section.titleIds ?? []).some(isVisible) && (
               <motion.ol
                 variants={listContainer}
                 initial="hidden"
@@ -139,14 +153,14 @@ export default function CollectionPage() {
                 viewport={{ once: true, amount: "some" }}
                 className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
               >
-                {(section.titleIds ?? []).map((item, index) => {
+                {(section.titleIds ?? []).filter(isVisible).map((item, index) => {
                   const media = state.titles.get(keyFor(item));
                   return (
                     <motion.li key={keyFor(item)} variants={listItem} custom={index} className="relative pt-7 sm:pt-8">
-                      <span aria-hidden="true" className="absolute left-0 top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full border border-clix/50 bg-night font-serif text-xs font-bold italic tabular-nums text-clixText sm:h-7 sm:w-7 sm:text-sm">
+                      <span aria-hidden="true" className="glass-strong absolute left-0 top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full font-serif text-xs font-bold italic tabular-nums text-clixText sm:h-7 sm:w-7 sm:text-sm">
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                {media ? <MediaCard item={media} showType /> : <div className="aspect-[2/3] rounded-card border border-line bg-dusk p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
+                {media ? <MediaCard item={media} showType /> : <div className="glass aspect-[2/3] rounded-card p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
                       {item.watchOrder && <p className="mt-2 text-sm leading-snug text-mist">{item.watchOrder}</p>}
                     </motion.li>
                   );

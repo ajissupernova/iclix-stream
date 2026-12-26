@@ -9,12 +9,12 @@ import ProfileAvatar from "./ProfileAvatar";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
-    isActive ? "text-paper" : "text-mist hover:bg-panel hover:text-paper"
+    isActive ? "text-paper" : "text-mist hover:bg-white/10 hover:text-paper"
   }`;
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
   `relative flex h-12 flex-1 items-center justify-center rounded-full transition-colors ${
-    isActive ? "text-paper" : "text-mist active:bg-panel"
+    isActive ? "text-paper" : "text-mist active:bg-white/10"
   }`;
 
 type IconName = "home" | "movies" | "series" | "search" | "profile" | "sports";
@@ -105,7 +105,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   const isGuidePage = location.pathname === "/guide" || /^\/guide\/[^/]+\/?$/.test(location.pathname);
   const isSpotlightCarouselPage = isHome || isSpotlightPage;
   const solidHeader = isSpotlightCarouselPage ? pastSpotlight : scrolled;
-  const hideMobileHeader = isMediaDetailPage || location.pathname === "/search" || isGuidePage || location.pathname.startsWith("/profiles");
+  const hideMobileHeader = isMediaDetailPage || isPersonPage || location.pathname === "/search" || isGuidePage || location.pathname.startsWith("/profiles");
   const hasOverlayHeader = hasSpotlightHero || isSearchOrListPage || isNotFoundPage;
   const transparentAtTop =
     hasOverlayHeader ||
@@ -189,7 +189,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
           {isActive && (
             <motion.span
               layoutId="desktop-nav-pill"
-              className="absolute inset-0 rounded-full bg-haze"
+              className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
               transition={SPRING_PILL}
               aria-hidden="true"
             />
@@ -209,12 +209,12 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
       className={`${hideOnMobile ? "max-lg:hidden" : ""} ${
         hasOverlayHeader
           ? "fixed inset-x-0 top-0 z-50 pt-5 sm:pt-6"
-          : isMediaDetailPage || isGuidePage
+          : isMediaDetailPage || isPersonPage || isGuidePage
             ? "relative z-30 sm:sticky sm:top-0 pt-5 sm:pt-6"
             : "sticky top-0 z-30 pt-5 sm:pt-6"
       } ${hideMobileHeader ? "max-sm:hidden" : ""} border-b transition-colors duration-200 ${
         solidHeader || !transparentAtTop
-          ? "border-line bg-night/95 backdrop-blur"
+          ? "glass-strong border-x-0 border-t-0"
           : "border-transparent bg-transparent"
       }`}
     >
@@ -239,7 +239,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
             } ${
               pastSpotlight && !searchOpen
                 ? "rounded-none border border-transparent bg-transparent p-0 shadow-none backdrop-blur-none"
-                : `rounded-full border border-white/10 bg-night/65 p-1 shadow-lg shadow-black/15 backdrop-blur-md ${
+                : `glass-strong rounded-full p-1 ${
                     searchOpen ? "focus-within:border-mist/60 focus-within:ring-2 focus-within:ring-mist/20" : ""
                   }`
             }`}
@@ -269,7 +269,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
                         {isActive && (
                           <motion.span
                             layoutId="desktop-nav-pill"
-                            className="absolute inset-0 rounded-full bg-haze"
+                            className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
                             transition={SPRING_PILL}
                             aria-hidden="true"
                           />
@@ -288,7 +288,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
                       {isActive && (
                         <motion.span
                           layoutId="desktop-nav-pill"
-                          className="absolute inset-0 rounded-full bg-haze"
+                          className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
                           transition={SPRING_PILL}
                           aria-hidden="true"
                         />
@@ -304,7 +304,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
                   ref={searchButtonRef}
                   type="button"
                   onClick={() => setSearchOpen(true)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-mist transition-colors hover:bg-panel hover:text-paper active:bg-panel active:text-paper"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-mist transition-colors hover:bg-white/10 hover:text-paper active:bg-white/10 active:text-paper"
                 >
                   <NavIcon name="search" />
                   {copy.search.label}
@@ -322,7 +322,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
 
     <nav
       aria-label="Mobile navigation"
-      className={`fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full border border-white/10 bg-night/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md lg:hidden ${hideOnMobile ? "max-lg:hidden" : ""}`}
+      className={`glass-strong fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full p-1.5 lg:hidden ${hideOnMobile ? "max-lg:hidden" : ""}`}
     >
       {LINKS.map((link) => (
         <NavLink
@@ -338,7 +338,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
               {isActive && (
                 <motion.span
                   layoutId="mobile-nav-pill"
-                  className="absolute inset-0 rounded-full bg-haze"
+                  className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
                   transition={SPRING_PILL}
                   aria-hidden="true"
                 />
@@ -353,7 +353,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
       <NavLink to="/sports" aria-label="Sports" onClick={handleSamePageClick("/sports")} className={mobileLinkClass}>
         {({ isActive }) => (
           <>
-            {isActive && <motion.span layoutId="mobile-nav-pill" className="absolute inset-0 rounded-full bg-haze" transition={SPRING_PILL} aria-hidden="true" />}
+            {isActive && <motion.span layoutId="mobile-nav-pill" className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15" transition={SPRING_PILL} aria-hidden="true" />}
             <span className="relative z-10 inline-flex"><NavIcon name="sports" className="h-6 w-6" /></span>
           </>
         )}
@@ -364,7 +364,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
             {isActive && (
               <motion.span
                 layoutId="mobile-nav-pill"
-                className="absolute inset-0 rounded-full bg-haze"
+                className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
                 transition={SPRING_PILL}
                 aria-hidden="true"
               />

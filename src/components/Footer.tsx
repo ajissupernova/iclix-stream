@@ -5,7 +5,7 @@ export default function Footer() {
   const { copy } = useLanguage();
 
   return (
-    <footer className="mt-16 border-t border-line max-lg:pb-20">
+    <footer className="glass-soft mt-16 border-x-0 border-b-0 max-lg:pb-20">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10">
         <div className="max-w-sm">
           <img src="/brand/logoiclix.webp" alt="iClix" className="h-6 w-auto" />

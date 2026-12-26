@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ApiLanguage } from "../api/client";
 import { api } from "../api/endpoints";
+import { isExcludedTitle } from "../api/transform";
 import type { MovieDetail, TvDetail } from "../api/tmdbTypes";
 import type { CuratedTitle } from "../api/siteConfig";
 import { localizeTextFields, type TextLocaleInfo } from "../utils/localize";
@@ -107,7 +108,7 @@ export function useHeroDetails(titles: CuratedTitle[], lang: ApiLanguage): HeroD
     }))
       .then((results) => {
         if (!active) return;
-        const items = results.filter((item): item is HeroTitle => item !== null);
+        const items = results.filter((item): item is HeroTitle => item !== null && !isExcludedTitle(item));
         setState({
           idKey,
           items,

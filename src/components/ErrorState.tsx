@@ -21,7 +21,7 @@ export default function ErrorState({ message, code, onRetry, compact = false }: 
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: EASE_OUT }}
-      className={`rounded-panel border border-line bg-dusk text-center ${compact ? "px-4 py-5" : "px-6 py-10"}`}
+      className={`glass rounded-panel text-center ${compact ? "px-4 py-5" : "px-6 py-10"}`}
     >
       <p className={`font-display font-bold text-paper ${compact ? "text-base" : "text-xl"}`}>
         {isConfig ? copy.errors.configTitle : copy.errors.title}

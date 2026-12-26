@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import EmptyState from "../components/EmptyState";
+import SportsEventArt from "../components/SportsEventArt";
 import SportsSpotlight from "../components/SportsSpotlight";
-import { HeroSkeleton, MediaRowSkeleton, SkeletonBox } from "../components/Skeleton";
+import { HeroSkeleton, SkeletonBox } from "../components/Skeleton";
 import { getSportsEvents } from "../services/sports/sportsApi";
 import { DEFAULT_SITE_CONTENT, type SportsLeague, type SportsLeagueSection, type SportsSpotlightConfig } from "../api/siteConfig";
 import { SPORTS, type SportsEvent, type Sport } from "../services/sports/sportsTypes";
@@ -11,6 +12,60 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const MotionLink = motion.create(Link);
 const MotionButton = motion.create("button");
+const COMPETITION_PAGE_SIZE = 6;
+const COMPETITION_EVENT_LIMIT = 4;
+
+type CompetitionGroup = {
+  key: string;
+  competition: string;
+  sport: string;
+  country?: string;
+  events: SportsEvent[];
+};
+
+type RegionDisplayNames = { of: (code: string) => string | undefined };
+let regionNames: RegionDisplayNames | null | undefined;
+
+function regionName(code?: string) {
+  if (!code) return "";
+  if (regionNames === undefined) {
+    try {
+      const DisplayNames = (Intl as unknown as {
+        DisplayNames?: new (locales?: string[], options?: { type: "region" }) => RegionDisplayNames;
+      }).DisplayNames;
+      regionNames = DisplayNames ? new DisplayNames(undefined, { type: "region" }) : null;
+    } catch {
+      regionNames = null;
+    }
+  }
+  let label: string | undefined;
+  try {
+    label = regionNames?.of(code);
+  } catch {
+    return code;
+  }
+  return label && label !== code ? label : code;
+}
+
+function dateKey(date: Date) {
+  if (Number.isNaN(date.getTime())) return "";
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function eventDateKey(event: SportsEvent) {
+  if (!event.startTime) return "";
+  const date = new Date(event.startTime);
+  return Number.isNaN(date.getTime()) ? "" : dateKey(date);
+}
+
+function offsetDateKey(offset: number) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + offset);
+  return dateKey(date);
+}
 
 function eventWhen(date?: string, timezone?: string) {
   if (!date) return "Schedule not provided";
@@ -21,11 +76,57 @@ function eventWhen(date?: string, timezone?: string) {
   }).format(new Date(date));
 }
 
+function eventClock(value?: string) {
+  if (!value) return "TBD";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "TBD";
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+}
+
+function eventShortDate(value?: string) {
+  if (!value) return "Date TBD";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date TBD";
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date);
+}
+
+function dateChipLabel(key: string, todayKey: string, tomorrowKey: string) {
+  const date = new Date(`${key}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return key;
+  const short = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date);
+  if (key === todayKey) return `Today, ${short}`;
+  if (key === tomorrowKey) return `Tomorrow, ${short}`;
+  return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" }).format(date);
+}
+
+function startTimestamp(event: SportsEvent) {
+  const value = event.startTime ? Date.parse(event.startTime) : Number.NaN;
+  return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
+}
+
+function UpcomingEventRow({ event }: { event: SportsEvent }) {
+  return (
+    <li className="min-w-0">
+      <Link
+        to={`/sports/watch/${encodeURIComponent(event.id)}`}
+        className="group flex min-h-12 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.06]"
+      >
+        <time dateTime={event.startTime} className="w-12 shrink-0 text-right">
+          <span className="block font-display text-base font-bold leading-tight tabular-nums text-paper">{eventClock(event.startTime)}</span>
+          <span className="mt-0.5 block text-[11px] leading-tight text-mist">{eventShortDate(event.startTime)}</span>
+        </time>
+        <span aria-hidden="true" className="h-8 w-px shrink-0 bg-line" />
+        <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-5 text-paper transition-colors group-hover:text-clixText">{event.title}</span>
+      </Link>
+    </li>
+  );
+}
+
 function EventCard({ event }: { event: SportsEvent }) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
 
   return (
-    <article className="group min-w-0">
+    <article className="glass group min-w-0 rounded-card p-2.5">
       <MotionLink
         to={`/sports/watch/${encodeURIComponent(event.id)}`}
         initial={{ opacity: 0, y: 8 }}
@@ -37,11 +138,14 @@ function EventCard({ event }: { event: SportsEvent }) {
         className="block rounded-card"
       >
         <div className="relative aspect-video overflow-hidden rounded-card bg-dusk ring-1 ring-paper/10 transition duration-200 group-hover:ring-paper/30">
-          {event.thumbnail && !thumbnailFailed && (
-          <img src={event.thumbnail} alt="" width="480" height="270" loading="lazy" decoding="async" onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover transition duration-200 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-          )}
-          {(!event.thumbnail || thumbnailFailed) && <span className="absolute inset-0 grid place-items-center font-display text-sm font-semibold text-mist">{event.sport}</span>}
-          {event.status === "live" && <span className="absolute left-2 top-2 rounded-full bg-clix px-2.5 py-1 text-xs font-semibold text-paper">Live</span>}
+          <div className="h-full w-full transition duration-200 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+            {event.thumbnail && !thumbnailFailed ? (
+              <img src={event.thumbnail} alt="" width="480" height="270" loading="lazy" decoding="async" onError={() => setThumbnailFailed(true)} className="h-full w-full object-cover" />
+            ) : (
+              <SportsEventArt event={event} />
+            )}
+          </div>
+          {event.status === "live" && <span className="absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-full bg-clix px-2.5 py-1 text-xs font-semibold text-paper shadow-sm">Live</span>}
         </div>
         <div className="mt-2.5 px-0.5">
           <p className="text-xs font-semibold text-clixText">{event.sport}{event.competition ? ` · ${event.competition}` : ""}</p>
@@ -102,7 +206,7 @@ function LeagueSection({ section }: { section: SportsLeagueSection }) {
     <div ref={track} tabIndex={0} aria-label={`${section.title}, scroll horizontally to see leagues`} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 focus-visible:rounded-panel sm:gap-4">
       {section.leagues.map((league) => {
         const cardBackdrop = league.cardBackdropUrl || league.backdropUrl;
-        return <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-dusk transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
+        return <Link key={league.id} to={`/sports/league/${encodeURIComponent(league.slug)}`} aria-label={`Open ${league.title}`} className="glass group relative block aspect-video w-[min(68vw,15rem)] shrink-0 snap-start overflow-hidden rounded-card transition-colors hover:border-lineStrong sm:w-64 lg:w-72">
           {cardBackdrop && <picture className="absolute inset-0">
             {league.mobileBackdropUrl && !league.cardBackdropUrl && <source media="(max-width: 639px)" srcSet={league.mobileBackdropUrl} />}
             <img src={cardBackdrop} alt="" width="1280" height="720" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
@@ -124,6 +228,9 @@ export function SportsPage() {
   const [error, setError] = useState<string | null>(null);
   const [sport, setSport] = useState<Sport | "all">("all");
   const [status, setStatus] = useState<"all" | "live" | "upcoming">("all");
+  const [dateFilter, setDateFilter] = useState("all");
+  const [visibleCompetitions, setVisibleCompetitions] = useState(COMPETITION_PAGE_SIZE);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
   const [spotlightConfig, setSpotlightConfig] = useState<SportsSpotlightConfig[]>(DEFAULT_SITE_CONTENT.sportsSpotlight);
   const [leagueSections, setLeagueSections] = useState<SportsLeagueSection[]>([]);
   useDocumentTitle("Sports");
@@ -157,13 +264,59 @@ export function SportsPage() {
     return () => controller.abort();
   }, []);
 
-  const filtered = useMemo(() => {
-    return events.filter((event) => {
-      return (sport === "all" || event.sport === sport) && (status === "all" || event.status === status);
+  const sportEvents = useMemo(
+    () => events.filter((event) => sport === "all" || event.sport === sport),
+    [events, sport],
+  );
+  const live = useMemo(
+    () => sportEvents.filter((event) => event.status === "live").sort((a, b) => startTimestamp(a) - startTimestamp(b)),
+    [sportEvents],
+  );
+  const allUpcoming = useMemo(() => {
+    const now = Date.now();
+    return sportEvents
+      .filter((event) => event.status === "upcoming" && startTimestamp(event) >= now)
+      .sort((a, b) => startTimestamp(a) - startTimestamp(b));
+  }, [sportEvents]);
+  const dateOptions = useMemo(
+    () => [...new Set(allUpcoming.map(eventDateKey).filter(Boolean))].sort(),
+    [allUpcoming],
+  );
+  const activeDate = dateFilter === "all" || dateOptions.includes(dateFilter) ? dateFilter : "all";
+  const upcoming = useMemo(
+    () => activeDate === "all" ? allUpcoming : allUpcoming.filter((event) => eventDateKey(event) === activeDate),
+    [activeDate, allUpcoming],
+  );
+  const competitionGroups = useMemo(() => {
+    const groups = new Map<string, CompetitionGroup>();
+    for (const event of upcoming) {
+      const competition = event.competition || event.league || "Other events";
+      const key = `${event.leagueId || competition}::${event.sport}`;
+      const group = groups.get(key);
+      if (group) group.events.push(event);
+      else groups.set(key, { key, competition, sport: event.sport, country: event.leagueCountry, events: [event] });
+    }
+    return [...groups.values()];
+  }, [upcoming]);
+  const shownGroups = competitionGroups.slice(0, visibleCompetitions);
+  const todayKey = dateKey(new Date());
+  const tomorrowKey = offsetDateKey(1);
+  const showLive = status === "all" || status === "live";
+  const showUpcoming = status === "all" || status === "upcoming";
+
+  useEffect(() => {
+    setVisibleCompetitions(COMPETITION_PAGE_SIZE);
+    setExpandedGroups(new Set());
+  }, [activeDate, sport, status]);
+
+  const toggleGroup = (key: string) => {
+    setExpandedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
     });
-  }, [events, sport, status]);
-  const live = filtered.filter((event) => event.status === "live");
-  const upcoming = filtered.filter((event) => event.status === "upcoming").sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER));
+  };
 
   return (
     <div className="sports-page min-h-screen">
@@ -176,7 +329,27 @@ export function SportsPage() {
         {loading && (
           <div role="status" aria-label="Loading sports events" aria-busy="true" className="py-5 sm:py-8">
             <SectionHeading title="Loading sports events" />
-            <MediaRowSkeleton count={4} inset landscape />
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 2 }, (_, index) => (
+                <div key={index} className="glass rounded-panel p-3 sm:p-4">
+                  <div className="flex items-start justify-between gap-3 border-b border-line/80 pb-3">
+                    <div>
+                      <SkeletonBox className="h-4 w-40 rounded" />
+                      <SkeletonBox className="mt-2 h-3 w-20 rounded" />
+                    </div>
+                    <SkeletonBox className="h-3 w-14 rounded" />
+                  </div>
+                  <div className="mt-1.5 grid gap-x-3 lg:grid-cols-2">
+                    {Array.from({ length: 4 }, (_, row) => (
+                      <div key={row} className="flex min-h-12 items-center gap-3 px-2 py-1.5">
+                        <SkeletonBox className="h-8 w-12 shrink-0 rounded" />
+                        <SkeletonBox className="h-4 flex-1 rounded" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
         {error && (
@@ -213,17 +386,74 @@ export function SportsPage() {
         </motion.section>
 
         {!loading && !error && (
-          <>
-            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-live-title" className="py-5 sm:py-8">
-              <div className="mb-4"><SectionHeading id="sports-live-title" title="Live now" /></div>
-              {live.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{live.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="panel p-4 text-sm text-mist">No live events match these filters.</p>}
-            </motion.section>
-            <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-upcoming-title" className="py-5 sm:py-8">
-              <div className="mb-4"><SectionHeading id="sports-upcoming-title" title="Upcoming events" /></div>
-              {upcoming.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{upcoming.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="panel p-4 text-sm text-mist">No upcoming events match these filters.</p>}
-            </motion.section>
-            {filtered.length === 0 && <EmptyState title={events.length ? "No events found" : "No sports events yet"} description={events.length ? "Try another sport or status filter." : "No events are available from the sports provider right now."} />}
-          </>
+          events.length === 0 ? (
+            <EmptyState title="No sports events yet" description="No events are available from the sports provider right now." />
+          ) : sportEvents.length === 0 ? (
+            <EmptyState title="No events found" description="Try another sport or show all sports." />
+          ) : (
+            <>
+              {showLive && <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-live-title" className="py-5 sm:py-8">
+                <div className="mb-4"><SectionHeading id="sports-live-title" title="Live now" /></div>
+                {live.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-4">{live.map((event) => <EventCard key={event.id} event={event} />)}</div> : <p className="panel p-4 text-sm text-mist">No live events match these filters.</p>}
+              </motion.section>}
+              {showUpcoming && <motion.section initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.3 }} aria-labelledby="sports-upcoming-title" className="py-5 sm:py-8">
+                <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                  <SectionHeading id="sports-upcoming-title" title="Upcoming events" />
+                  {upcoming.length > 0 && <p className="text-sm tabular-nums text-mist" aria-live="polite">{upcoming.length} {upcoming.length === 1 ? "event" : "events"}</p>}
+                </div>
+                {upcoming.length ? (
+                  <>
+                    {dateOptions.length > 1 && (
+                      <div role="group" aria-label="Filter upcoming events by date" className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
+                        {["all", ...dateOptions].map((key) => (
+                          <MotionButton key={key} type="button" whileTap={{ scale: 0.96 }} transition={{ duration: 0.12 }} aria-pressed={activeDate === key} onClick={() => setDateFilter(key)} className={`chip ${activeDate === key ? "chip-active" : "chip-idle"}`}>
+                            {key === "all" ? "All dates" : dateChipLabel(key, todayKey, tomorrowKey)}
+                          </MotionButton>
+                        ))}
+                      </div>
+                    )}
+                    <div className="space-y-3">
+                      {shownGroups.map((group) => {
+                        const expanded = expandedGroups.has(group.key);
+                        const visibleEvents = expanded ? group.events : group.events.slice(0, COMPETITION_EVENT_LIMIT);
+                        const country = regionName(group.country);
+                        const headingLabel = [group.competition, country, group.sport].filter(Boolean).join(" · ");
+                        return (
+                          <section key={group.key} aria-label={headingLabel} className="glass rounded-panel p-3 sm:p-4">
+                            <div className="flex items-start justify-between gap-3 border-b border-line/80 pb-2.5">
+                              <div className="min-w-0">
+                                <h3 className="truncate font-display text-[15px] font-bold leading-5 text-paper">{group.competition}</h3>
+                                <p className="mt-0.5 text-xs leading-4 text-mist">{group.sport}{country ? ` · ${country}` : ""}</p>
+                              </div>
+                              <span className="shrink-0 pt-0.5 text-xs tabular-nums text-mist">{group.events.length} {group.events.length === 1 ? "event" : "events"}</span>
+                            </div>
+                            <ul aria-label={`${group.competition} upcoming events`} className="mt-1.5 grid gap-x-3 lg:grid-cols-2">
+                              {visibleEvents.map((event) => <UpcomingEventRow key={event.id} event={event} />)}
+                            </ul>
+                            {group.events.length > COMPETITION_EVENT_LIMIT && (
+                              <button type="button" aria-expanded={expanded} onClick={() => toggleGroup(group.key)} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-clixText underline-offset-4 hover:underline">
+                                {expanded ? "Show fewer" : `Show all ${group.events.length} events`}
+                              </button>
+                            )}
+                          </section>
+                        );
+                      })}
+                    </div>
+                    {competitionGroups.length > COMPETITION_PAGE_SIZE && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <p role="status" className="text-xs tabular-nums text-mist">Showing {shownGroups.length} of {competitionGroups.length} competitions</p>
+                        {shownGroups.length < competitionGroups.length && (
+                          <button type="button" onClick={() => setVisibleCompetitions((count) => count + COMPETITION_PAGE_SIZE)} className="btn-secondary px-5">
+                            Show more competitions
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : <p className="panel p-4 text-sm text-mist">No upcoming events match these filters.</p>}
+              </motion.section>}
+            </>
+          )
         )}
       </div>
     </div>
@@ -329,9 +559,9 @@ export function SportsWatchPage() {
               <h1 className="min-w-0 flex-1 font-display text-2xl font-bold leading-tight tracking-tight text-paper sm:text-3xl">{event.title}</h1>
               <p className="text-xs font-medium text-mist sm:pb-1 sm:text-sm">{[event.competition || event.league, event.sport, event.status === "live" ? "Live now" : eventWhen(event.startTime, event.timezone)].filter(Boolean).join(" · ")}</p>
             </motion.div>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="mx-auto mt-3 grid aspect-video w-full max-w-4xl place-items-center overflow-hidden rounded-panel border border-line bg-night sm:mt-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="glass-strong mx-auto mt-3 grid aspect-video w-full max-w-4xl place-items-center overflow-hidden rounded-panel sm:mt-4">
               {event.authorizedPlaybackUrl ? (
-                <iframe title={`${event.title} video player`} src={event.authorizedPlaybackUrl} width="1280" height="720" allow="fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
+                <iframe title={`${event.title} video player`} src={event.authorizedPlaybackUrl} width="1280" height="720" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
               ) : (
                 <div className="px-6 py-12 text-center">
                   <h2 className="font-display text-xl font-semibold text-paper">Playback unavailable</h2>

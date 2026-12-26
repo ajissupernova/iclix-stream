@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { heroBackdropUrl, logoUrl } from "../api/images";
+import { isExcludedGenre } from "../api/transform";
 import { useLanguage } from "../context/Language";
 import type { HeroTitle } from "../hooks/useHeroDetails";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
@@ -56,7 +57,10 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
   const mobileBackdrop = curated.mobileBackdropPath ?? pickBackdropPath(active.images?.backdrops, 0.82, desktopBackdrop) ?? desktopBackdrop;
   const year = formatYear(active.mediaType === "movie" ? active.release_date : active.first_air_date);
   const runtime = formatDuration(active.mediaType === "movie" ? active.runtime : active.episode_run_time[0] ?? null);
-  const genres = active.genres.map((g) => g.name).join(", ");
+  const genres = active.genres
+    .filter((g) => !isExcludedGenre(g.id))
+    .map((g) => g.name)
+    .join(", ");
   const ageRating = active.mediaType === "movie"
     ? active.release_dates?.results
       .flatMap((release) => release.iso_3166_1 === "US" ? release.release_dates : [])

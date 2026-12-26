@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { backdropUrl } from "../api/images";
 import { api } from "../api/endpoints";
-import { pageToItems } from "../api/transform";
+import { isExcludedGenre, isExcludedTitle, pageToItems } from "../api/transform";
 import type { CrewMember, MovieDetail } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
@@ -86,6 +86,7 @@ export default function MovieDetail() {
   );
 
   const movie = state.data;
+  const excluded = Boolean(movie && isExcludedTitle(movie));
   const title = movie
     ? preferredTitle(movie.title, movie.original_title, movie.original_language)
     : "";
@@ -104,8 +105,8 @@ export default function MovieDetail() {
 
   if (state.loading) return <DetailSkeleton />;
 
-  if (state.error || !movie) {
-    const notFound = state.code === "NOT_FOUND";
+  if (state.error || !movie || excluded) {
+    const notFound = state.code === "NOT_FOUND" || excluded;
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <h1 className="font-display text-3xl font-extrabold">
@@ -167,6 +168,7 @@ export default function MovieDetail() {
       .find(Boolean) ?? "";
   const visibleCast = showAllCast ? cast : cast.slice(0, 10);
   const originalDiffers = movie.original_title.trim() !== title.trim();
+  const genres = movie.genres.filter((g) => !isExcludedGenre(g.id));
   const visibleCastCount = cast.length;
   const sectionItems = [
     { id: "sinopsis", label: copy.movie.synopsis },
@@ -201,7 +203,7 @@ export default function MovieDetail() {
 
       <nav
         aria-label={copy.movie.sectionNav}
-        className="border-y border-night/15 bg-[#df1227] max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
+        className="border-y border-white/10 bg-[#df1227]/80 backdrop-blur-md max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
       >
         <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
           {sectionItems.map((item) => (
@@ -296,13 +298,13 @@ export default function MovieDetail() {
               )}
             </dl>
 
-            {movie.genres.length > 0 && (
+            {genres.length > 0 && (
               <ul className="mt-4 flex flex-wrap gap-2">
-                {movie.genres.map((g) => (
+                {genres.map((g) => (
                   <li key={g.id}>
                     <Link
                       to={`/catalog?genre=${g.id}`}
-                      className="inline-flex min-h-11 items-center rounded-full border border-line bg-night/70 px-3 py-1 text-xs font-medium text-paper transition hover:border-clix/50 hover:bg-clix/15"
+                      className="glass inline-flex min-h-11 items-center rounded-full px-3 py-1 text-xs font-medium text-paper transition hover:border-clix/50 hover:bg-clix/15"
                     >
                       {g.name}
                     </Link>
@@ -320,7 +322,7 @@ export default function MovieDetail() {
             </div>
 
             {(directors.length > 0 || writers.length > 0 || producers.length > 0) && (
-              <dl className="mt-8 grid max-w-2xl gap-5 sm:grid-cols-3">
+              <dl className="glass mt-8 grid max-w-2xl gap-5 rounded-panel p-5 sm:grid-cols-3">
                 {directors.length > 0 && (
                   <div>
                     <dt className="text-sm text-mist">{copy.movie.director}</dt>
@@ -411,7 +413,7 @@ export default function MovieDetail() {
         className="mx-auto mt-12 max-w-7xl scroll-mt-36 px-4 sm:px-6"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.movie.productionInfo}</h2>
-        <dl className="mt-5 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="glass mt-5 grid max-w-4xl gap-5 rounded-panel p-5 sm:grid-cols-2 lg:grid-cols-3">
           {movie.production_companies.length > 0 && (
             <div>
               <dt className="text-sm text-mist">{copy.movie.productionCompanies}</dt>

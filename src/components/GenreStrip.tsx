@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
+import { isExcludedGenre } from "../api/transform";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { listContainer, listItem } from "../utils/motion";
@@ -32,7 +33,7 @@ export default function GenreStrip() {
   const seen = new Set<string>();
   const genres = (state.data?.genres ?? [])
     .filter((genre) => {
-      if (seen.has(genre.name)) return false;
+      if (isExcludedGenre(genre.id) || seen.has(genre.name)) return false;
       seen.add(genre.name);
       return true;
     })

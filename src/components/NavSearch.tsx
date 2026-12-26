@@ -164,7 +164,7 @@ function SearchResultsPanel({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -4, scale: 0.985 }}
       transition={{ duration: 0.18, ease: EASE_OUT, layout: { duration: 0.2, ease: EASE_OUT } }}
-      className={`overflow-hidden rounded-panel border border-line bg-dusk shadow-raise ${className}`}
+      className={`glass-strong overflow-hidden rounded-panel ${className}`}
       >
       {items.length + sportsEvents.length > 0 && (
         <p className="sr-only" role="status">
@@ -240,7 +240,7 @@ function SearchResultsPanel({
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         onNavigate();
                       }}
-                      className="flex min-h-[4.5rem] items-center gap-3 rounded-lg px-2.5 py-2 transition hover:bg-panel focus-visible:bg-panel"
+                      className="flex min-h-[4.5rem] items-center gap-3 rounded-lg px-2.5 py-2 transition hover:bg-white/10 focus-visible:bg-white/10"
                     >
                       <TmdbImage
                         kind="poster"
@@ -294,12 +294,12 @@ function SearchResultsPanel({
                       if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
                       onNavigate();
                     }}
-                    className="flex min-h-[4.5rem] items-center gap-3 rounded-lg px-2.5 py-2 transition hover:bg-panel focus-visible:bg-panel"
+                    className="flex min-h-[4.5rem] items-center gap-3 rounded-lg px-2.5 py-2 transition hover:bg-white/10 focus-visible:bg-white/10"
                   >
                     {event.thumbnail ? (
                       <img src={event.thumbnail} alt="" width="64" height="44" loading="lazy" decoding="async" className="h-11 w-16 shrink-0 rounded-md object-cover" />
                     ) : (
-                      <span aria-hidden="true" className="grid h-11 w-16 shrink-0 place-items-center rounded-md bg-panel text-xs font-semibold text-mist">{event.sport}</span>
+                      <span aria-hidden="true" className="glass-soft grid h-11 w-16 shrink-0 place-items-center rounded-md text-xs font-semibold text-mist">{event.sport}</span>
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-paper">{event.title}</span>
@@ -371,7 +371,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
       >
         <label
           htmlFor={inputId}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-haze px-3 text-sm font-medium text-paper"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium text-paper ring-1 ring-white/15"
         >
           <svg
             viewBox="0 0 24 24"
@@ -415,7 +415,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
               inputRef.current?.focus();
             }}
             aria-label={copy.search.clear}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mist transition hover:bg-panel hover:text-paper active:scale-95"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mist transition hover:bg-white/10 hover:text-paper active:scale-95"
           >
             <svg
               viewBox="0 0 24 24"
@@ -434,7 +434,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
           type="button"
           onClick={() => onClose(true)}
           aria-label={copy.search.close}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-mist transition hover:bg-panel hover:text-paper"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-mist transition hover:bg-white/10 hover:text-paper"
         >
           <kbd
             aria-hidden="true"
@@ -557,7 +557,7 @@ export function MobileNavSearch() {
           role="search"
           aria-label={copy.search.label}
           onSubmit={submit}
-          className="flex w-full min-h-11 items-center rounded-full border border-line bg-dusk pl-3 pr-0.5 transition focus-within:border-mist/60 focus-within:ring-2 focus-within:ring-mist/20"
+          className="glass flex w-full min-h-11 items-center rounded-full pl-3 pr-0.5 transition focus-within:border-mist/60 focus-within:ring-2 focus-within:ring-mist/20"
         >
         <label
           htmlFor={inputId}
@@ -610,7 +610,7 @@ export function MobileNavSearch() {
               inputRef.current?.focus();
             }}
             aria-label={copy.search.clear}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mist transition hover:bg-panel hover:text-paper active:scale-95"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mist transition hover:bg-white/10 hover:text-paper active:scale-95"
           >
             <svg
               viewBox="0 0 24 24"
@@ -633,7 +633,7 @@ export function MobileNavSearch() {
           aria-label={copy.search.label}
           whileTap={reducedMotion ? undefined : { scale: 0.88, y: 1 }}
           transition={{ type: "spring", stiffness: 420, damping: 18 }}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-dusk text-mist transition hover:border-lineStrong hover:text-paper active:scale-95"
+          className="glass inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mist transition hover:border-lineStrong hover:text-paper active:scale-95"
         >
           <svg
             viewBox="0 0 24 24"

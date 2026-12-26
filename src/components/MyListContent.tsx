@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
-import { toMediaItem } from "../api/transform";
+import { isExcludedTitle, toMediaItem } from "../api/transform";
 import type { MediaItem } from "../api/transform";
 import { useLanguage } from "../context/Language";
 import { useWatchlist, type WatchItem } from "../context/Watchlist";
@@ -42,6 +42,7 @@ export default function MyListContent() {
       results.forEach((result, index) => {
         const watch = items[index];
         if (result.ok) {
+          if (isExcludedTitle(result.data)) return;
           entries.push({ watch, media: toMediaItem(result.data, watch.mediaType) });
         } else {
           if (result.code !== "NOT_FOUND") failed += 1;
@@ -60,7 +61,7 @@ export default function MyListContent() {
   );
 
   const entries = useMemo(() => state.data?.entries ?? [], [state.data]);
-  const hasItems = items.length > 0;
+  const hasItems = state.data ? entries.length > 0 : items.length > 0;
 
   return (
     <>
@@ -96,7 +97,7 @@ export default function MyListContent() {
       {hasItems && !state.loading && !state.error && (
         <>
           <p className="mt-2 text-sm text-mist">
-            {items.length} {items.length === 1 ? "title" : "titles"} saved on this device.
+            {entries.length} {entries.length === 1 ? "title" : "titles"} saved on this device.
           </p>
           <motion.ul
             variants={listContainer}
@@ -109,7 +110,7 @@ export default function MyListContent() {
                 {media ? (
                   <MediaCard item={media} />
                 ) : (
-                  <div className="rounded-card border border-line bg-dusk p-4 text-center">
+                  <div className="glass rounded-card p-4 text-center">
                     <p className="text-sm font-semibold text-paper">
                       Not available
                     </p>
@@ -119,7 +120,7 @@ export default function MyListContent() {
                     <button
                       type="button"
                       onClick={() => toggle(watch)}
-                      className="mt-3 min-h-11 w-full rounded-full border border-line text-xs font-semibold text-paper transition hover:border-lineStrong hover:bg-panel"
+                      className="glass mt-3 min-h-11 w-full rounded-full text-xs font-semibold text-paper transition hover:border-lineStrong hover:brightness-110"
                     >
                       Remove from list
                     </button>

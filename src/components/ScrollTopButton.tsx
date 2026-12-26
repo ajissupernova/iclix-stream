@@ -30,7 +30,7 @@ export default function ScrollTopButton() {
           whileHover={{ y: -2, transition: { duration: 0.15, ease: EASE_OUT } }}
           whileTap={{ scale: 0.92 }}
           transition={{ duration: 0.2, ease: EASE_OUT }}
-          className="fixed bottom-24 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-panel/95 text-paper shadow-raise transition-colors hover:border-lineStrong hover:bg-dusk lg:bottom-5"
+          className="glass-strong fixed bottom-24 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full text-paper transition-colors hover:brightness-125 lg:bottom-5"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 19V5M5 12l7-7 7 7" />

@@ -58,7 +58,7 @@ function CollectionLogo({ collection, size, alt = "" }: { collection: Pick<Avata
     width={heading ? 128 : 80}
     height={heading ? 64 : 40}
     loading="lazy"
-    className={`${heading ? "h-8 max-w-36" : "h-5 max-w-24"} w-auto shrink-0 rounded-md bg-panel object-contain`}
+    className={`${heading ? "h-8 max-w-36" : "h-5 max-w-24"} glass-soft w-auto shrink-0 rounded-md object-contain`}
     onError={() => setFailed(true)}
   />;
 }
@@ -155,7 +155,7 @@ export default function Profiles() {
     return <section className="mx-auto max-w-5xl touch-manipulation px-4 pb-24 pt-10 text-center sm:px-6 sm:pt-32">
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Who's Watching?</h1>
       <p className="mt-2 text-mist">Create a profile to start your iClix experience.</p>
-      <button type="button" onClick={() => openEditor()} className="mt-8 grid min-h-44 w-44 place-items-center rounded-xl border border-line bg-panel text-5xl text-paper transition hover:border-lineStrong hover:bg-haze" aria-label="Create your first profile">+</button>
+      <button type="button" onClick={() => openEditor()} className="glass mt-8 grid min-h-44 w-44 place-items-center rounded-xl text-5xl text-paper transition hover:border-lineStrong hover:brightness-110" aria-label="Create your first profile">+</button>
       {libraryError && <p role="alert" className="mx-auto mt-5 max-w-xl text-red-200">{libraryError}</p>}
     </section>;
   }
@@ -172,7 +172,7 @@ export default function Profiles() {
         </div>
       </div>
       {managing && !editorOpen ? <div className="mt-8 flex flex-wrap justify-center gap-4">
-        {store.profiles.map((profile) => <article key={profile.id} className={`w-[calc(50%-0.5rem)] rounded-xl border bg-panel p-4 sm:w-52 ${store.activeId === profile.id ? "border-clix" : "border-line"}`}>
+        {store.profiles.map((profile) => <article key={profile.id} className={`glass w-[calc(50%-0.5rem)] rounded-xl p-4 sm:w-52 ${store.activeId === profile.id ? "!border-clix" : ""}`}>
           <div className="flex items-start justify-between gap-2">
             <ProfileAvatar profile={profile} size="small" />
             <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} title={`Edit ${profile.name}`} className="icon-btn h-11 w-11 shrink-0">
@@ -183,10 +183,10 @@ export default function Profiles() {
           {store.activeId === profile.id && <p className="mt-1 text-xs text-mist">Active profile</p>}
           <button type="button" onClick={() => chooseProfile(profile)} className="btn-quiet mt-3 w-full">Switch to profile</button>
         </article>)}
-        {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="grid min-h-48 w-[calc(50%-0.5rem)] place-items-center rounded-xl border border-dashed border-lineStrong bg-panel text-center transition hover:bg-haze sm:w-52"><span><span className="block text-3xl" aria-hidden="true">+</span><span className="mt-2 block text-sm font-semibold">Add profile</span></span></button>}
+        {store.profiles.length < PROFILE_LIMIT && <button type="button" onClick={() => openEditor()} className="glass grid min-h-48 w-[calc(50%-0.5rem)] place-items-center rounded-xl border-dashed border-lineStrong text-center transition hover:brightness-110 sm:w-52"><span><span className="block text-3xl" aria-hidden="true">+</span><span className="mt-2 block text-sm font-semibold">Add profile</span></span></button>}
       </div> : editorOpen ? (
         <div className="mt-8 space-y-7">
-          <section aria-labelledby="profile-preview-heading" className="rounded-xl border border-line bg-panel p-5">
+          <section aria-labelledby="profile-preview-heading" className="glass rounded-xl p-5">
             <h2 id="profile-preview-heading" className="font-display text-lg font-bold">Preview</h2>
             <div className="mt-4 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
               <div className="flex justify-center">
@@ -194,7 +194,7 @@ export default function Profiles() {
               </div>
               <div className="min-w-0">
                 <label className="block text-sm font-semibold">Profile name
-                  <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 min-h-12 w-full rounded-lg border border-lineStrong bg-night px-3 text-base text-paper" />
+                  <input autoFocus maxLength={24} value={name} onChange={(event) => setName(event.target.value)} className="glass-input mt-2 min-h-12 w-full rounded-lg border-lineStrong px-3 text-base text-paper" />
                 </label>
                 {error && <p role="alert" className="mt-3 text-sm text-red-200">{error}</p>}
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -209,12 +209,12 @@ export default function Profiles() {
           <section aria-labelledby="profile-avatar-heading">
             <h2 id="profile-avatar-heading" className="font-display text-lg font-bold">Avatar</h2>
             <div className="mt-3">
-              {libraryLoading ? <p role="status" className="rounded-lg border border-line bg-panel p-4">Loading avatar collections…</p> :
+              {libraryLoading ? <p role="status" className="glass rounded-lg p-4">Loading avatar collections…</p> :
                 libraryError ? <p role="alert" className="rounded-lg border border-red-300/40 bg-red-950/40 p-4 text-red-100">{libraryError}</p> :
-                !collections.length ? <p className="rounded-lg border border-line bg-panel p-4 text-mist">No avatar collections are available yet. A profile initial will be used until an avatar is added.</p> :
+                !collections.length ? <p className="glass rounded-lg p-4 text-mist">No avatar collections are available yet. A profile initial will be used until an avatar is added.</p> :
                 <div className="space-y-6">
                   <nav aria-label="Avatar collections" className="flex gap-2 overflow-x-auto pb-1">
-                    {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} aria-label={collection.name} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel px-3 text-mist hover:bg-haze hover:text-paper">
+                    {collections.map((collection) => <a key={collection.id} href={`#collection-${collection.id}`} aria-label={collection.name} className="glass inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg px-3 text-mist hover:brightness-110 hover:text-paper">
                       <CollectionLogo collection={collection} size="nav" />
                     </a>)}
                   </nav>
@@ -224,7 +224,7 @@ export default function Profiles() {
                     </h3>
                     {collection.description && <p className="mt-1 text-sm text-mist">{collection.description}</p>}
                     <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
-                      {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`group min-h-28 w-24 shrink-0 rounded-lg border p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "border-clix bg-haze" : "border-line bg-panel hover:border-lineStrong"}`}>
+                      {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`glass group min-h-28 w-24 shrink-0 rounded-lg p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "!border-clix" : "hover:border-lineStrong"}`}>
                         <img src={avatar.imageUrl} alt="" width="96" height="96" loading="lazy" className="aspect-square w-full rounded-md object-cover" />
                         <span className="mt-1 block truncate px-1 text-xs">{avatar.name}</span>
                       </button>)}
@@ -239,7 +239,7 @@ export default function Profiles() {
               {backgrounds.map((option) => <button key={option.name} type="button" aria-label={option.name} aria-pressed={background === option.value} onClick={() => selectBackground(option.value)} className={`h-12 w-12 rounded-lg border-2 transition ${background === option.value ? "border-paper" : "border-transparent hover:border-lineStrong"}`} style={{ background: option.value }} />)}
               <button type="button" onClick={() => selectBackground(DEFAULT_BACKGROUND)} className="btn-secondary">Reset</button>
             </div>
-            <div className="mt-4 rounded-lg border border-line bg-panel p-4">
+            <div className="mt-4 glass rounded-lg p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-semibold">Custom</p>
                 <div className="flex gap-2">
@@ -249,12 +249,12 @@ export default function Profiles() {
               <div className="mt-4 flex flex-wrap items-end gap-4">
                 <label className="text-sm font-semibold">
                   {customBackground.mode === "solid" ? "Color" : "Start color"}
-                  <input type="color" value={customBackground.from} onChange={(event) => updateCustomBackground({ ...customBackground, from: event.target.value })} className="mt-2 block h-11 w-16 cursor-pointer rounded-lg border border-lineStrong bg-night p-1" />
+                  <input type="color" value={customBackground.from} onChange={(event) => updateCustomBackground({ ...customBackground, from: event.target.value })} className="glass-input mt-2 block h-11 w-16 cursor-pointer rounded-lg border-lineStrong p-1" />
                 </label>
                 {customBackground.mode === "gradient" && <>
                   <label className="text-sm font-semibold">
                     End color
-                    <input type="color" value={customBackground.to} onChange={(event) => updateCustomBackground({ ...customBackground, to: event.target.value })} className="mt-2 block h-11 w-16 cursor-pointer rounded-lg border border-lineStrong bg-night p-1" />
+                    <input type="color" value={customBackground.to} onChange={(event) => updateCustomBackground({ ...customBackground, to: event.target.value })} className="glass-input mt-2 block h-11 w-16 cursor-pointer rounded-lg border-lineStrong p-1" />
                   </label>
                   <label className="min-w-44 flex-1 text-sm font-semibold">
                     Angle
@@ -271,11 +271,11 @@ export default function Profiles() {
       ) : (
         <div className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-8">
           {store.profiles.map((profile) => <div key={profile.id} className="group relative w-[calc(50%-0.5rem)] max-w-48 text-center">
-            <button type="button" onClick={() => chooseProfile(profile)} className="mx-auto grid min-h-44 w-full place-items-center rounded-xl border border-transparent p-2 transition hover:border-lineStrong hover:bg-panel focus-visible:border-paper" aria-label={`Watch as ${profile.name}`}>
+            <button type="button" onClick={() => chooseProfile(profile)} className="glass-soft mx-auto grid min-h-44 w-full place-items-center rounded-xl border-transparent p-2 transition hover:border-lineStrong hover:brightness-110 focus-visible:border-paper" aria-label={`Watch as ${profile.name}`}>
               <ProfileAvatar profile={profile} />
               <span className="mt-3 max-w-full truncate font-semibold text-mist group-hover:text-paper">{profile.name}</span>
             </button>
-            <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} title={`Edit ${profile.name}`} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-lg border border-line bg-panel text-paper hover:bg-haze">
+            <button type="button" onClick={() => openEditor(profile)} aria-label={`Edit ${profile.name}`} title={`Edit ${profile.name}`} className="glass absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-lg text-paper hover:brightness-110">
               <PencilIcon />
             </button>
           </div>)}

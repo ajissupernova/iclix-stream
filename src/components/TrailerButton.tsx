@@ -42,7 +42,7 @@ export default function TrailerButton({ trailerKey, title, className = "", onOpe
         type="button"
         onClick={() => setOpen(true)}
         whileTap={{ scale: 0.97 }}
-        className={`inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-night/70 px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:border-lineStrong hover:bg-panel ${className}`}
+        className={`glass rounded-full inline-flex min-h-11 shrink-0 items-center px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:border-lineStrong hover:brightness-110 ${className}`}
       >
         {copy.common.trailer}
         <span className="sr-only"> {copy.common.trailerDialogNote}</span>
@@ -54,7 +54,7 @@ export default function TrailerButton({ trailerKey, title, className = "", onOpe
         onClick={(event) => {
           if (event.target === dialogRef.current) setOpen(false);
         }}
-        className="w-[min(56rem,calc(100vw-2rem))] rounded-panel border border-line bg-night p-4 text-paper shadow-raise"
+        className="glass-strong w-[min(56rem,calc(100vw-2rem))] rounded-panel p-4 text-paper"
       >
         {open && (
           <motion.div

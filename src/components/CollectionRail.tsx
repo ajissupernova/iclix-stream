@@ -74,7 +74,7 @@ export default function CollectionRail({ collections, title = "Featured collecti
               whileHover={{ y: -3 }}
               whileTap={{ scale: 0.985 }}
               transition={{ type: "spring", stiffness: 420, damping: 30 }}
-              className="group relative flex aspect-video items-center justify-center overflow-hidden rounded-card border border-line bg-dusk p-3 transition-colors hover:border-lineStrong sm:p-4"
+              className="glass group relative flex aspect-video items-center justify-center overflow-hidden rounded-card p-3 transition-colors hover:border-lineStrong sm:p-4"
             >
               {collection.backdropUrl && <img src={collection.backdropUrl} alt="" width="1280" height="720" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" style={{ objectPosition: `${collection.homeCrop.x}% ${collection.homeCrop.y}%` }} />}
               <span className="absolute inset-0 bg-night/55 transition group-hover:bg-night/40" aria-hidden="true" />

@@ -195,7 +195,7 @@ export function buildSearchCandidate(
 ): SearchCandidate | null {
   const mediaType = forcedType ?? raw.media_type;
   if (mediaType !== "movie" && mediaType !== "tv") return null;
-  if (isExcludedTitle(raw, mediaType)) return null;
+  if (isExcludedTitle(raw)) return null;
   const rawTitle = (raw.title || raw.name || "").trim();
   if (!rawTitle) return null;
   const item = toMediaItem(raw, mediaType);

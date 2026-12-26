@@ -73,7 +73,7 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
         </h1>
       </header>
 
-      <article className="max-w-3xl divide-y divide-line border-y border-line">
+      <article className="glass max-w-3xl divide-y divide-white/10 rounded-panel px-5 sm:px-7">
         {document.sections.map((section) => (
           <section key={section.title} className="py-5">
             <h2 className="font-display text-lg font-bold text-paper">{section.title}</h2>

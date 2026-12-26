@@ -205,7 +205,7 @@ export default function Home() {
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: EASE_OUT }}
-          className="border-b border-line bg-dusk px-4 py-3 text-center text-sm text-paper"
+          className="glass-strong border-x-0 border-t-0 px-4 py-3 text-center text-sm text-paper"
           role="status"
         >
           {siteContent.announcement.text}

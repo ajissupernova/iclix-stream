@@ -129,7 +129,7 @@ export default function Search() {
     if (!data) return null;
     return data.results
       .flatMap((r) => {
-        if (r.media_type === "person" || isExcludedTitle(r, r.media_type)) return [];
+        if (r.media_type === "person" || isExcludedTitle(r)) return [];
         return [toMediaItem(r, r.media_type)];
       })
       .sort((a, b) => (a.mediaType === "tv" ? 0 : 1) - (b.mediaType === "tv" ? 0 : 1));
@@ -219,14 +219,14 @@ export default function Search() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={copy.search.placeholder}
             autoComplete="off"
-            className="w-full rounded-2xl border border-line bg-dusk py-4 pl-14 pr-14 text-base text-paper placeholder:text-mist transition hover:border-lineStrong focus:border-clix sm:py-[1.125rem]"
+            className="glass-input w-full rounded-2xl py-4 pl-14 pr-14 text-base text-paper placeholder:text-mist transition hover:border-lineStrong focus:border-clix sm:py-[1.125rem]"
           />
           {input ? (
             <button
               type="button"
               onClick={() => applyQuery("")}
               aria-label={copy.search.clear}
-              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-mist transition hover:bg-panel hover:text-paper"
+              className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-mist transition hover:bg-white/10 hover:text-paper"
             >
               <svg
                 viewBox="0 0 24 24"

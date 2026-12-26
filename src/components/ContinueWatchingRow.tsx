@@ -173,7 +173,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                     aria-haspopup="true"
                     aria-expanded={openMenu === itemKey}
                     onClick={() => setOpenMenu(openMenu === itemKey ? null : itemKey)}
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-night/85 text-paper transition hover:bg-night active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix"
+                    className="glass-strong flex h-11 w-11 items-center justify-center rounded-full text-paper transition hover:brightness-125 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clix"
                   >
                     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
                       <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
@@ -186,7 +186,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -4, scale: 0.97 }}
                         transition={{ duration: 0.16, ease: EASE_OUT }}
-                        className="absolute right-0 top-12 z-10 min-w-52 origin-top-right rounded-lg border border-line bg-dusk p-1 shadow-raise"
+                        className="glass-strong absolute right-0 top-12 z-10 min-w-52 origin-top-right rounded-lg p-1"
                       >
                         <button
                           type="button"

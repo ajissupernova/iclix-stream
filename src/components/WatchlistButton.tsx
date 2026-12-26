@@ -77,7 +77,7 @@ export default function WatchlistButton({ item, title, variant = "full", iconSty
         className={`flex h-11 w-11 items-center justify-center rounded-full border transition-colors duration-150 ${
           saved
             ? "border-clix bg-clix text-paper hover:bg-clixDeep"
-            : "border-line bg-night/80 text-paper hover:border-lineStrong hover:bg-panel"
+            : "glass text-paper hover:border-lineStrong hover:brightness-110"
         } ${className}`}
       >
         <WatchlistGlyph saved={saved} iconStyle={iconStyle} className="h-5 w-5" />
@@ -94,7 +94,7 @@ export default function WatchlistButton({ item, title, variant = "full", iconSty
       className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-colors duration-150 ${
         saved
           ? "border-clix bg-clix/15 text-paper hover:bg-clix/25"
-          : "border-line bg-dusk text-paper hover:border-lineStrong hover:bg-panel"
+          : "glass text-paper hover:border-lineStrong hover:brightness-110"
       } ${className}`}
     >
       <WatchlistGlyph saved={saved} iconStyle="plus" className="h-4 w-4" />

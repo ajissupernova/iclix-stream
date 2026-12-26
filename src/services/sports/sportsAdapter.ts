@@ -9,96 +9,84 @@ function safeUrl(value: unknown) {
   }
 }
 
-function thumbnailUrl(value: unknown) {
-  if (typeof value !== "string") return undefined;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.hostname === "streamfree.top" &&
-      /^\/thumbnails\/[a-zA-Z0-9_-]{1,200}$/.test(url.pathname)
-      ? `https://strmfree.pk${url.pathname}`
-      : undefined;
-  } catch {
-    return undefined;
-  }
+function embedUrl(id: string) {
+  return `https://sports4u.st/api/embed/event/${encodeURIComponent(id)}`;
 }
 
-function embedUrl(value: unknown) {
-  if (typeof value !== "string") return undefined;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      ["streamfree.top", "strmfree.st"].includes(url.hostname) &&
-      url.pathname.startsWith("/embed/")
-      ? url.toString()
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function playbackUrl(stream: Record<string, unknown>) {
-  const sources = Array.isArray(stream.additional_sources) ? stream.additional_sources : [];
-  const liveSource = sources.find((source) =>
-    source && typeof source === "object" && (source as Record<string, unknown>).live === true
-  ) as Record<string, unknown> | undefined;
-  return embedUrl(liveSource?.url) ?? embedUrl(stream.iframe);
+function textValue(value: unknown) {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return undefined;
 }
 
 const sportFor: Record<string, SportsEvent["sport"]> = {
   soccer: "Football",
+  futsal: "Football",
   basketball: "Basketball",
-  hockey: "Hockey",
-  combat: "Combat Sports",
+  "american-football": "American Football",
   baseball: "Baseball",
-  football: "American Football",
-  racing: "Racing",
+  "ice-hockey": "Hockey",
+  mma: "Combat Sports",
+  boxing: "Combat Sports",
+  wrestling: "Combat Sports",
+  motorsport: "Racing",
   tennis: "Tennis",
   cricket: "Cricket",
+  rugby: "Rugby",
+  lacrosse: "Lacrosse",
+};
+
+const statusFor: Record<string, SportsEvent["status"]> = {
+  live: "live",
+  scheduled: "upcoming",
+  finished: "ended",
+  cancelled: "ended",
 };
 
 export function adaptSportsData(value: unknown): SportsData {
-  if (!value || typeof value !== "object" || !Array.isArray((value as { streams?: unknown }).streams)) {
+  if (!value || typeof value !== "object" || !Array.isArray((value as { data?: unknown }).data)) {
     throw new Error("Sports provider returned an invalid event list.");
   }
 
-  const events = (value as { streams: unknown[] }).streams.flatMap((entry): SportsEvent[] => {
+  const events = (value as { data: unknown[] }).data.flatMap((entry): SportsEvent[] => {
     if (!entry || typeof entry !== "object") return [];
-    const stream = entry as Record<string, unknown>;
-    const team1 = stream.team1 && typeof stream.team1 === "object" ? stream.team1 as Record<string, unknown> : undefined;
-    const team2 = stream.team2 && typeof stream.team2 === "object" ? stream.team2 as Record<string, unknown> : undefined;
-    const sport = typeof stream.category === "string" ? sportFor[stream.category] : undefined;
-    const selectedPlaybackUrl = playbackUrl(stream);
-    const timestamp = typeof stream.match_timestamp === "number" && Number.isFinite(stream.match_timestamp)
-      ? new Date(stream.match_timestamp * 1000).getTime()
+    const event = entry as Record<string, unknown>;
+    const league = event.league && typeof event.league === "object" ? event.league as Record<string, unknown> : undefined;
+    const status = event.status && typeof event.status === "object" ? event.status as Record<string, unknown> : undefined;
+    const competitors = Array.isArray(event.competitors) ? event.competitors : [];
+    const home = competitors[0] && typeof competitors[0] === "object" ? competitors[0] as Record<string, unknown> : undefined;
+    const away = competitors[1] && typeof competitors[1] === "object" ? competitors[1] as Record<string, unknown> : undefined;
+    const sport = typeof event.sport === "string" ? sportFor[event.sport] : undefined;
+    const eventStatus = typeof status?.state === "string" ? statusFor[status.state] : undefined;
+    const id = typeof event.slug === "string" && event.slug
+      ? event.slug
+      : typeof event.id === "string" && event.id ? event.id : undefined;
+    const startTime = typeof event.start === "string" && Number.isFinite(Date.parse(event.start))
+      ? new Date(event.start).toISOString()
       : undefined;
-    const startTime = timestamp !== undefined && Number.isFinite(timestamp)
-      ? new Date(timestamp).toISOString()
-      : undefined;
-    if (
-      typeof stream.stream_key !== "string" ||
-      typeof stream.name !== "string" ||
-      !sport ||
-      !selectedPlaybackUrl
-    ) return [];
+    if (typeof event.name !== "string" || !sport || !eventStatus || !id) return [];
 
     return [{
-      id: stream.stream_key,
-      title: stream.name,
+      id,
+      title: event.name,
       sport,
-      league: typeof stream.league === "string" ? stream.league : "",
-      competition: typeof stream.league === "string" ? stream.league : "",
-      homeTeam: typeof team1?.name === "string" ? team1.name : undefined,
-      awayTeam: typeof team2?.name === "string" ? team2.name : undefined,
-      homeLogo: safeUrl(team1?.logo),
-      awayLogo: safeUrl(team2?.logo),
-      thumbnail: thumbnailUrl(stream.thumbnail_url),
-      status: timestamp !== undefined && timestamp > Date.now() ? "upcoming" : "live",
+      league: typeof league?.name === "string" ? league.name : "",
+      competition: typeof league?.name === "string" ? league.name : "",
+      leagueId: textValue(league?.id),
+      leagueCountry: textValue(league?.country),
+      homeTeam: typeof home?.name === "string" ? home.name : undefined,
+      awayTeam: typeof away?.name === "string" ? away.name : undefined,
+      homeLogo: safeUrl(home?.logo),
+      awayLogo: safeUrl(away?.logo),
+      homeColor: textValue(home?.color),
+      awayColor: textValue(away?.color),
+      homeScore: textValue(home?.score),
+      awayScore: textValue(away?.score),
+      leagueLogo: safeUrl(league?.logo),
+      status: eventStatus,
       startTime,
-      authorizedPlaybackProvider: "StreamFree",
-      authorizedPlaybackUrl: selectedPlaybackUrl,
-      viewers: typeof stream.viewers === "number" && Number.isFinite(stream.viewers) && stream.viewers >= 0
-        ? stream.viewers
-        : undefined,
+      authorizedPlaybackProvider: "Sports4U",
+      authorizedPlaybackUrl: embedUrl(id),
     }];
   });
 

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Link, useParams } from "react-router-dom";
 import { posterUrl, profileUrl } from "../api/images";
 import { api } from "../api/endpoints";
+import { isExcludedTitle } from "../api/transform";
 import type { PersonCreditItem } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
@@ -25,13 +26,13 @@ interface CreditEntry {
 
 function mergeCredits(cast: PersonCreditItem[], crew: PersonCreditItem[]): CreditEntry[] {
   return [
-    ...cast.map((item) => ({
+    ...cast.filter((item) => !isExcludedTitle(item)).map((item) => ({
       item,
       role: item.character || "",
       date: item.release_date || item.first_air_date || "",
       isJob: false,
     })),
-    ...crew.map((item) => ({
+    ...crew.filter((item) => !isExcludedTitle(item)).map((item) => ({
       item,
       role: item.job || "",
       date: item.release_date || item.first_air_date || "",
@@ -94,7 +95,7 @@ export default function PersonDetail() {
   const knownFor = useMemo(
     () =>
       [...(person?.movie_credits?.cast ?? []), ...(person?.tv_credits?.cast ?? [])]
-        .filter((item) => item.poster_path)
+        .filter((item) => item.poster_path && !isExcludedTitle(item))
         .sort((a, b) => b.popularity - a.popularity)
         .slice(0, 8),
     [person],
@@ -157,7 +158,7 @@ export default function PersonDetail() {
         <Link
           to="/"
           aria-label={copy.common.home}
-          className="absolute left-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-night/75 text-paper ring-1 ring-paper/20 transition hover:bg-night sm:hidden"
+          className="glass-strong absolute left-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full text-paper transition hover:brightness-125 sm:hidden"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6M9 12h11" />
@@ -216,12 +217,12 @@ export default function PersonDetail() {
           />
         </div>
 
-        <aside className="md:pt-1">
+        <aside className="glass rounded-panel p-5 sm:p-6">
           <section aria-label={copy.person.biography}>
             <h2 className="font-display text-2xl font-bold tracking-tight">{copy.person.biography}</h2>
             <Biography text={biography} />
           </section>
-          <dl className="mt-8 grid gap-5 border-t border-line pt-6 sm:grid-cols-2 md:grid-cols-1">
+          <dl className="mt-6 grid gap-5 border-t border-white/10 pt-5 sm:grid-cols-2 md:grid-cols-1">
             {person.birthday && (
               <div>
                 <dt className="text-sm text-mist">{copy.person.born}</dt>

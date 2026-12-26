@@ -18,7 +18,7 @@ interface Collection {
 }
 
 const id = () => crypto.randomUUID();
-const field = "mt-1 min-h-11 w-full rounded-lg border border-lineStrong bg-night px-3 text-paper";
+const field = "glass-input mt-1 min-h-11 w-full rounded-lg border-lineStrong px-3 text-paper";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { ...init, credentials: "same-origin", headers: { "content-type": "application/json", ...init?.headers } });
@@ -66,7 +66,7 @@ function ImageCropper({ file, onCancel, onSave }: { file: File; onCancel: () => 
 
   return (
     <dialog ref={dialog} aria-labelledby="crop-title" onCancel={(event) => { event.preventDefault(); onCancel(); }} className="fixed inset-0 z-[80] m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg border-0 bg-transparent p-0 backdrop:bg-black/80">
-      <section className="w-full max-w-lg rounded-xl border border-line bg-panel p-5">
+      <section className="w-full max-w-lg glass rounded-xl p-5">
         <h2 id="crop-title" className="font-display text-xl font-bold">Crop avatar</h2>
         <p className="mt-1 text-sm text-mist">Drag the image to position it. The square preview is what gets saved.</p>
         <canvas ref={canvas} width={320} height={320} aria-label="Square avatar crop preview" className="mx-auto mt-4 aspect-square w-full max-w-80 touch-none rounded-lg bg-night"
@@ -157,12 +157,12 @@ export default function ProfileAvatars() {
   };
   const visibleAvatars = (selectedCollection?.avatars ?? []).filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
 
-  if (loading) return <p role="status" className="rounded-lg border border-line bg-panel p-5">Loading avatar collections…</p>;
+  if (loading) return <p role="status" className="glass rounded-lg p-5">Loading avatar collections…</p>;
   return (
     <section className="space-y-4" aria-label="Profile avatar collection manager">
       {error && <p role="alert" className="rounded-lg border border-red-300/40 bg-red-950/40 p-3 text-red-100">{error}</p>}
       {notice && <p role="status" className="rounded-lg border border-clix/40 bg-clix/10 p-3">{notice}</p>}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-4">
+      <div className="flex flex-wrap items-center gap-3 glass rounded-xl p-4">
         <label className="min-w-52 flex-1 text-sm font-semibold">Collection
           <select className={field} value={selectedCollection?.id ?? ""} onChange={(event) => setSelected(event.target.value)}>
             {collections.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.avatars.length})</option>)}
@@ -176,21 +176,21 @@ export default function ProfileAvatars() {
         {selectedCollection && <button type="button" onClick={deleteCollection} className="btn-quiet mt-5 text-red-200">Delete collection</button>}
       </div>
       {collections.length > 0 && <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {collections.map((collection) => <button key={collection.id} type="button" aria-pressed={selectedCollection?.id === collection.id} onClick={() => setSelected(collection.id)} className={`flex min-h-20 items-center gap-3 rounded-xl border p-3 text-left transition ${selectedCollection?.id === collection.id ? "border-clix bg-panel" : "border-line bg-night hover:bg-panel"}`}>
-          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-panel">
+        {collections.map((collection) => <button key={collection.id} type="button" aria-pressed={selectedCollection?.id === collection.id} onClick={() => setSelected(collection.id)} className={`glass flex min-h-20 items-center gap-3 rounded-xl p-3 text-left transition ${selectedCollection?.id === collection.id ? "!border-clix" : "hover:brightness-110"}`}>
+          <span className="glass-soft grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg">
             {collection.logoUrl ? <img src={collection.logoUrl} alt="" width="48" height="48" className="h-full w-full object-contain" /> : <span aria-hidden="true" className="font-display text-lg font-bold">{collection.name.slice(0, 1)}</span>}
           </span>
           <span className="min-w-0"><span className="block truncate font-semibold">{collection.name}</span><span className="block text-xs text-mist">{collection.avatars.length} avatars · {collection.enabled ? "Visible" : "Hidden"}</span></span>
         </button>)}
       </div>}
       {!selectedCollection ? (
-        <div className="rounded-xl border border-line bg-panel p-8 text-center">
+        <div className="glass rounded-xl p-8 text-center">
           <p>No avatar collections yet.</p>
           <button type="button" onClick={() => void addCollection()} className="btn-primary mt-4">Create a collection</button>
         </div>
       ) : (
         <>
-          <div className="grid gap-3 rounded-xl border border-line bg-panel p-4 md:grid-cols-2">
+          <div className="grid gap-3 glass rounded-xl p-4 md:grid-cols-2">
             <label className="text-sm font-semibold">Collection name
               <input className={field} value={selectedCollection.name} maxLength={80} onChange={(event) => setCollections((items) => items.map((item) => item.id === selectedCollection.id ? { ...item, name: event.target.value } : item))} onBlur={() => void save(collections)} />
             </label>
@@ -201,9 +201,9 @@ export default function ProfileAvatars() {
             <label className="text-sm font-semibold">Collection logo (PNG, JPG, or WebP)
               <input type="file" accept="image/png,image/jpeg,image/webp" className={`${field} py-1.5`} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadLogo(file).catch((reason: Error) => setError(reason.message)); }} />
             </label>
-            {selectedCollection.logoUrl && <img src={selectedCollection.logoUrl} alt={`${selectedCollection.name} collection logo`} width="160" height="80" className="h-16 w-32 rounded bg-night object-contain" />}
+            {selectedCollection.logoUrl && <img src={selectedCollection.logoUrl} alt={`${selectedCollection.name} collection logo`} width="160" height="80" className="glass-input h-16 w-32 rounded object-contain" />}
           </div>
-          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel p-4">
+          <div className="flex flex-wrap items-end gap-3 glass rounded-xl p-4">
             <label className="min-w-48 flex-1 text-sm font-semibold">Add avatar image
               <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} className={`${field} py-1.5`} onChange={(event) => { const file = event.target.files?.[0]; if (file) setCropFile(file); event.target.value = ""; }} />
             </label>
@@ -213,7 +213,7 @@ export default function ProfileAvatars() {
             {busy && <span role="status" className="text-sm text-mist">Saving…</span>}
           </div>
           {visibleAvatars.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {visibleAvatars.map((avatar, index) => <article key={avatar.id} className="rounded-xl border border-line bg-panel p-3">
+            {visibleAvatars.map((avatar, index) => <article key={avatar.id} className="glass rounded-xl p-3">
               <img src={avatar.imageUrl} alt={avatar.name} width="320" height="320" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
               <label className="mt-2 block text-xs font-semibold">Avatar name
                 <input className={field} value={avatar.name} onChange={(event) => setCollections((items) => items.map((collection) => collection.id === selectedCollection.id ? { ...collection, avatars: collection.avatars.map((item) => item.id === avatar.id ? { ...item, name: event.target.value } : item) } : collection))} onBlur={() => void save(collections)} />
@@ -241,7 +241,7 @@ export default function ProfileAvatars() {
                 <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} className={`${field} py-1.5`} onChange={(event) => { const file = event.target.files?.[0]; if (file) { setCropTarget(avatar.id); setCropFile(file); } event.target.value = ""; }} />
               </label>
             </article>)}
-          </div> : <p className="rounded-xl border border-line bg-panel p-8 text-center text-mist">No avatars match this collection and filter. Upload an image to add one.</p>}
+          </div> : <p className="glass rounded-xl p-8 text-center text-mist">No avatars match this collection and filter. Upload an image to add one.</p>}
         </>
       )}
       {cropFile && <ImageCropper file={cropFile} onCancel={() => { setCropFile(null); setCropTarget(null); }} onSave={(data) => { const name = cropFile.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Avatar"; const target = cropTarget; setCropFile(null); setCropTarget(null); void upload(data, name, target); }} />}

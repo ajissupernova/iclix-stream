@@ -11,7 +11,7 @@ export default function SectionNav({ items, label, currentId, flushOnMobile = fa
   return (
     <nav
       aria-label={label}
-      className={`sticky ${flushOnMobile ? "top-0 sm:top-[5.25rem]" : "top-[5.25rem]"} z-20 border-y border-line bg-night/95 backdrop-blur`}
+      className={`glass-strong sticky ${flushOnMobile ? "top-0 sm:top-[5.25rem]" : "top-[5.25rem]"} z-20 border-x-0`}
     >
       <ul className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
         {items.map((item) => (
@@ -20,13 +20,13 @@ export default function SectionNav({ items, label, currentId, flushOnMobile = fa
               to={`/guide/${item.id}`}
               aria-current={currentId === item.id ? "page" : undefined}
               className={`relative inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors active:scale-[0.98] ${
-                currentId === item.id ? "text-paper" : "text-mist hover:bg-panel hover:text-paper"
+                currentId === item.id ? "text-paper" : "text-mist hover:bg-white/10 hover:text-paper"
               }`}
             >
               {currentId === item.id && (
                 <motion.span
                   layoutId="guide-section-pill"
-                  className="absolute inset-0 rounded-full bg-haze"
+                  className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
                   transition={SPRING_PILL}
                   aria-hidden="true"
                 />
