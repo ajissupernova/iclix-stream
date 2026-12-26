@@ -1494,6 +1494,9 @@ export default function Admin() {
                           <label className="grid gap-1.5 text-sm font-semibold">Page URL
                             <input value={league.slug} onChange={(event) => updateLeague({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
                           </label>
+                          <label className="grid gap-1.5 text-sm font-semibold">Region code
+                            <input value={league.region} maxLength={16} placeholder="ID" onChange={(event) => updateLeague({ region: event.target.value })} className="min-h-11 rounded-lg border border-lineStrong bg-night px-3 font-normal" />
+                          </label>
                           <ImageUploadField label="League page backdrop (2.85:1)" hint="Used behind the matches on the league page." previewWide value={league.backdropUrl} onChange={(backdropUrl) => updateLeague({ backdropUrl })} />
                           <ImageUploadField label="Card thumbnail backdrop (16:9)" hint="Used on the Sports competition card; falls back to the league page backdrop when empty." value={league.cardBackdropUrl} onChange={(cardBackdropUrl) => updateLeague({ cardBackdropUrl })} />
                           <ImageUploadField label="Mobile league backdrop (16:9)" hint="Optional. Used on mobile league pages and card thumbnails." value={league.mobileBackdropUrl} onChange={(mobileBackdropUrl) => updateLeague({ mobileBackdropUrl })} />
@@ -1501,7 +1504,7 @@ export default function Admin() {
                         </div>
                       </div>;
                     })}
-                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", description: "", backdropUrl: "", mobileBackdropUrl: "", cardBackdropUrl: "", logoUrl: "" }] })}>Add league card</button>
+                    <button type="button" className="btn-secondary" onClick={() => updateGroup({ leagues: [...group.leagues, { id: newId(), slug: `league-${newId().slice(0, 6)}`, title: "New league", competition: "", region: "", description: "", backdropUrl: "", mobileBackdropUrl: "", cardBackdropUrl: "", logoUrl: "" }] })}>Add league card</button>
                   </div>
                 </Panel>;
               })}

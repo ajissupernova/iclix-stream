@@ -482,8 +482,11 @@ export function SportsLeaguePage() {
       const selected = sections.flatMap((section) => section.leagues).find((item) => item.slug === slug);
       if (!selected) throw new Error("League not found.");
       setLeague(selected);
-      setEvents(selected.competition.trim() ? sportsResult.events.filter((event) =>
-        (event.competition || event.league).toLocaleLowerCase() === selected.competition.trim().toLocaleLowerCase() &&
+      const competition = selected.competition.trim().toLocaleLowerCase();
+      const region = selected.region.trim().toUpperCase();
+      setEvents(competition ? sportsResult.events.filter((event) =>
+        (event.competition || event.league).toLocaleLowerCase() === competition &&
+        (!region || event.leagueCountry?.toUpperCase() === region) &&
         event.status !== "ended",
       ).sort((a, b) => (Date.parse(a.startTime ?? "") || Number.MAX_SAFE_INTEGER) - (Date.parse(b.startTime ?? "") || Number.MAX_SAFE_INTEGER)) : []);
     }).catch((reason) => {

@@ -99,6 +99,7 @@ export interface SportsLeague {
   slug: string;
   title: string;
   competition: string;
+  region: string;
   description: string;
   backdropUrl: string;
   mobileBackdropUrl: string;

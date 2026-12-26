@@ -162,6 +162,7 @@ function normalize(content: Content): Content {
       ...section,
       leagues: Array.isArray(section.leagues) ? section.leagues.map((league: any) => ({
         ...league,
+        region: typeof league.region === "string" ? league.region : "",
         description: typeof league.description === "string" ? league.description : "",
         mobileBackdropUrl: typeof league.mobileBackdropUrl === "string" ? league.mobileBackdropUrl : "",
         cardBackdropUrl: typeof league.cardBackdropUrl === "string" ? league.cardBackdropUrl : "",
@@ -467,6 +468,7 @@ function validContent(value: unknown): value is Content {
         typeof league.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(league.slug) &&
         typeof league.title === "string" && league.title.trim() && league.title.length <= 120 &&
         typeof league.competition === "string" && league.competition.length <= 160 &&
+        typeof league.region === "string" && league.region.length <= 16 &&
         typeof league.description === "string" && league.description.length <= 1000 &&
         validUrl(league.logoUrl) && validUrl(league.backdropUrl) && validUrl(league.mobileBackdropUrl) && validUrl(league.cardBackdropUrl))) &&
     validTitles(content.spotlight.titleIds, 10) && validTitles(content.catalogSpotlight ?? [], 10) &&
