@@ -218,19 +218,16 @@ export default function Profiles() {
                       <CollectionLogo collection={collection} size="nav" />
                     </a>)}
                   </nav>
-                  {collections.map((collection) => <section key={collection.id} aria-labelledby={`collection-${collection.id}`} className="relative overflow-hidden rounded-xl border border-white/10 p-4" style={{ background }}>
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-night/75" />
-                    <div className="relative">
-                      <h3 id={`collection-${collection.id}`} className="flex items-center font-display text-lg font-bold">
-                        <CollectionLogo collection={collection} size="heading" alt={collection.name} />
-                      </h3>
-                      {collection.description && <p className="mt-1 text-sm text-paper">{collection.description}</p>}
-                      <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
-                        {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`glass group min-h-28 w-24 shrink-0 rounded-lg p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "!border-clix" : "hover:border-lineStrong"}`}>
-                          <img src={avatar.imageUrl} alt="" width="96" height="96" loading="lazy" className="aspect-square w-full rounded-md object-cover" />
-                          <span className="mt-1 block truncate px-1 text-xs">{avatar.name}</span>
-                        </button>)}
-                      </div>
+                  {collections.map((collection) => <section key={collection.id} aria-labelledby={`collection-${collection.id}`}>
+                    <h3 id={`collection-${collection.id}`} className="flex items-center font-display text-lg font-bold">
+                      <CollectionLogo collection={collection} size="heading" alt={collection.name} />
+                    </h3>
+                    {collection.description && <p className="mt-1 text-sm text-mist">{collection.description}</p>}
+                    <div className="mt-3 flex gap-3 overflow-x-auto pb-3" aria-label={`${collection.name} avatars`}>
+                      {collection.avatars.map((avatar) => <button key={avatar.id} type="button" onClick={() => setSelectedAvatar(avatar)} aria-pressed={selectedAvatar?.id === avatar.id} className={`glass group min-h-28 w-24 shrink-0 rounded-lg p-1 text-left transition ${selectedAvatar?.id === avatar.id ? "!border-clix" : "hover:border-lineStrong"}`}>
+                        <img src={avatar.imageUrl} alt="" width="96" height="96" loading="lazy" style={{ background }} className="aspect-square w-full rounded-md object-cover" />
+                        <span className="mt-1 block truncate px-1 text-xs">{avatar.name}</span>
+                      </button>)}
                     </div>
                   </section>)}
                 </div>}
