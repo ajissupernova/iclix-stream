@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { heroBackdropUrl, logoUrl } from "../api/images";
 import { isExcludedGenre } from "../api/transform";
@@ -110,37 +110,39 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
       }}
     >
       <div className="absolute inset-0 -z-10">
-        {items.map((movie, i) => {
-          const isActive = movie.mediaType === active.mediaType && movie.id === active.id;
-          const movieDesktopBackdrop = movie.desktopBackdropPath
-            ?? (isActive ? desktopBackdrop : pickBackdropPath(movie.images?.backdrops, 1.78) ?? movie.backdrop_path);
-          const movieMobileBackdrop = movie.mobileBackdropPath
-            ?? (isActive ? mobileBackdrop : pickBackdropPath(movie.images?.backdrops, 0.82, movieDesktopBackdrop) ?? movieDesktopBackdrop);
-          return (
-            <motion.div
-              key={`${movie.mediaType}-${movie.id}`}
-              aria-hidden={i !== index}
-              initial={false}
-              animate={{
-                opacity: i === index ? 1 : 0,
-                scale: reducedMotion ? 1 : i === index ? 1 : 1.03,
-              }}
-              transition={{ duration: reducedMotion ? 0 : 0.65, ease: EASE_OUT }}
-              className="absolute inset-0"
-            >
-              <TmdbImage
-                kind="backdrop"
-                fill
-                eager={i === 0}
-                src={heroBackdropUrl(movieDesktopBackdrop)}
-                mobileSrc={heroBackdropUrl(movieMobileBackdrop)}
-                alt={i === index ? copy.common.backdropAlt(title) : ""}
-                objectPosition={`${movie.desktopBackdropCrop?.x ?? 50}% ${movie.desktopBackdropCrop?.y ?? 50}%`}
-                mobileObjectPosition={`${movie.mobileBackdropCrop?.x ?? 50}% ${movie.mobileBackdropCrop?.y ?? 50}%`}
-              />
-            </motion.div>
-          );
-        })}
+        <AnimatePresence initial={false}>
+          {items.map((movie, i) => {
+            const isActive = i === index;
+            if (!isActive) return null;
+            const movieDesktopBackdrop = movie.desktopBackdropPath
+              ?? (isActive ? desktopBackdrop : pickBackdropPath(movie.images?.backdrops, 1.78) ?? movie.backdrop_path);
+            const movieMobileBackdrop = movie.mobileBackdropPath
+              ?? (isActive ? mobileBackdrop : pickBackdropPath(movie.images?.backdrops, 0.82, movieDesktopBackdrop) ?? movieDesktopBackdrop);
+            return (
+              <motion.div
+                key={`${movie.mediaType}-${movie.id}`}
+                initial={{ opacity: 0, scale: reducedMotion ? 1 : 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: reducedMotion ? 1 : 1.03 }}
+                transition={{ duration: reducedMotion ? 0 : 0.65, ease: EASE_OUT }}
+                className="absolute inset-0"
+              >
+                <TmdbImage
+                  kind="backdrop"
+                  fill
+                  eager={isActive}
+                  src={heroBackdropUrl(movieDesktopBackdrop, "default")}
+                  highResSrc={heroBackdropUrl(movieDesktopBackdrop, "full")}
+                  highResFrom={1920}
+                  mobileSrc={heroBackdropUrl(movieMobileBackdrop, "mobile")}
+                  alt={copy.common.backdropAlt(title)}
+                  objectPosition={`${movie.desktopBackdropCrop?.x ?? 50}% ${movie.desktopBackdropCrop?.y ?? 50}%`}
+                  mobileObjectPosition={`${movie.mobileBackdropCrop?.x ?? 50}% ${movie.mobileBackdropCrop?.y ?? 50}%`}
+                />
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-r from-night/65 via-night/20 to-transparent max-sm:bg-gradient-to-b max-sm:from-night/0 max-sm:via-night/10 max-sm:to-night/65" />
         <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-night/70 via-night/35 to-transparent max-sm:h-48 max-sm:from-night/75 max-sm:via-night/25 max-sm:to-transparent" />
       </div>

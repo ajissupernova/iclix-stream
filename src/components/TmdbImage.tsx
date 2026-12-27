@@ -101,7 +101,7 @@ export default function TmdbImage({
     <div className={`relative overflow-hidden bg-dusk ${frame} ${className}`}>
       {!showImage && <Placeholder alt={alt} />}
       {showImage && !loaded && (
-        <div className="absolute inset-0 animate-pulse bg-haze/40" aria-hidden="true" />
+        <div className="absolute inset-0 bg-haze/40" aria-hidden="true" />
       )}
       {showImage && responsiveImage}
     </div>

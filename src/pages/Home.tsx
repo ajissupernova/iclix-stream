@@ -14,7 +14,7 @@ import CollectionRail from "../components/CollectionRail";
 import GenreStrip from "../components/GenreStrip";
 import HeroCarousel from "../components/HeroCarousel";
 import MediaRow from "../components/MediaRow";
-import { HeroSkeleton } from "../components/Skeleton";
+import { HeroSkeleton, MediaRowSkeleton } from "../components/Skeleton";
 import ContinueWatchingRow, { ContinueWatchingSkeleton } from "../components/ContinueWatchingRow";
 import { getWatchProgress, saveWatchProgress, type WatchProgress } from "../utils/watchProgress";
 import { pickTitleLogo } from "../utils/artwork";
@@ -157,6 +157,17 @@ export default function Home() {
   const tvTrending = useApi((s) => api.trendingTv(s), [lang], catalogEnabled("trending-tv"));
   const tvTopRated = useApi((s) => api.topRatedTv(s), [lang], catalogEnabled("top-rated-tv"));
 
+  const catalogItems = useMemo(() => ({
+    trending: itemsOf(trending, "movie", 10),
+    "popular-movies": itemsOf(popular, "movie"),
+    "top-rated": itemsOf(topRated, "movie"),
+    "now-playing": itemsOf(nowPlaying, "movie"),
+    upcoming: itemsOf(upcoming, "movie"),
+    "popular-tv": itemsOf(tvPopular, "tv"),
+    "trending-tv": itemsOf(tvTrending, "tv", 10),
+    "top-rated-tv": itemsOf(tvTopRated, "tv"),
+  }), [trending.data, popular.data, topRated.data, nowPlaying.data, upcoming.data, tvPopular.data, tvTrending.data, tvTopRated.data]);
+
   const heroTitles = useMemo(() => {
     const source = siteContent.spotlight.mode === "manual"
       ? siteContent.spotlight.titleIds
@@ -234,6 +245,14 @@ export default function Home() {
       )}
 
       <div>
+        {!siteContentLoaded && [0, 1, 2, 3].map((index) => (
+          <section key={`loading-row-${index}`} className="py-5 sm:py-8" aria-hidden="true">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              <div className="h-7 w-40 animate-pulse rounded bg-haze/40" />
+            </div>
+            <MediaRowSkeleton />
+          </section>
+        ))}
         {siteContentLoaded && visibleHomeSections.map((section) => {
           if (section.kind === "genres") return <GenreStrip key={section.id} />;
           if (section.kind === "collection-group") {
@@ -278,14 +297,7 @@ export default function Home() {
           const key = section.key;
           if (!key) return null;
           const rowProps = {
-            items: key === "trending" ? itemsOf(trending, "movie", 10)
-              : key === "popular-movies" ? itemsOf(popular, "movie")
-                : key === "top-rated" ? itemsOf(topRated, "movie")
-                  : key === "now-playing" ? itemsOf(nowPlaying, "movie")
-                    : key === "upcoming" ? itemsOf(upcoming, "movie")
-                      : key === "popular-tv" ? itemsOf(tvPopular, "tv")
-                        : key === "trending-tv" ? itemsOf(tvTrending, "tv", 10)
-                          : itemsOf(tvTopRated, "tv"),
+            items: catalogItems[key as keyof typeof catalogItems] ?? null,
             loading: key === "trending" ? trending.loading
               : key === "popular-movies" ? popular.loading
                 : key === "top-rated" ? topRated.loading

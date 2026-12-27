@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { SportsSpotlightConfig } from "../api/siteConfig";
 import type { SportsLeagueSection } from "../api/siteConfig";
@@ -59,15 +59,22 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
   const youtubePlayer = useRef<YouTubePlayer | null>(null);
   const touchStartX = useRef<number | null>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const leagues = leagueSections.flatMap((section) => section.leagues);
-  const slides = config.flatMap<RenderedSlide>((item) => {
-    if (item.type === "league") {
-      const league = leagues.find((entry) => entry.id === item.leagueId);
-      return league ? [{ item, league, event: undefined }] : [];
-    }
-    const event = events.find((entry) => entry.id === item.eventId);
-    return event ? [{ item, event, league: undefined }] : [];
-  });
+  const leagues = useMemo(
+    () => leagueSections.flatMap((section) => section.leagues),
+    [leagueSections],
+  );
+  const slides = useMemo(
+    () =>
+      config.flatMap<RenderedSlide>((item) => {
+        if (item.type === "league") {
+          const league = leagues.find((entry) => entry.id === item.leagueId);
+          return league ? [{ item, league, event: undefined }] : [];
+        }
+        const event = events.find((entry) => entry.id === item.eventId);
+        return event ? [{ item, event, league: undefined }] : [];
+      }),
+    [config, events, leagues],
+  );
   const active = slides[index];
 
   useEffect(() => setIndex(0), [config, events, leagueSections]);
@@ -145,22 +152,25 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
       style={{ touchAction: "pan-y" }}
       className="spotlight-hero relative isolate flex items-end overflow-hidden"
     >
-      {slides.map(({ item: slide, league, event: slideEvent }, i) => {
-        const fallback = league?.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail;
-        const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
-        const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
-        const youtubeUrl = slide.trailerUrl ? youtubeEmbedUrl(slide.trailerUrl) : "";
-        return <motion.div key={slide.id} aria-hidden={i !== index} initial={false} animate={{ opacity: i === index ? 1 : 0, scale: reducedMotion ? 1 : i === index ? 1 : 1.03 }} transition={{ duration: reducedMotion ? 0 : 0.65, ease: EASE_OUT }} className="absolute inset-0 -z-10">
-          {i === index && trailerPlaying && youtubeUrl
-            ? <div ref={youtubeHost} className="hidden h-full w-full sm:block" />
-            : i === index && trailerPlaying && slide.trailerUrl
-              ? <video key={slide.trailerUrl} autoPlay muted={trailerMuted} playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="hidden h-full w-full bg-night object-contain sm:block"><source src={slide.trailerUrl} type="video/mp4" /></video>
-              : desktopBackdrop && <picture className="block h-full w-full">
-            <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
-            <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"} className="h-full w-full object-cover" />
-          </picture>}
-        </motion.div>;
-      })}
+      <AnimatePresence initial={false}>
+        {slides.map(({ item: slide, league, event: slideEvent }, i) => {
+          if (i !== index) return null;
+          const fallback = league?.backdropUrl || slideEvent?.backdrop || slideEvent?.thumbnail;
+          const desktopBackdrop = slide.desktopBackdropUrl || fallback || slide.mobileBackdropUrl;
+          const mobileBackdrop = slide.mobileBackdropUrl || desktopBackdrop;
+          const youtubeUrl = slide.trailerUrl ? youtubeEmbedUrl(slide.trailerUrl) : "";
+          return <motion.div key={slide.id} initial={{ opacity: 0, scale: reducedMotion ? 1 : 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reducedMotion ? 1 : 1.03 }} transition={{ duration: reducedMotion ? 0 : 0.65, ease: EASE_OUT }} className="absolute inset-0 -z-10">
+            {trailerPlaying && youtubeUrl
+              ? <div ref={youtubeHost} className="hidden h-full w-full sm:block" />
+              : trailerPlaying && slide.trailerUrl
+                ? <video key={slide.trailerUrl} autoPlay muted={trailerMuted} playsInline preload="metadata" width="1920" height="1080" aria-label={`${league?.title || slide.title || slideEvent?.title || "Spotlight"} trailer`} onEnded={() => setTrailerPlaying(false)} className="hidden h-full w-full bg-night object-contain sm:block"><source src={slide.trailerUrl} type="video/mp4" /></video>
+                : desktopBackdrop && <picture className="block h-full w-full">
+              <source media="(max-width: 639px)" srcSet={mobileBackdrop} />
+              <img src={desktopBackdrop} alt="" width="1920" height="1080" fetchPriority={i === 0 ? "high" : undefined} loading="eager" decoding="async" className="h-full w-full object-cover" />
+            </picture>}
+          </motion.div>;
+        })}
+      </AnimatePresence>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-gradient-to-t from-night/45 via-night/10 to-transparent" />
       <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
         <motion.div key={item.id} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: trailerPlaying ? 0.38 : 1, scale: trailerPlaying ? 0.86 : 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25 }} className="origin-bottom-left">

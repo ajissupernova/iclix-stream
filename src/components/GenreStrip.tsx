@@ -19,11 +19,11 @@ export default function GenreStrip() {
 
   if (state.loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8" aria-hidden="true">
-        <div className="h-6 w-40 animate-pulse rounded bg-haze/40" />
+      <div className="mx-auto max-w-7xl animate-pulse px-4 pt-6 sm:px-6 sm:pt-8" aria-hidden="true">
+        <div className="h-6 w-40 rounded bg-haze/40" />
         <div className="mt-4 flex flex-wrap gap-2">
           {Array.from({ length: 8 }, (_, index) => (
-            <div key={index} className="h-11 w-24 animate-pulse rounded-full bg-haze/30" />
+            <div key={index} className="h-11 w-24 rounded-full bg-haze/30" />
           ))}
         </div>
       </div>

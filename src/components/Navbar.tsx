@@ -157,14 +157,44 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 8);
-      const spotlight = document.querySelector<HTMLElement>(".spotlight-hero");
-      setPastSpotlight(Boolean(spotlight && spotlight.getBoundingClientRect().bottom <= 0));
+    let frame = 0;
+    let observer: IntersectionObserver | null = null;
+    let spotlight: HTMLElement | null = null;
+    const attachSpotlight = () => {
+      if (observer) return true;
+      if (!spotlight || !spotlight.isConnected) {
+        spotlight = document.querySelector<HTMLElement>(".spotlight-hero");
+      }
+      if (!spotlight) return false;
+      if ("IntersectionObserver" in window) {
+        observer = new IntersectionObserver((entries) => {
+          const entry = entries[entries.length - 1];
+          setPastSpotlight(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+        });
+        observer.observe(spotlight);
+        return true;
+      }
+      return false;
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const update = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 8);
+      if (!observer && !attachSpotlight() && spotlight) {
+        setPastSpotlight(spotlight.getBoundingClientRect().bottom <= 0);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [location.pathname]);
 
   useEffect(() => {

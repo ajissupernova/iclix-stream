@@ -44,12 +44,19 @@ function ScrollMemory() {
   const cancelRestore = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    let frame = 0;
     const onScroll = () => {
-      if (pendingRestore.current) return;
-      scrollPositions.set(activeKey.current, window.scrollY);
+      if (pendingRestore.current || frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (!pendingRestore.current) scrollPositions.set(activeKey.current, window.scrollY);
+      });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useLayoutEffect(() => {

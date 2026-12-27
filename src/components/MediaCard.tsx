@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { MediaItem } from "../api/transform";
@@ -23,7 +24,7 @@ interface Props {
   landscape?: boolean;
 }
 
-export default function MediaCard({ item, rank, showType = false, landscape }: Props) {
+function MediaCard({ item, rank, showType = false, landscape }: Props) {
   const { copy } = useLanguage();
   const useLandscape = landscape ?? rank === undefined;
   const { targetRef, logo } = useMediaArtwork(item, useLandscape);
@@ -144,3 +145,5 @@ export default function MediaCard({ item, rank, showType = false, landscape }: P
     </article>
   );
 }
+
+export default memo(MediaCard);

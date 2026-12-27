@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import type { MediaItem } from "../api/transform";
@@ -25,7 +25,7 @@ interface Props {
   showType?: boolean;
 }
 
-export default function MediaRow({
+function MediaRow({
   title,
   seeAllHref,
   items,
@@ -48,16 +48,35 @@ export default function MediaRow({
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    let frame = 0;
+    let lastStart = true;
+    let lastEnd = false;
     const update = () => {
-      setAtStart(el.scrollLeft <= 4);
-      setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+      frame = 0;
+      const start = el.scrollLeft <= 4;
+      const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+      if (start !== lastStart) {
+        lastStart = start;
+        setAtStart(start);
+      }
+      if (end !== lastEnd) {
+        lastEnd = end;
+        setAtEnd(end);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
     update();
-    el.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    el.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resizeObserver?.observe(el);
     return () => {
-      el.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      el.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [items]);
 
@@ -72,7 +91,7 @@ export default function MediaRow({
   const frame = inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6";
 
   return (
-    <section aria-label={title} className="py-5 sm:py-8">
+    <section aria-label={title} className={`cv-row ${ranked ? "cv-row-ranked" : ""} py-5 sm:py-8`}>
       <div className={`${frame} flex items-end justify-between gap-3`}>
         <div className="flex items-baseline gap-4">
           <Heading className="text-balance font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
@@ -151,3 +170,5 @@ export default function MediaRow({
     </section>
   );
 }
+
+export default memo(MediaRow);

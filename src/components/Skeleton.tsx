@@ -3,13 +3,13 @@ interface BoxProps {
 }
 
 export function SkeletonBox({ className = "" }: BoxProps) {
-  return <div className={`animate-pulse rounded bg-haze/40 ${className}`} aria-hidden="true" />;
+  return <div className={`rounded bg-haze/40 ${className}`} aria-hidden="true" />;
 }
 
 export function MediaRowSkeleton({ count = 6, inset = false, landscape = true }: { count?: number; inset?: boolean; landscape?: boolean }) {
   return (
     <ul
-      className={`mt-4 flex gap-4 overflow-hidden pb-2 ${inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6"}`}
+      className={`mt-4 flex animate-pulse gap-4 overflow-hidden pb-2 ${inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6"}`}
       aria-hidden="true"
     >
       {Array.from({ length: count }, (_, i) => (
@@ -26,7 +26,7 @@ export function MediaRowSkeleton({ count = 6, inset = false, landscape = true }:
 export function GridSkeleton({ count = 12 }: { count?: number }) {
   return (
     <ul
-      className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4"
+      className="mt-4 grid animate-pulse grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4"
       aria-hidden="true"
     >
       {Array.from({ length: count }, (_, i) => (
@@ -42,7 +42,7 @@ export function GridSkeleton({ count = 12 }: { count?: number }) {
 
 export function HeroSkeleton() {
   return (
-    <div className="relative flex min-h-[560px] items-end overflow-hidden bg-dusk sm:min-h-[clamp(720px,86svh,820px)]" aria-hidden="true">
+    <div className="relative flex min-h-[560px] animate-pulse items-end overflow-hidden bg-dusk sm:min-h-[clamp(720px,86svh,820px)]" aria-hidden="true">
       <div className="mx-auto w-full max-w-7xl px-4 pb-14 pt-24 sm:px-6 sm:pb-20">
         <SkeletonBox className="h-4 w-64 rounded" />
         <SkeletonBox className="mt-4 h-12 w-3/4 rounded sm:h-16" />
@@ -57,7 +57,7 @@ export function HeroSkeleton() {
 
 export function DetailSkeleton() {
   return (
-    <main aria-label="Loading details" aria-busy="true">
+    <main className="animate-pulse" aria-label="Loading details" aria-busy="true">
       <section className="relative max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:bg-night">
         <div className="flex justify-center sm:px-6">
           <SkeletonBox className="aspect-video w-full max-w-[calc((100svh_-_7rem)*16/9)] rounded-none sm:rounded-panel sm:border sm:border-line" />
@@ -82,7 +82,7 @@ export function DetailSkeleton() {
 
 export function CollectionSkeleton() {
   return (
-    <main aria-label="Loading collection" aria-busy="true">
+    <main className="animate-pulse" aria-label="Loading collection" aria-busy="true">
       <div className="flex aspect-square min-h-[400px] items-end border-b border-line bg-dusk sm:aspect-[1.6/1] lg:aspect-[2.4/1]">
         <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-16 sm:px-6 sm:pb-14 sm:pt-20">
           <SkeletonBox className="h-4 w-24 rounded" />

@@ -15,16 +15,32 @@ export default function CollectionRail({ collections, title = "Featured collecti
   useEffect(() => {
     const element = track.current;
     if (!element) return;
+    let frame = 0;
+    let lastStart = true;
+    let lastEnd = false;
     const update = () => {
-      setAtStart(element.scrollLeft <= 4);
-      setAtEnd(element.scrollLeft + element.clientWidth >= element.scrollWidth - 4);
+      frame = 0;
+      const start = element.scrollLeft <= 4;
+      const end = element.scrollLeft + element.clientWidth >= element.scrollWidth - 4;
+      if (start !== lastStart) {
+        lastStart = start;
+        setAtStart(start);
+      }
+      if (end !== lastEnd) {
+        lastEnd = end;
+        setAtEnd(end);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
     update();
-    element.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    element.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
     return () => {
-      element.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.cancelAnimationFrame(frame);
+      element.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [collections]);
 

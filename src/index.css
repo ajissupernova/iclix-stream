@@ -75,11 +75,21 @@
 
   body {
     @apply bg-night font-sans text-paper antialiased;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Fixed pseudo-element keeps the ambient gradients in their own paint layer instead of repainting a fixed body background on scroll. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-image:
       radial-gradient(60rem 40rem at 8% -10%, rgba(200, 35, 51, 0.16), transparent 60%),
       radial-gradient(48rem 36rem at 96% 4%, rgba(86, 72, 170, 0.22), transparent 62%),
       radial-gradient(50rem 34rem at 55% 108%, rgba(255, 79, 139, 0.1), transparent 60%);
-    background-attachment: fixed;
   }
 
   ::selection {
@@ -337,6 +347,21 @@
       background: rgba(28, 25, 48, 0.94);
     }
   }
+
+  /* Backdrop blur over scrolling content is costly on mobile GPUs; use the existing opaque glass fallback there. */
+  @media (max-width: 767px) {
+    .glass,
+    .glass-strong,
+    .glass-soft,
+    .btn-secondary,
+    .icon-btn,
+    .chip-idle,
+    .glass-input {
+      background: rgba(28, 25, 48, 0.94);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
 }
 
 @layer utilities {
@@ -434,6 +459,38 @@
   @media (max-width: 639px) {
     .tmdb-image-mobile-position {
       object-position: var(--mobile-object-position, 50% 50%);
+    }
+  }
+
+  /* Skip layout/paint for rows far below the fold; browsers render them just before they scroll in. */
+  .cv-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 360px;
+  }
+
+  .cv-row-ranked {
+    contain-intrinsic-size: auto 450px;
+  }
+
+  .cv-continue {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 330px;
+  }
+
+  @media (min-width: 640px) {
+    .cv-row-ranked {
+      contain-intrinsic-size: auto 680px;
+    }
+
+    .cv-continue {
+      contain-intrinsic-size: auto 380px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    nav.backdrop-blur-md {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 

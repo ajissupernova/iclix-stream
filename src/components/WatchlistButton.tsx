@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useLanguage } from "../context/Language";
 import { useToast } from "../context/Toast";
-import { useWatchlist, type WatchItem } from "../context/Watchlist";
+import { useWatchlistItem, type WatchItem } from "../context/Watchlist";
 import { EASE_OUT } from "../utils/motion";
 
 interface Props {
@@ -55,8 +55,7 @@ function WatchlistGlyph({
 export default function WatchlistButton({ item, title, variant = "full", iconStyle = "plus", className = "" }: Props) {
   const { copy } = useLanguage();
   const { notify } = useToast();
-  const { has, toggle } = useWatchlist();
-  const saved = has(item);
+  const { saved, toggle } = useWatchlistItem(item);
   const label = saved ? copy.watchlist.removeLabel(title) : copy.watchlist.addLabel(title);
   const titleText = saved ? copy.watchlist.remove : copy.watchlist.add;
 

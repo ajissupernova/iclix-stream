@@ -70,9 +70,20 @@ export const posterSrcSet = (path: string | null | undefined): string | null => 
 export const backdropUrl = (path: string | null | undefined, large = true): string | null =>
   url(path, large ? sizes.backdrop : sizes.backdropSmall);
 
-/** Backdrop layar penuh (hero) memakai ukuran original agar tidak pecah saat diperbesar. */
-export const heroBackdropUrl = (path: string | null | undefined): string | null =>
-  url(path, sizes.backdropFull);
+/**
+ * Backdrop hero: w780 untuk ponsel, w1280 sebagai default, original hanya
+ * dipilih browser di layar lebar lewat TmdbImage highResSrc.
+ */
+export type HeroBackdropSize = "mobile" | "default" | "full";
+
+export const heroBackdropUrl = (
+  path: string | null | undefined,
+  size: HeroBackdropSize = "full",
+): string | null =>
+  url(
+    path,
+    size === "mobile" ? sizes.backdropSmall : size === "default" ? sizes.backdrop : sizes.backdropFull,
+  );
 
 /** Logo judul resmi dari TMDb, sudah transparan jadi bisa langsung menempel di backdrop. */
 export const logoUrl = (path: string | null | undefined): string | null => url(path, sizes.logo);

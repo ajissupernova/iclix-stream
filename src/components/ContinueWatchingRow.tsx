@@ -32,16 +32,35 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
   useEffect(() => {
     const element = scroller.current;
     if (!element) return;
+    let frame = 0;
+    let lastStart = true;
+    let lastEnd = false;
     const update = () => {
-      setAtStart(element.scrollLeft <= 4);
-      setAtEnd(element.scrollLeft + element.clientWidth >= element.scrollWidth - 4);
+      frame = 0;
+      const start = element.scrollLeft <= 4;
+      const end = element.scrollLeft + element.clientWidth >= element.scrollWidth - 4;
+      if (start !== lastStart) {
+        lastStart = start;
+        setAtStart(start);
+      }
+      if (end !== lastEnd) {
+        lastEnd = end;
+        setAtEnd(end);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
     update();
-    element.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    element.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    resizeObserver?.observe(element);
     return () => {
-      element.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      element.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [entries.length]);
 
@@ -62,7 +81,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
     });
 
   return (
-    <section aria-label={copy.home.continueWatching} className="py-5 sm:py-8">
+    <section aria-label={copy.home.continueWatching} className="cv-continue py-5 sm:py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex items-end justify-between gap-3">
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
@@ -228,11 +247,11 @@ export function ContinueWatchingSkeleton() {
           {copy.home.continueWatching}
         </h2>
         <p className="sr-only" role="status">{copy.home.continueWatchingLoading}</p>
-        <ul className="no-scrollbar mt-4 flex gap-3 overflow-hidden pb-2 sm:gap-4">
+        <ul className="no-scrollbar mt-4 flex animate-pulse gap-3 overflow-hidden pb-2 sm:gap-4">
           {[0, 1, 2].map((item) => (
             <li key={item} className="w-[min(78vw,18rem)] shrink-0 sm:w-72 lg:w-80">
-              <div className="aspect-video animate-pulse rounded-card bg-haze/40" />
-              <div className="mt-2 h-1.5 animate-pulse rounded-full bg-haze/40" />
+              <div className="aspect-video rounded-card bg-haze/40" />
+              <div className="mt-2 h-1.5 rounded-full bg-haze/40" />
             </li>
           ))}
         </ul>
