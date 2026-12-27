@@ -131,10 +131,8 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
                   kind="backdrop"
                   fill
                   eager={isActive}
-                  src={heroBackdropUrl(movieDesktopBackdrop, "default")}
-                  highResSrc={heroBackdropUrl(movieDesktopBackdrop, "full")}
-                  highResFrom={1920}
-                  mobileSrc={heroBackdropUrl(movieMobileBackdrop, "mobile")}
+                  src={heroBackdropUrl(movieDesktopBackdrop)}
+                  mobileSrc={heroBackdropUrl(movieMobileBackdrop)}
                   alt={copy.common.backdropAlt(title)}
                   objectPosition={`${movie.desktopBackdropCrop?.x ?? 50}% ${movie.desktopBackdropCrop?.y ?? 50}%`}
                   mobileObjectPosition={`${movie.mobileBackdropCrop?.x ?? 50}% ${movie.mobileBackdropCrop?.y ?? 50}%`}
