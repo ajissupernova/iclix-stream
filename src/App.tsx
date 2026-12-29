@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react
 import { EASE_OUT } from "./utils/motion";
 import { preloadConfiguration } from "./api/images";
 import Footer from "./components/Footer";
+import ImageProtection from "./components/ImageProtection";
 import Navbar from "./components/Navbar";
 import ScrollTopButton from "./components/ScrollTopButton";
 import { DetailSkeleton } from "./components/Skeleton";
@@ -130,6 +131,7 @@ function NotFound() {
 
   return (
     <section
+      data-image-protected
       className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-night px-4 py-20 text-center sm:py-24"
       style={{
         backgroundImage: "url('/brand/pagenotfound.webp')",
@@ -253,6 +255,7 @@ export default function App() {
     <BrowserRouter>
       <LanguageProvider>
         <ToastProvider>
+          <ImageProtection />
           <AppRoute />
         </ToastProvider>
       </LanguageProvider>

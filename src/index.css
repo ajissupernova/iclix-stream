@@ -79,6 +79,17 @@
     isolation: isolate;
   }
 
+  /* Browser-side deterrent only: disables casual save/drag/selection on artwork, not DRM or network-level protection. */
+  html:not([data-image-protection="off"]) img,
+  html:not([data-image-protection="off"]) picture,
+  html:not([data-image-protection="off"]) svg,
+  html:not([data-image-protection="off"]) [data-image-protected] {
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   /* Fixed pseudo-element keeps the ambient gradients in their own paint layer instead of repainting a fixed body background on scroll. */
   body::before {
     content: "";

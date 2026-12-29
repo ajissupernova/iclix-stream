@@ -549,12 +549,39 @@ export function SportsWatchPage() {
   const { eventId = "" } = useParams();
   const [events, setEvents] = useState<SportsEvent[]>([]);
   const [error, setError] = useState(false);
+  const [playerAttempt, setPlayerAttempt] = useState(0);
+  const [playerFailed, setPlayerFailed] = useState(false);
+  const playerRetries = useRef(0);
   useDocumentTitle("Sports event");
 
   useEffect(() => {
     let active = true;
     getSportsEvents().then((data) => { if (active) setEvents(data.events); }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    playerRetries.current = 0;
+    setPlayerFailed(false);
+    setPlayerAttempt(0);
+  }, [eventId]);
+
+  useEffect(() => {
+    const onEmbedMessage = (message: MessageEvent) => {
+      if (message.origin !== "https://sports4u.st") return;
+      const data = message.data as { source?: string; type?: string; message?: string } | null;
+      if (!data || data.source !== "sports4u-embed" || data.type !== "error") return;
+      if (!/hls\.js|Could not start stream/i.test(data.message ?? "")) return;
+      // The embed caches its rejected hls.js promise, so its own Try again button cannot recover; remount the iframe instead.
+      if (playerRetries.current < 2) {
+        playerRetries.current += 1;
+        setPlayerAttempt((attempt) => attempt + 1);
+      } else {
+        setPlayerFailed(true);
+      }
+    };
+    window.addEventListener("message", onEmbedMessage);
+    return () => window.removeEventListener("message", onEmbedMessage);
   }, []);
 
   const event = events.find((item) => item.id === eventId);
@@ -580,7 +607,7 @@ export function SportsWatchPage() {
             </motion.div>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="glass-strong mx-auto mt-3 grid aspect-video w-full max-w-4xl place-items-center overflow-hidden rounded-panel sm:mt-4">
               {event.authorizedPlaybackUrl ? (
-                <iframe title={`${event.title} video player`} src={event.authorizedPlaybackUrl} width="1280" height="720" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
+                <iframe key={playerAttempt} title={`${event.title} video player`} src={event.authorizedPlaybackUrl} width="1280" height="720" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
               ) : (
                 <div className="px-6 py-12 text-center">
                   <h2 className="font-display text-xl font-semibold text-paper">Playback unavailable</h2>
@@ -588,6 +615,15 @@ export function SportsWatchPage() {
                 </div>
               )}
             </motion.div>
+            {playerFailed && event.authorizedPlaybackUrl && (
+              <div role="alert" className="glass mx-auto mt-3 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl p-3 text-sm">
+                <p className="text-mist">The player could not load hls.js from its CDN.</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => { playerRetries.current = 0; setPlayerFailed(false); setPlayerAttempt((attempt) => attempt + 1); }} className="btn-secondary">Reload player</button>
+                  <a href={`https://sports4u.st/play/${encodeURIComponent(event.id)}`} target="_blank" rel="noreferrer" className="btn-secondary">Open on sports4u.st</a>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
