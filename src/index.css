@@ -2,6 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --layout-max-width: 90rem;
+  --layout-gutter: 1rem;
+  --grid-gutter: 1rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+}
+
+@media (min-width: 375px) {
+  :root {
+    --layout-gutter: clamp(1rem, 5.333vw, 1.25rem);
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --layout-gutter: 2rem;
+    --grid-gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --layout-gutter: 2.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --layout-gutter: 3rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --layout-gutter: clamp(3rem, 4vw, 4rem);
+  }
+}
+
 @layer base {
   button:enabled,
   a[href],
@@ -376,9 +425,80 @@
 }
 
 @layer utilities {
+  .page-container {
+    width: 100%;
+    max-width: var(--layout-max-width);
+    margin-inline: auto;
+    padding-inline: var(--layout-gutter);
+  }
+
+  .media-player-frame {
+    max-width: min(100%, 72rem);
+  }
+
+  .poster-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--grid-gutter);
+    row-gap: var(--space-6);
+  }
+
+  @media (min-width: 375px) {
+    .poster-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 600px) {
+    .poster-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .poster-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      row-gap: var(--space-8);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .poster-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .poster-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .poster-grid {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+
   .sports-page {
     min-height: 100vh;
     background: transparent;
+  }
+
+  .cv-row {
+    padding-block: var(--space-8);
+  }
+
+  @media (max-width: 1023px) {
+    .mobile-nav-clearance {
+      padding-bottom: calc(var(--space-20) + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .cv-row {
+      padding-block: var(--space-10);
+    }
   }
 
   .no-scrollbar {

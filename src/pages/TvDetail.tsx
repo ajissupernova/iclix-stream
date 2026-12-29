@@ -310,7 +310,7 @@ export default function TvDetail() {
         aria-label={copy.tv.sectionNav}
         className="border-y border-white/10 bg-[#df1227]/80 backdrop-blur-md max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
       >
-        <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
+        <div className="page-container no-scrollbar flex gap-1 overflow-x-auto py-1.5">
           {sectionItems.map((item) => (
             <button
               key={item.id}
@@ -344,7 +344,7 @@ export default function TvDetail() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: EASE_OUT }}
-        className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-3 sm:px-6"
+        className="page-container mt-10 scroll-mt-36"
       >
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
           {copy.tv.seasonsHeading}
@@ -479,7 +479,7 @@ export default function TvDetail() {
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-night to-transparent" />
         </div>
 
-        <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 md:pt-16">
+        <div className="page-container pb-12 pt-10 md:pt-16">
           <div>
             <h1 className="font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
               <TitleLogo
@@ -583,7 +583,7 @@ export default function TvDetail() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: EASE_OUT }}
-          className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
+          className="page-container mt-10 scroll-mt-36"
         >
           <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.mainCast}</h2>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -602,7 +602,7 @@ export default function TvDetail() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: EASE_OUT }}
-        className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
+        className="page-container mt-10 scroll-mt-36"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.tv.productionInfo}</h2>
         <dl className="glass mt-5 grid max-w-4xl gap-5 rounded-panel p-5 sm:grid-cols-2 lg:grid-cols-3">

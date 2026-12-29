@@ -105,7 +105,7 @@ export default function CollectionPage() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, ease: EASE_OUT }}
-          className="mx-auto w-full max-w-7xl px-4 pb-7 pt-24 sm:px-6 sm:pb-14 sm:pt-20"
+          className="page-container pb-7 pt-24 sm:pb-14 sm:pt-20"
         >
           {collection.logoUrl ? <h1 className="mt-3 sm:mt-5"><img src={collection.logoUrl} alt={collection.title} width="500" height="160" className="max-h-[clamp(4.5rem,16vw,14rem)] max-w-[min(100%,38rem)] object-contain object-left" /></h1> : <h1 className="mt-3 max-w-4xl font-display text-3xl font-extrabold sm:mt-5 sm:text-6xl lg:text-7xl">{collection.title}</h1>}
           {collection.description && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-paper/90 sm:mt-4 sm:text-base">{collection.description}</p>}
@@ -114,19 +114,19 @@ export default function CollectionPage() {
       </header>
 
       {visibleTitleIds.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
+        <section className="page-container py-9">
           <h2 className="font-display text-xl font-bold sm:text-2xl">Featured titles</h2>
           <motion.ul
             variants={listContainer}
             initial="hidden"
             whileInView="show"
             viewport={{ once: true, amount: "some" }}
-            className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+            className="poster-grid mt-4"
           >
             {visibleTitleIds.map((item, index) => {
               const media = state.titles.get(keyFor(item));
               return <motion.li key={keyFor(item)} variants={listItem} custom={index}>
-                {media ? <MediaCard item={media} showType /> : <div className="glass aspect-[2/3] rounded-card p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
+                {media ? <MediaCard item={media} showType landscape={false} /> : <div className="glass aspect-[2/3] rounded-card p-3 text-sm text-mist">{item.label || "Title could not be loaded."}</div>}
               </motion.li>;
             })}
           </motion.ul>
@@ -135,7 +135,7 @@ export default function CollectionPage() {
 
       {collection.sections.map((section) => (
         <section key={section.id} className="border-t border-line/70 py-6 sm:py-8">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="page-container">
             <h2 className="max-w-4xl font-display text-xl font-bold leading-snug sm:text-2xl">{section.title}</h2>
             {section.description && <p className="mt-3 max-w-3xl leading-relaxed text-mist">{section.description}</p>}
             {section.kind === "titles" && (section.titleIds?.length ?? 0) > 0 && <motion.ul
@@ -143,15 +143,15 @@ export default function CollectionPage() {
               initial="hidden"
               whileInView="show"
               viewport={{ once: true, amount: "some" }}
-              className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
-            >{displayTitles(section.titleIds ?? []).map(({ media, item }, index) => <motion.li key={keyFor(item)} variants={listItem} custom={index}><MediaCard item={media} showType /></motion.li>)}</motion.ul>}
+              className="poster-grid mt-4"
+            >{displayTitles(section.titleIds ?? []).map(({ media, item }, index) => <motion.li key={keyFor(item)} variants={listItem} custom={index}><MediaCard item={media} showType landscape={false} /></motion.li>)}</motion.ul>}
             {section.kind === "watch-order" && (section.titleIds ?? []).some(isVisible) && (
               <motion.ol
                 variants={listContainer}
                 initial="hidden"
                 whileInView="show"
                 viewport={{ once: true, amount: "some" }}
-                className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+                className="poster-grid mt-4"
               >
                 {(section.titleIds ?? []).filter(isVisible).map((item, index) => {
                   const media = state.titles.get(keyFor(item));
@@ -160,7 +160,7 @@ export default function CollectionPage() {
                       <span aria-hidden="true" className="glass-strong absolute left-0 top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full font-serif text-xs font-bold italic tabular-nums text-clixText sm:h-7 sm:w-7 sm:text-sm">
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                {media ? <MediaCard item={media} showType /> : <div className="glass aspect-[2/3] rounded-card p-3 text-sm text-mist sm:aspect-video">{item.label || "Title could not be loaded."}</div>}
+                {media ? <MediaCard item={media} showType landscape={false} /> : <div className="glass aspect-[2/3] rounded-card p-3 text-sm text-mist">{item.label || "Title could not be loaded."}</div>}
                       {item.watchOrder && <p className="mt-2 text-sm leading-snug text-mist">{item.watchOrder}</p>}
                     </motion.li>
                   );

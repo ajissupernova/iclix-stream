@@ -82,7 +82,7 @@ export default function ContinueWatchingRow({ items }: { items: WatchProgress[] 
 
   return (
     <section aria-label={copy.home.continueWatching} className="cv-continue py-5 sm:py-8">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="page-container">
         <div className="flex items-end justify-between gap-3">
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
           {copy.home.continueWatching}
@@ -242,7 +242,7 @@ export function ContinueWatchingSkeleton() {
       aria-busy="true"
       className="py-5 sm:py-8"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="page-container">
         <h2 className="font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
           {copy.home.continueWatching}
         </h2>

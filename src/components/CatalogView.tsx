@@ -203,8 +203,8 @@ export default function CatalogView({ mediaType }: Props) {
         ? <HeroSkeleton />
         : spotlightDetails.items.length > 0 && <HeroCarousel items={spotlightDetails.items} />}
       <div className={`pb-8 ${spotlightDetails.items.length > 0 ? "pt-8" : "pt-24 sm:pt-28"}`}>
-        <div className="glass-strong sticky top-[4.25rem] z-40 border-x-0 px-4 py-2 sm:px-6 sm:py-3">
-          <div className="relative mx-auto max-w-7xl">
+        <div className="glass-strong sticky top-[4.25rem] z-40 border-x-0 py-2 sm:py-3">
+          <div className="page-container relative">
             <div className="flex items-center justify-between gap-3">
               <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-paper sm:text-2xl">
                 {title}
@@ -326,7 +326,7 @@ export default function CatalogView({ mediaType }: Props) {
         <ContinueWatchingRow items={watchProgress} />
 
         {browseMode ? (
-          <section aria-label={title} className="mx-auto max-w-7xl px-4 sm:px-6">
+          <section aria-label={title} className="page-container">
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm tabular-nums text-mist" aria-live="polite">
                 {!results.loading && !results.error && <>{copy.common.page} {page} {copy.common.of} {totalPages || 1}</>}
@@ -355,11 +355,11 @@ export default function CatalogView({ mediaType }: Props) {
                 variants={listContainer}
                 initial="hidden"
                 animate="show"
-                className="mt-4 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4"
+                className="poster-grid mt-4"
               >
                 {items.map((item, index) => (
                   <motion.li key={item.id} variants={listItem} custom={index}>
-                    <MediaCard item={item} />
+                    <MediaCard item={item} landscape={false} />
                   </motion.li>
                 ))}
               </motion.ul>

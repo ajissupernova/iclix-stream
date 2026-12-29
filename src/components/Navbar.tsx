@@ -250,7 +250,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
     >
       <nav
         aria-label="Main navigation"
-        className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2"
+        className="page-container relative flex items-center justify-between gap-2 py-1.5 sm:gap-4 sm:py-2"
       >
         <Link to={isSportsRoute ? "/sports" : "/"} onClick={handleSamePageClick(isSportsRoute ? "/sports" : "/")} className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-2">
           {isSportsRoute ? (
@@ -352,7 +352,7 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
 
     <nav
       aria-label="Mobile navigation"
-      className={`glass-strong fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2.5rem)] max-w-[30rem] items-center gap-1 rounded-full p-1.5 lg:hidden ${hideOnMobile ? "max-lg:hidden" : ""}`}
+      className={`glass-strong fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[60] mx-auto flex w-[calc(100%-2rem)] max-w-[30rem] items-center gap-1 rounded-full p-1.5 lg:hidden ${hideOnMobile ? "max-lg:hidden" : ""}`}
     >
       {LINKS.map((link) => (
         <NavLink

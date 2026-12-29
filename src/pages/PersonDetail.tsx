@@ -140,7 +140,7 @@ export default function PersonDetail() {
   const creditCount = filmography.length;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:py-8">
+    <div className="page-container pb-12 sm:py-8">
       <section className="relative -mx-4 flex min-h-[610px] flex-col justify-end overflow-hidden sm:mx-0 sm:min-h-0 sm:grid sm:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] sm:items-center sm:gap-12 sm:overflow-visible">
         <div className="absolute inset-0 sm:relative sm:col-start-1 sm:row-start-1 sm:h-[420px] sm:self-center sm:rounded-panel">
           <TmdbImage

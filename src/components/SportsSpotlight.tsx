@@ -172,7 +172,7 @@ export default function SportsSpotlight({ events, config, leagueSections }: { ev
         })}
       </AnimatePresence>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-gradient-to-t from-night/45 via-night/10 to-transparent" />
-      <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-28 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
+      <div className="page-container hero-copy relative z-10 pb-5 pt-28 text-center sm:pb-16 sm:pt-20 sm:text-left">
         <motion.div key={item.id} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: trailerPlaying ? 0.38 : 1, scale: trailerPlaying ? 0.86 : 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.25 }} className="origin-bottom-left">
           {item.eyebrow && <p className="hidden max-w-xl text-sm italic text-paper/90 sm:block sm:text-base">{item.eyebrow}</p>}
           <h1 className="mt-1 flex min-h-[6rem] items-center justify-center sm:mt-4 sm:h-28 sm:min-h-0 sm:justify-start lg:h-32">

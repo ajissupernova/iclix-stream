@@ -341,7 +341,7 @@ export function SportsPage() {
       ) : (
         <SportsSpotlight events={events} config={spotlightConfig} leagueSections={leagueSections} />
       )}
-      <div className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
+      <div className="page-container pb-12 pt-4 sm:pt-6">
         {loading && (
           <div role="status" aria-label="Loading sports events" aria-busy="true" className="py-5 sm:py-8">
             <SectionHeading title="Loading sports events" />
@@ -516,7 +516,7 @@ export function SportsLeaguePage() {
       <div className="aspect-video bg-dusk sm:aspect-[2.85/1]">
         <SkeletonBox className="h-full w-full rounded-none" />
       </div>
-      <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
+      <section className="page-container py-7 sm:py-10">
         <SkeletonBox className="h-7 w-56 rounded" />
         <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4">
           {[0, 1, 2, 3].map((item) => <div key={item}>
@@ -527,7 +527,7 @@ export function SportsLeaguePage() {
         </div>
       </section>
     </div>
-      : error || !league ? <div className="mx-auto max-w-7xl px-4 py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
+      : error || !league ? <div className="page-container py-10"><EmptyState title="League unavailable" description={error || "League not found."} action={<Link to="/sports" className="btn-secondary">Back to Sports</Link>} /></div>
       : <>
         <motion.header initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} aria-label={`${league.title} backdrop`} className="relative aspect-video overflow-hidden border-b border-line bg-dusk sm:aspect-[2.85/1]">
           {league.backdropUrl && <picture className="absolute inset-0">
@@ -536,7 +536,7 @@ export function SportsLeaguePage() {
           </picture>}
           <h1 className="sr-only">{league.title}</h1>
         </motion.header>
-        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
+        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="page-container py-7 sm:py-10">
           <SectionHeading title="Live and upcoming matches" />
           {events.length ? <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4">{events.map((event) => <EventCard key={event.id} event={event} />)}</div>
             : <p className="panel mt-5 p-4 text-sm text-mist">Belum ada pertandingan live atau mendatang di kompetisi ini.</p>}
@@ -588,7 +588,7 @@ export function SportsWatchPage() {
 
   return (
     <div className="sports-page min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pb-12 sm:pt-6">
+      <div className="page-container pb-10 pt-4 sm:pb-12 sm:pt-6">
         <Link to="/sports" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-mist underline-offset-4 hover:text-paper hover:underline">
           <span aria-hidden="true">←</span> Sports
         </Link>

@@ -13,7 +13,7 @@ export default function SectionNav({ items, label, currentId, flushOnMobile = fa
       aria-label={label}
       className={`glass-strong sticky ${flushOnMobile ? "top-0 sm:top-[5.25rem]" : "top-[5.25rem]"} z-20 border-x-0`}
     >
-      <ul className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
+      <ul className="page-container no-scrollbar flex gap-1 overflow-x-auto py-1.5">
         {items.map((item) => (
           <li key={item.id}>
             <Link

@@ -88,10 +88,10 @@ function MediaRow({
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reducedMotion ? "auto" : "smooth" });
   };
 
-  const frame = inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6";
+  const frame = inset ? "" : "page-container";
 
   return (
-    <section aria-label={title} className={`cv-row ${ranked ? "cv-row-ranked" : ""} py-5 sm:py-8`}>
+    <section aria-label={title} className={`cv-row ${ranked ? "cv-row-ranked" : ""}`}>
       <div className={`${frame} flex items-end justify-between gap-3`}>
         <div className="flex items-baseline gap-4">
           <Heading className="text-balance font-display text-xl font-bold tracking-tight sm:text-[1.65rem]">
@@ -131,7 +131,7 @@ function MediaRow({
       {loading && <MediaRowSkeleton inset={inset} landscape={!ranked} />}
 
       {!loading && error && (
-        <div className={inset ? "mt-4" : "mx-auto mt-4 max-w-7xl px-4 sm:px-6"}>
+        <div className={inset ? "mt-4" : "page-container mt-4"}>
           <ErrorState message={error} code={errorCode} onRetry={onRetry} compact />
         </div>
       )}
@@ -145,7 +145,7 @@ function MediaRow({
             whileInView="show"
             viewport={{ once: true, amount: "some" }}
             className={`no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:gap-4 ${
-              inset ? "" : "mx-auto max-w-7xl px-4 sm:px-6"
+              inset ? "" : "page-container"
             }`}
           >
             {items.map((item, index) => (

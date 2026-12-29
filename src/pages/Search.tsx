@@ -182,7 +182,7 @@ export default function Search() {
     !results.loading && !results.error && hasQuery && titles?.length === 0 && people.length === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pt-[132px]">
+    <div className="page-container pb-16 pt-6 sm:pt-[132px]">
       <header className="border-b border-line pb-8 sm:pb-10">
         <div className="mb-5 flex items-end justify-between gap-4">
           <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -330,11 +330,11 @@ export default function Search() {
                 variants={listContainer}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+                className="poster-grid"
               >
                 {randomPicks.map((item, index) => (
                   <motion.li key={`${item.mediaType}-${item.id}`} variants={listItem} custom={index}>
-                    <MediaCard item={item} showType />
+                    <MediaCard item={item} showType landscape={false} />
                   </motion.li>
                 ))}
               </motion.ul>
@@ -356,11 +356,11 @@ export default function Search() {
             variants={listContainer}
             initial="hidden"
             animate="show"
-            className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4"
+            className="poster-grid"
           >
             {titles.map((item, index) => (
               <motion.li key={`${item.mediaType}-${item.id}`} variants={listItem} custom={index}>
-                <MediaCard item={item} showType />
+                <MediaCard item={item} showType landscape={false} />
               </motion.li>
             ))}
           </motion.ul>

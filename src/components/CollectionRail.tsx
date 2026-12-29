@@ -55,8 +55,8 @@ export default function CollectionRail({ collections, title = "Featured collecti
   if (collections.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId} className="mx-auto max-w-7xl py-7">
-      <div className="flex items-end justify-between gap-4 px-4 sm:px-6">
+    <section aria-labelledby={headingId} className="mx-auto w-full max-w-[var(--layout-max-width)] py-7">
+      <div className="page-container flex items-end justify-between gap-4">
         <h2 id={headingId} className="font-display text-xl font-bold sm:text-2xl">{title}</h2>
         <div className="hidden gap-2 sm:flex">
           <button type="button" onClick={() => move(-1)} disabled={atStart} aria-label="Scroll collections left" className="icon-btn disabled:cursor-not-allowed disabled:opacity-40">
@@ -75,7 +75,7 @@ export default function CollectionRail({ collections, title = "Featured collecti
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, amount: "some" }}
-        className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 focus-visible:rounded-panel sm:gap-4 sm:px-6"
+        className="page-container no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 focus-visible:rounded-panel sm:gap-4"
       >
         {collections.map((collection, index) => (
           <motion.li

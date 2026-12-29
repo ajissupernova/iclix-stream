@@ -247,7 +247,7 @@ export default function Home() {
       <div>
         {!siteContentLoaded && [0, 1, 2, 3].map((index) => (
           <section key={`loading-row-${index}`} className="py-5 sm:py-8" aria-hidden="true">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="page-container">
               <div className="h-7 w-40 animate-pulse rounded bg-haze/40" />
             </div>
             <MediaRowSkeleton />

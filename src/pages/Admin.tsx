@@ -834,7 +834,7 @@ function CollectionEditor({
           )}
           <span className="absolute inset-0 bg-gradient-to-t from-night/80 via-night/35 to-night/10" aria-hidden="true" />
           <span className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-night/25 via-transparent to-transparent" aria-hidden="true" />
-          <div className="relative mx-auto w-full max-w-7xl px-4 pb-5 pt-10 sm:px-6 sm:pb-8 sm:pt-14">
+          <div className="page-container relative pb-5 pt-10 sm:pb-8 sm:pt-14">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-paper/75">Public page preview</p>
             {collection.logoUrl
               ? <img src={collection.logoUrl} alt={collection.title || "Collection logo"} width="500" height="160" loading="lazy" className="max-h-16 w-auto max-w-[min(100%,20rem)] object-contain object-left sm:max-h-24" />

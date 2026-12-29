@@ -182,7 +182,7 @@ export default function MoviePlayer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.28, ease: EASE_OUT }}
-          className="aspect-video w-full max-w-[calc((100svh_-_7rem)*16/9)] overflow-hidden bg-black sm:rounded-panel sm:border sm:border-line"
+          className="media-player-frame mx-auto aspect-video w-full overflow-hidden bg-black sm:rounded-panel sm:border sm:border-line"
         >
           {embedUrl ? (
             <iframe

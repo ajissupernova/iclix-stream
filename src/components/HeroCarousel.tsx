@@ -145,7 +145,7 @@ export default function HeroCarousel({ items }: { items: HeroTitle[] }) {
         <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-night/70 via-night/35 to-transparent max-sm:h-48 max-sm:from-night/75 max-sm:via-night/25 max-sm:to-transparent" />
       </div>
 
-      <div className="hero-copy relative z-10 mx-auto w-full max-w-7xl px-[18px] pb-5 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-20 sm:text-left">
+      <div className="page-container hero-copy relative z-10 pb-5 pt-8 text-center sm:pb-16 sm:pt-20 sm:text-left">
         <motion.div
           key={activeKey}
           initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}

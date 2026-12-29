@@ -103,12 +103,12 @@ export default function MyListContent() {
             variants={listContainer}
             initial="hidden"
             animate="show"
-            className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4"
+            className="poster-grid mt-6"
           >
             {entries.map(({ watch, media }, index) => (
               <motion.li key={`${watch.mediaType}-${watch.id}`} variants={listItem} custom={index}>
                 {media ? (
-                  <MediaCard item={media} />
+                  <MediaCard item={media} landscape={false} />
                 ) : (
                   <div className="glass rounded-card p-4 text-center">
                     <p className="text-sm font-semibold text-paper">

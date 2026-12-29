@@ -205,7 +205,7 @@ export default function MovieDetail() {
         aria-label={copy.movie.sectionNav}
         className="border-y border-white/10 bg-[#df1227]/80 backdrop-blur-md max-sm:static sm:sticky sm:top-[4.25rem] sm:z-20"
       >
-        <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1.5 sm:px-6">
+        <div className="page-container no-scrollbar flex gap-1 overflow-x-auto py-1.5">
           {sectionItems.map((item) => (
             <button
               key={item.id}
@@ -252,7 +252,7 @@ export default function MovieDetail() {
             <div className="absolute inset-0 bg-gradient-to-b from-night/55 via-night/80 to-night" />
           </div>
         )}
-        <div className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 md:pt-16">
+        <div className="page-container pb-12 pt-10 md:pt-16">
           <div>
             <h1 className="font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
               <TitleLogo
@@ -377,7 +377,7 @@ export default function MovieDetail() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: EASE_OUT }}
-          className="mx-auto mt-10 max-w-7xl scroll-mt-36 px-4 sm:px-6"
+          className="page-container mt-10 scroll-mt-36"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="font-display text-2xl font-bold tracking-tight">{copy.movie.mainCast}</h2>
@@ -410,7 +410,7 @@ export default function MovieDetail() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.24, ease: EASE_OUT }}
-        className="mx-auto mt-12 max-w-7xl scroll-mt-36 px-4 sm:px-6"
+        className="page-container mt-12 scroll-mt-36"
       >
         <h2 className="font-display text-2xl font-bold tracking-tight">{copy.movie.productionInfo}</h2>
         <dl className="glass mt-5 grid max-w-4xl gap-5 rounded-panel p-5 sm:grid-cols-2 lg:grid-cols-3">
