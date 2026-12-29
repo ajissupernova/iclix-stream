@@ -258,6 +258,14 @@ export interface MultiSearchItem extends Partial<MovieListItem>, Partial<TvListI
   profile_path?: string | null;
   name?: string;
   known_for_department?: string;
+  known_for?: Array<{
+    id: number;
+    media_type?: "movie" | "tv";
+    title?: string;
+    name?: string;
+    release_date?: string;
+    first_air_date?: string;
+  }>;
 }
 
 export interface TmdbConfiguration {

@@ -200,7 +200,8 @@ export default function Navbar({ hideOnMobile = false }: { hideOnMobile?: boolea
   useEffect(() => {
     if (searchOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const searchShortcut = event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
+      if (!searchShortcut && (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey)) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;

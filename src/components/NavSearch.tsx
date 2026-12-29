@@ -10,9 +10,12 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Link, useLocation } from "react-router-dom";
-import { posterUrl } from "../api/images";
-import { searchTitles } from "../api/titleSearch";
+import { posterUrl, profileUrl } from "../api/images";
+import { discoverTitles, searchTitlesWithFilters, type TitleSearchFilters } from "../api/titleSearch";
+import { api } from "../api/endpoints";
 import type { MediaItem } from "../api/transform";
+import { pageToItems } from "../api/transform";
+import type { MultiSearchItem } from "../api/tmdbTypes";
 import { useLanguage } from "../context/Language";
 import { useApi } from "../hooks/useApi";
 import { useDebounced } from "../hooks/useDebounced";
@@ -24,19 +27,68 @@ import { getSportsEvents } from "../services/sports/sportsApi";
 import type { SportsEvent } from "../services/sports/sportsTypes";
 import TmdbImage from "./TmdbImage";
 
-const SEARCH_DEBOUNCE_MS = 320;
+const SEARCH_DEBOUNCE_MS = 350;
+const RECENT_SEARCHES_KEY = "iclix:search-recent:v1";
+const EMPTY_FILTERS: TitleSearchFilters = {
+  mediaType: "all",
+  genre: "",
+  yearFrom: "",
+  yearTo: "",
+  rating: "",
+  sort: "popularity.desc",
+  language: "",
+};
+const GENRES = [
+  "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama",
+  "Fantasy", "Horror", "Mystery", "Romance", "Science Fiction", "Thriller",
+];
+const LANGUAGES = [
+  ["", "Any language"], ["en", "English"], ["id", "Indonesian"], ["ja", "Japanese"],
+  ["ko", "Korean"], ["es", "Spanish"], ["fr", "French"], ["hi", "Hindi"],
+];
+
+function readRecentSearches(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? "[]");
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearch(query: string): string[] {
+  const recent = [query, ...readRecentSearches().filter((item) => item.toLowerCase() !== query.toLowerCase())].slice(0, 5);
+  try {
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recent));
+  } catch {
+    // Search history remains usable in memory when browser storage is unavailable.
+  }
+  return recent;
+}
+
+function HighlightedTitle({ title, query }: { title: string; query: string }) {
+  const trimmed = query.trim();
+  if (!trimmed) return title;
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = title.split(new RegExp(`(${escaped})`, "ig"));
+  return parts.map((part, index) =>
+    part.toLowerCase() === trimmed.toLowerCase()
+      ? <mark key={index} className="rounded bg-clix/30 text-paper">{part}</mark>
+      : part,
+  );
+}
 
 function titleHref(item: MediaItem) {
   return item.mediaType === "tv" ? `/series/${item.id}` : `/movie/${item.id}`;
 }
 
-function useTitleSearch(query: string, enabled: boolean) {
+function useTitleSearch(query: string, enabled: boolean, filters: TitleSearchFilters) {
   const trimmed = query.trim();
   const debounced = useDebounced(trimmed, SEARCH_DEBOUNCE_MS);
   const pending = trimmed !== debounced;
   const state = useApi(
-    (signal) => searchTitles(debounced, signal),
-    [debounced],
+    (signal) => searchTitlesWithFilters(debounced, filters, signal),
+    [debounced, filters.mediaType, filters.genre, filters.yearFrom, filters.yearTo, filters.rating, filters.sort, filters.language],
     enabled && debounced.length > 0,
   );
 
@@ -49,6 +101,41 @@ function useTitleSearch(query: string, enabled: boolean) {
     code: active && !pending ? state.code : null,
     reload: state.reload,
   };
+}
+
+function usePeopleSearch(query: string, enabled: boolean) {
+  const trimmed = query.trim();
+  const debounced = useDebounced(trimmed, SEARCH_DEBOUNCE_MS);
+  const pending = trimmed !== debounced;
+  const state = useApi(
+    (signal) => api.search(debounced, "person", 1, signal),
+    [debounced],
+    enabled && debounced.length > 0,
+  );
+  return {
+    items: enabled && !pending ? state.data?.results.filter((item) => item.media_type === "person") ?? [] : [],
+    loading: enabled && trimmed.length > 0 && (pending || state.loading),
+    error: enabled && !pending ? state.error : null,
+    reload: state.reload,
+  };
+}
+
+function useDiscovery(enabled: boolean, filters: TitleSearchFilters) {
+  const filtered = Boolean(filters.genre || filters.yearFrom || filters.yearTo || filters.rating || filters.language || filters.sort !== "popularity.desc");
+  const state = useApi(async (signal) => {
+    if (filtered) return discoverTitles(filters, signal);
+    const [movies, series] = await Promise.all([api.popularMovies(signal), api.popularTv(signal)]);
+    if (!movies.ok) return movies;
+    if (!series.ok) return series;
+    return {
+      ok: true as const,
+      data: [
+        ...(filters.mediaType !== "tv" ? pageToItems(movies.data, "movie", 8) ?? [] : []),
+        ...(filters.mediaType !== "movie" ? pageToItems(series.data, "tv", 8) ?? [] : []),
+      ],
+    };
+  }, [filters.mediaType, filters.genre, filters.yearFrom, filters.yearTo, filters.rating, filters.sort, filters.language], enabled);
+  return state;
 }
 
 function useSportsEventSearch(query: string, enabled: boolean) {
@@ -112,6 +199,21 @@ interface ResultsPanelProps {
   sportsLoading: boolean;
   sportsError: string | null;
   onRetrySports: () => void;
+  query: string;
+  people: MultiSearchItem[];
+  peopleLoading: boolean;
+  peopleError: string | null;
+  onRetryPeople: () => void;
+  discovery: MediaItem[];
+  discoveryLoading: boolean;
+  recent: string[];
+  onPickRecent: (query: string) => void;
+  onClearRecent: () => void;
+  filters: TitleSearchFilters;
+  onFiltersChange: (next: TitleSearchFilters) => void;
+  filtersOpen: boolean;
+  onToggleFilters: () => void;
+  onClearFilters: () => void;
   onNavigate: () => void;
   className: string;
 }
@@ -129,6 +231,21 @@ function SearchResultsPanel({
   sportsLoading,
   sportsError,
   onRetrySports,
+  query,
+  people,
+  peopleLoading,
+  peopleError,
+  onRetryPeople,
+  discovery,
+  discoveryLoading,
+  recent,
+  onPickRecent,
+  onClearRecent,
+  filters,
+  onFiltersChange,
+  filtersOpen,
+  onToggleFilters,
+  onClearFilters,
   onNavigate,
   className,
 }: ResultsPanelProps) {
@@ -136,6 +253,7 @@ function SearchResultsPanel({
 
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (!(event.target instanceof HTMLAnchorElement)) return;
     const links = Array.from(
       panelRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-search-link]") ?? [],
     );
@@ -151,8 +269,19 @@ function SearchResultsPanel({
     else links[current - 1].focus();
   };
 
-  const isLoading = loading || sportsLoading;
-  const stateKey = isLoading ? "loading" : error || sportsError ? "error" : items.length + sportsEvents.length === 0 ? "empty" : "results";
+  const isLoading = loading || sportsLoading || peopleLoading || (!query && discoveryLoading);
+  const resultCount = items.length + sportsEvents.length + people.length;
+  const stateKey = isLoading ? "loading" : error || sportsError || peopleError ? "error" : resultCount === 0 ? "empty" : "results";
+  const activeFilters = [
+    filters.mediaType !== "all" ? { key: "mediaType" as const, label: filters.mediaType === "movie" ? copy.search.movies : copy.search.tv } : null,
+    filters.genre ? { key: "genre" as const, label: filters.genre } : null,
+    filters.yearFrom || filters.yearTo ? { key: "yearFrom" as const, label: `${filters.yearFrom || "…"}–${filters.yearTo || "…"}` } : null,
+    filters.rating ? { key: "rating" as const, label: `${filters.rating}+` } : null,
+    filters.sort !== "popularity.desc" ? { key: "sort" as const, label: filters.sort === "vote_average.desc" ? copy.search.highestRated : filters.sort === "release_date.desc" ? copy.search.latest : copy.search.oldest } : null,
+    filters.language ? { key: "language" as const, label: LANGUAGES.find(([code]) => code === filters.language)?.[1] ?? filters.language } : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null);
+  const changeFilter = (key: keyof TitleSearchFilters, value: string) =>
+    onFiltersChange({ ...filters, [key]: value });
 
   return (
     <motion.div
@@ -166,11 +295,88 @@ function SearchResultsPanel({
       transition={{ duration: 0.18, ease: EASE_OUT, layout: { duration: 0.2, ease: EASE_OUT } }}
       className={`glass-strong overflow-hidden rounded-panel ${className}`}
       >
-      {items.length + sportsEvents.length > 0 && (
+      {resultCount > 0 && (
         <p className="sr-only" role="status">
-          {copy.search.resultCount(items.length + sportsEvents.length)}
+          {copy.search.resultCount(resultCount)}
         </p>
       )}
+      <div className="border-b border-line px-3 py-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-xs font-semibold text-mist">
+            {query ? copy.search.filterResults : copy.search.discover}
+          </p>
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={onToggleFilters}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold text-paper transition hover:border-lineStrong hover:bg-white/5"
+          >
+            {copy.search.filters}
+            {activeFilters.length > 0 && <span className="rounded-full bg-clix px-1.5 py-0.5 text-[10px]">{activeFilters.length}</span>}
+          </button>
+        </div>
+        {activeFilters.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {activeFilters.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => onFiltersChange({ ...filters, [item.key]: item.key === "mediaType" ? "all" : item.key === "sort" ? "popularity.desc" : "" })}
+                aria-label={copy.search.removeFilter(item.label)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-white/5 px-3 text-[11px] text-paper transition hover:border-lineStrong"
+              >
+                {item.label}<span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button type="button" onClick={onClearFilters} className="min-h-11 px-2 text-[11px] font-semibold text-clixText hover:text-paper">
+              {copy.search.clearFilters}
+            </button>
+          </div>
+        )}
+        {filtersOpen && (
+          <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-line pt-3 sm:grid-cols-3">
+            <label className="text-[11px] font-medium text-mist">
+              {copy.search.contentType}
+              <select value={filters.mediaType} onChange={(event) => changeFilter("mediaType", event.target.value)} className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper">
+                <option value="all">{copy.search.all}</option><option value="movie">{copy.search.movies}</option><option value="tv">{copy.search.tv}</option>
+              </select>
+            </label>
+            <label className="text-[11px] font-medium text-mist">
+              {copy.search.genre}
+              <select value={filters.genre} onChange={(event) => changeFilter("genre", event.target.value)} className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper">
+                <option value="">{copy.search.anyGenre}</option>{GENRES.map((genre) => <option key={genre} value={genre}>{genre}</option>)}
+              </select>
+            </label>
+            <label className="text-[11px] font-medium text-mist">
+              {copy.search.rating}
+              <select value={filters.rating} onChange={(event) => changeFilter("rating", event.target.value)} className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper">
+                <option value="">{copy.search.anyRating}</option>{["5", "6", "7", "8"].map((rating) => <option key={rating} value={rating}>{rating}+</option>)}
+              </select>
+            </label>
+            <label className="text-[11px] font-medium text-mist">
+              {copy.search.fromYear}
+              <input type="number" min="1888" max="2035" value={filters.yearFrom} onChange={(event) => changeFilter("yearFrom", event.target.value)} placeholder="Any" className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper" />
+            </label>
+            <label className="text-[11px] font-medium text-mist">
+              {copy.search.toYear}
+              <input type="number" min="1888" max="2035" value={filters.yearTo} onChange={(event) => changeFilter("yearTo", event.target.value)} placeholder="Any" className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper" />
+            </label>
+            <label className="text-[11px] font-medium text-mist">
+              {copy.search.sortBy}
+              <select value={filters.sort} onChange={(event) => changeFilter("sort", event.target.value)} className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper">
+                <option value="popularity.desc">{copy.search.popularity}</option><option value="vote_average.desc">{copy.search.highestRated}</option><option value="release_date.desc">{copy.search.latest}</option><option value="release_date.asc">{copy.search.oldest}</option>
+              </select>
+            </label>
+            <label className="col-span-2 text-[11px] font-medium text-mist sm:col-span-3">
+              {copy.search.language}
+              <select value={filters.language} onChange={(event) => changeFilter("language", event.target.value)} className="glass-input mt-1 min-h-11 w-full rounded-lg px-2 text-xs text-paper">
+                {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </label>
+            {activeFilters.length > 0 && <button type="button" onClick={onClearFilters} className="col-span-2 min-h-11 text-left text-xs font-semibold text-clixText hover:text-paper sm:col-span-3">{copy.search.clearFilters}</button>}
+          </div>
+        )}
+      </div>
       <motion.div
         key={stateKey}
         initial={{ opacity: 0, y: 4 }}
@@ -209,10 +415,53 @@ function SearchResultsPanel({
           </div>
         )}
 
-        {!isLoading && !error && !sportsError && items.length === 0 && sportsEvents.length === 0 && (
+        {!isLoading && !error && !sportsError && !peopleError && items.length === 0 && sportsEvents.length === 0 && people.length === 0 && query && (
           <div role="status" className="px-4 py-4">
             <p className="text-sm font-semibold text-paper">{copy.search.noResults}</p>
             <p className="mt-1 text-xs leading-relaxed text-mist">{copy.search.noResultsHint}</p>
+          </div>
+        )}
+
+        {!query && (
+          <div className="grid gap-3 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <section aria-label={copy.search.recent}>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-mist">{copy.search.recent}</h3>
+                {recent.length > 0 && <button type="button" onClick={onClearRecent} className="min-h-11 text-[11px] text-clixText hover:text-paper">{copy.search.clearRecent}</button>}
+              </div>
+              {recent.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {recent.map((term) => <button key={term} type="button" onClick={() => onPickRecent(term)} className="min-h-11 max-w-full truncate rounded-full border border-line px-3 text-[11px] text-paper hover:bg-white/10">{term}</button>)}
+                </div>
+              ) : <p className="text-xs text-mist">{copy.search.noRecent}</p>}
+            </section>
+            <section aria-label={copy.search.discover}>
+              {discoveryLoading ? (
+                <p role="status" className="text-xs text-mist">{copy.search.searching}</p>
+              ) : discovery.length > 0 ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(["movie", "tv"] as const).map((mediaType) => {
+                    const group = discovery.filter((item) => item.mediaType === mediaType).slice(0, 4);
+                    if (group.length === 0) return null;
+                    return (
+                      <section key={mediaType} aria-label={mediaType === "movie" ? copy.search.popularMovies : copy.search.popularTv}>
+                        <h3 className="mb-1.5 text-xs font-semibold text-mist">{mediaType === "movie" ? copy.search.popularMovies : copy.search.popularTv}</h3>
+                        <ul className="grid gap-1.5">
+                          {group.map((item) => (
+                            <li key={`${item.mediaType}:${item.id}`}>
+                              <Link to={titleHref(item)} data-search-link="" onClick={onNavigate} className="flex min-h-12 items-center gap-2 rounded-lg p-1.5 text-xs font-medium text-paper hover:bg-white/10">
+                                <TmdbImage kind="poster" src={posterUrl(item.posterPath)} alt="" className="h-10 w-7 shrink-0 rounded object-cover" />
+                                <span className="min-w-0 truncate">{item.title}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                </div>
+              ) : <p className="text-xs text-mist">{copy.search.discoveryUnavailable}</p>}
+            </section>
           </div>
         )}
 
@@ -250,7 +499,7 @@ function SearchResultsPanel({
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-paper">
-                          {item.title}
+                          <HighlightedTitle title={item.title} query={query} />
                         </span>
                         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-mist">
                           <span
@@ -313,6 +562,33 @@ function SearchResultsPanel({
             </ul>
           </section>
         )}
+        {!peopleLoading && peopleError && !error && (
+          <div role="alert" className="border-t border-line px-4 py-3 text-xs text-mist">
+            {copy.search.peopleUnavailable}
+            <button type="button" onClick={onRetryPeople} className="ml-3 min-h-11 font-semibold text-paper hover:text-clixText">{copy.common.retry}</button>
+          </div>
+        )}
+        {people.length > 0 && (
+          <section aria-label={copy.search.peopleSection} className="border-t border-line">
+            <h3 className="px-4 pb-2 pt-3 text-xs font-medium text-mist">{copy.search.peopleSection}</h3>
+            <ul className="p-1.5">
+              {people.slice(0, 6).map((person) => (
+                <li key={person.id}>
+                  <Link to={`/person/${person.id}`} data-search-link="" onClick={onNavigate} className="flex min-h-14 items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-white/10 focus-visible:bg-white/10">
+                    <TmdbImage kind="profile" src={profileUrl(person.profile_path)} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-paper"><HighlightedTitle title={person.name ?? ""} query={query} /></span>
+                      <span className="block truncate text-xs text-mist">
+                        {person.known_for_department || copy.search.filmIndustry}
+                        {person.known_for?.length ? ` · ${person.known_for.slice(0, 2).map((item) => item.title || item.name).filter(Boolean).join(", ")}` : ""}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </motion.div>
     </motion.div>
   );
@@ -321,13 +597,18 @@ function SearchResultsPanel({
 export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean) => void }) {
   const { copy } = useLanguage();
   const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<TitleSearchFilters>(EMPTY_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [recent, setRecent] = useState(readRecentSearches);
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
   const panelId = useId();
-  const search = useTitleSearch(query, true);
+  const search = useTitleSearch(query, true, filters);
+  const peopleSearch = usePeopleSearch(query, true);
   const sportsSearch = useSportsEventSearch(query, true);
+  const discovery = useDiscovery(!query.trim(), filters);
   const hasQuery = search.trimmed.length > 0;
 
   useEffect(() => {
@@ -356,8 +637,12 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!hasQuery || search.loading || sportsSearch.loading) return;
+    if (!hasQuery || search.loading || sportsSearch.loading || peopleSearch.loading) return;
     panelRef.current?.querySelector<HTMLAnchorElement>("a[data-search-link]")?.click();
+  };
+  const navigate = () => {
+    if (query.trim()) setRecent(saveRecentSearch(query.trim()));
+    onClose(false);
   };
 
   return (
@@ -404,7 +689,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
           placeholder={copy.search.navPlaceholder}
           autoComplete="off"
           spellCheck={false}
-          aria-controls={hasQuery ? panelId : undefined}
+          aria-controls={panelId}
           className="min-w-0 flex-1 bg-transparent px-2 text-sm text-paper placeholder:text-mist focus-visible:outline-none"
         />
         {query && (
@@ -445,8 +730,7 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
         </button>
       </form>
       <AnimatePresence initial={false}>
-        {hasQuery && (
-          <SearchResultsPanel
+        <SearchResultsPanel
             panelId={panelId}
             panelRef={panelRef}
             inputRef={inputRef}
@@ -462,10 +746,27 @@ export function DesktopNavSearch({ onClose }: { onClose: (restoreFocus?: boolean
             sportsLoading={sportsSearch.loading}
             sportsError={sportsSearch.error}
             onRetrySports={sportsSearch.retry}
-            onNavigate={() => onClose(false)}
-            className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 origin-top"
-          />
-        )}
+            query={search.trimmed}
+            people={peopleSearch.items}
+            peopleLoading={peopleSearch.loading}
+            peopleError={peopleSearch.error}
+            onRetryPeople={peopleSearch.reload}
+            discovery={discovery.data ?? []}
+            discoveryLoading={discovery.loading}
+            recent={recent}
+            onPickRecent={setQuery}
+            onClearRecent={() => {
+              try { localStorage.removeItem(RECENT_SEARCHES_KEY); } catch { /* Keep the visible state usable. */ }
+              setRecent([]);
+            }}
+            filters={filters}
+            onFiltersChange={setFilters}
+            filtersOpen={filtersOpen}
+            onToggleFilters={() => setFiltersOpen((open) => !open)}
+            onClearFilters={() => setFilters(EMPTY_FILTERS)}
+            onNavigate={navigate}
+            className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 max-h-[min(70dvh,42rem)] origin-top overflow-y-auto overscroll-contain"
+        />
       </AnimatePresence>
     </>
   );
@@ -476,6 +777,9 @@ export function MobileNavSearch() {
   const location = useLocation();
   const reducedMotion = usePrefersReducedMotion();
   const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<TitleSearchFilters>(EMPTY_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [recent, setRecent] = useState(readRecentSearches);
   const [panelOpen, setPanelOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -483,10 +787,12 @@ export function MobileNavSearch() {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
   const panelId = useId();
-  const search = useTitleSearch(query, panelOpen);
+  const search = useTitleSearch(query, panelOpen, filters);
+  const peopleSearch = usePeopleSearch(query, panelOpen);
   const sportsSearch = useSportsEventSearch(query, panelOpen);
+  const discovery = useDiscovery(panelOpen && !query.trim(), filters);
   const hasQuery = search.trimmed.length > 0;
-  const showPanel = panelOpen && hasQuery;
+  const showPanel = panelOpen;
 
   useLayoutEffect(() => {
     if (expanded) inputRef.current?.focus();
@@ -500,6 +806,15 @@ export function MobileNavSearch() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const searchShortcut = event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (searchShortcut && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !target?.isContentEditable) {
+        event.preventDefault();
+        setExpanded(true);
+        setPanelOpen(true);
+        return;
+      }
       if (event.key === "Escape" && panelOpen) {
         event.preventDefault();
         setPanelOpen(false);
@@ -513,9 +828,7 @@ export function MobileNavSearch() {
       }
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       if (window.matchMedia("(min-width: 1024px)").matches) return;
-      const target = event.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
       event.preventDefault();
       if (inputRef.current) inputRef.current.focus();
       else setExpanded(true);
@@ -539,8 +852,13 @@ export function MobileNavSearch() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!showPanel || search.loading || sportsSearch.loading) return;
+    if (!hasQuery || search.loading || sportsSearch.loading || peopleSearch.loading) return;
     panelRef.current?.querySelector<HTMLAnchorElement>("a[data-search-link]")?.click();
+  };
+  const navigate = () => {
+    if (query.trim()) setRecent(saveRecentSearch(query.trim()));
+    setQuery("");
+    setPanelOpen(false);
   };
 
   return (
@@ -668,11 +986,30 @@ export function MobileNavSearch() {
             sportsLoading={sportsSearch.loading}
             sportsError={sportsSearch.error}
             onRetrySports={sportsSearch.retry}
-            onNavigate={() => {
-              setQuery("");
-              setPanelOpen(false);
+            query={search.trimmed}
+            people={peopleSearch.items}
+            peopleLoading={peopleSearch.loading}
+            peopleError={peopleSearch.error}
+            onRetryPeople={peopleSearch.reload}
+            discovery={discovery.data ?? []}
+            discoveryLoading={discovery.loading}
+            recent={recent}
+            onPickRecent={(value) => {
+              setQuery(value);
+              setPanelOpen(true);
+              inputRef.current?.focus();
             }}
-            className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] origin-top-right"
+            onClearRecent={() => {
+              try { localStorage.removeItem(RECENT_SEARCHES_KEY); } catch { /* Keep the visible state usable. */ }
+              setRecent([]);
+            }}
+            filters={filters}
+            onFiltersChange={setFilters}
+            filtersOpen={filtersOpen}
+            onToggleFilters={() => setFiltersOpen((open) => !open)}
+            onClearFilters={() => setFilters(EMPTY_FILTERS)}
+            onNavigate={navigate}
+            className="absolute right-0 top-[calc(100%+0.5rem)] z-40 max-h-[min(70dvh,42rem)] w-[min(24rem,calc(100vw-2rem))] origin-top-right overflow-y-auto overscroll-contain"
           />
         )}
       </AnimatePresence>

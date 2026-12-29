@@ -52,7 +52,9 @@ const ALLOWED_PATHS = [
 ];
 const ALLOWED_PARAMS = new Set([
   "page", "query", "sort_by", "with_genres", "with_keywords", "without_original_language", "language",
-  "append_to_response", "include_video", "vote_count.gte", "time_window", "year", "first_air_date_year",
+  "append_to_response", "include_video", "vote_count.gte", "vote_average.gte",
+  "primary_release_date.gte", "primary_release_date.lte", "first_air_date.gte", "first_air_date.lte",
+  "time_window", "year", "first_air_date_year", "with_original_language",
   "include_video_language", "include_image_language",
 ]);
 const ALLOWED_APPEND = new Set([

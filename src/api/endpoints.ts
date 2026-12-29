@@ -17,12 +17,19 @@ export type SortOption =
   | "popularity.desc"
   | "vote_average.desc"
   | "vote_count.desc"
-  | "title.asc";
+  | "title.asc"
+  | "release_date.desc"
+  | "release_date.asc";
 
 export interface DiscoverParams {
   page?: number;
   genreId?: number | null;
+  genreIds?: number[];
   sort?: SortOption;
+  ratingGte?: number;
+  dateGte?: string;
+  dateLte?: string;
+  language?: string;
 }
 
 const MOVIE_SORTS: Record<SortOption, string> = {
@@ -30,6 +37,8 @@ const MOVIE_SORTS: Record<SortOption, string> = {
   "vote_average.desc": "vote_average.desc",
   "vote_count.desc": "vote_count.desc",
   "title.asc": "title.asc",
+  "release_date.desc": "primary_release_date.desc",
+  "release_date.asc": "primary_release_date.asc",
 };
 
 const TV_SORTS: Record<SortOption, string> = {
@@ -37,14 +46,26 @@ const TV_SORTS: Record<SortOption, string> = {
   "vote_average.desc": "vote_average.desc",
   "vote_count.desc": "vote_count.desc",
   "title.asc": "name.asc",
+  "release_date.desc": "first_air_date.desc",
+  "release_date.asc": "first_air_date.asc",
 };
 
-function discoverQuery(params: DiscoverParams, sorts: Record<SortOption, string>) {
+function discoverQuery(
+  params: DiscoverParams,
+  sorts: Record<SortOption, string>,
+  mediaType: "movie" | "tv",
+) {
   return {
     page: params.page,
-    with_genres: params.genreId ? String(params.genreId) : undefined,
+    with_genres: params.genreIds?.length
+      ? params.genreIds.join(",")
+      : params.genreId ? String(params.genreId) : undefined,
     sort_by: sorts[params.sort ?? "popularity.desc"],
     without_original_language: "id",
+    "vote_average.gte": params.ratingGte,
+    "with_original_language": params.language,
+    [mediaType === "movie" ? "primary_release_date.gte" : "first_air_date.gte"]: params.dateGte,
+    [mediaType === "movie" ? "primary_release_date.lte" : "first_air_date.lte"]: params.dateLte,
     // Tanpa batas ini, urutan rating dipenuhi judul dengan segelintir suara.
     "vote_count.gte": params.sort === "vote_average.desc" ? 2000 : undefined,
   };
@@ -71,7 +92,7 @@ export const api = {
     tmdbFetch("/movie/upcoming", {}, signal),
 
   discoverMovies: (params: DiscoverParams, signal?: AbortSignal): Promise<ApiResult<TmdbPage<MovieListItem>>> =>
-    tmdbFetch("/discover/movie", discoverQuery(params, MOVIE_SORTS), signal),
+    tmdbFetch("/discover/movie", discoverQuery(params, MOVIE_SORTS, "movie"), signal),
 
   popularTv: (signal?: AbortSignal): Promise<ApiResult<TmdbPage<TvListItem>>> =>
     tmdbFetch("/tv/popular", {}, signal),
@@ -81,7 +102,7 @@ export const api = {
     tmdbFetch("/tv/top_rated", {}, signal),
 
   discoverTv: (params: DiscoverParams, signal?: AbortSignal): Promise<ApiResult<TmdbPage<TvListItem>>> =>
-    tmdbFetch("/discover/tv", discoverQuery(params, TV_SORTS), signal),
+    tmdbFetch("/discover/tv", discoverQuery(params, TV_SORTS, "tv"), signal),
 
   movieImages: (id: number, signal?: AbortSignal): Promise<ApiResult<TitleImages>> =>
     tmdbFetch<TitleImages>(`/movie/${id}/images`, { include_image_language: "en,null,id" }, signal),
@@ -166,7 +187,7 @@ export const api = {
 
   search: (
     query: string,
-    type: "multi" | "movie" | "tv",
+    type: "multi" | "movie" | "tv" | "person",
     page: number,
     signal?: AbortSignal,
   ): Promise<ApiResult<TmdbPage<MultiSearchItem>>> =>

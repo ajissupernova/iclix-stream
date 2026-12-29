@@ -9,6 +9,7 @@ export interface MediaItem {
   date: string;
   voteAverage: number;
   voteCount: number;
+  popularity: number;
   posterPath: string | null;
   backdropPath: string | null;
   titleLogo: ImageAsset | null;
@@ -28,6 +29,7 @@ interface MovieLike {
   first_air_date?: string;
   vote_average?: number;
   vote_count?: number;
+  popularity?: number;
   poster_path?: string | null;
   backdrop_path?: string | null;
   images?: { logos?: ImageAsset[] };
@@ -45,6 +47,7 @@ export function toMediaItem(item: MovieLike, mediaType: "movie" | "tv"): MediaIt
     date: item.release_date || item.first_air_date || "",
     voteAverage: item.vote_average ?? 0,
     voteCount: item.vote_count ?? 0,
+    popularity: item.popularity ?? 0,
     posterPath: item.poster_path ?? null,
     backdropPath: item.backdrop_path ?? null,
     titleLogo: pickTitleLogo(item.images?.logos),
