@@ -202,7 +202,7 @@ export default function CatalogView({ mediaType }: Props) {
       {!spotlightLoaded || (spotlight.length > 0 && spotlightDetails.loading)
         ? <HeroSkeleton />
         : spotlightDetails.items.length > 0 && <HeroCarousel items={spotlightDetails.items} />}
-      <div className={`pb-8 ${spotlightDetails.items.length > 0 ? "pt-8" : "pt-24 sm:pt-28"}`}>
+      <div className={`pb-8 ${spotlightDetails.items.length > 0 ? "pt-0" : "pt-24 sm:pt-28"}`}>
         <div className="glass-strong sticky top-20 z-40 border-x-0 py-2 sm:top-[6.625rem] sm:py-3">
           <div className="page-container relative">
             <div className="flex items-center justify-between gap-3">
